@@ -136,6 +136,9 @@ details>summary{cursor:pointer}
 #modal .box{position:relative;background:#fff;color:var(--u-tx);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:28px 16px 16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #modal .box::before{content:"";position:absolute;top:10px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--u-ln2)}
 #modal h3{margin:0 0 12px;font-size:18px;font-weight:600}
+.vbar{position:sticky;bottom:calc(-1*max(16px,env(safe-area-inset-bottom)));z-index:2;display:flex;gap:8px;margin:10px -16px calc(-1*max(16px,env(safe-area-inset-bottom)));padding:10px 16px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--u-ln)}
+.vbar .b{min-height:46px;flex:none;gap:6px}.vbar .b:has(span){flex:1 1 0;min-width:0;padding:7px 8px}body:has(.vbar) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.vbar .egi{width:18px;height:18px;margin:0;flex:none}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px}
 .thumbs .th{width:104px;border:1px solid var(--u-ln2);border-radius:10px;padding:4px;text-align:center;font-size:11px;background:var(--u-s2)}
 .thumbs img{width:100%;height:130px;object-fit:contain;background:#fff;border-radius:6px}
@@ -768,7 +771,23 @@ function openSrc(s){window.open(s==="p"?"../parc_document/":"../egtph-rh/","_bla
 async function refreshSrc(){await loadAll();render();toast("تم التحديث ✓");}
 async function viewItem(id){const o=defaultOpts();o.years=byCat("bilan").map(p=>p.year);Object.keys(o.veh).forEach(k=>o.veh[k]=true);Object.keys(o.roles).forEach(k=>{if(o.roles[k]==="off")o.roles[k]="ouvrier";});
   const it=buildPlan(o).items.find(x=>x.id===id);if(!it)return;prog("تحميل…",0.3);let ps=[];try{ps=await srcPages(it);}catch(e){}prog(false);
-  modal(`<h3>${esc(it.ar||it.label)}</h3><div class="mu">${esc(it.label)}</div>${ps.map(p=>`<img src="${p.src}" style="width:100%;margin:6px 0;border:1px solid #ddd">`).join("")||'<div class="errbox">لا توجد صفحات</div>'}<button class="b" onclick="closeModal()">إغلاق</button>`);}
+  VPDF=null;modal(`<h3>${esc(it.ar||it.label)}</h3><div class="mu">${esc(it.label)}</div>${ps.map(p=>`<img src="${p.src}" style="width:100%;margin:6px 0;border:1px solid #ddd">`).join("")||'<div class="errbox">لا توجد صفحات</div>'}<div class="vbar">${ps.length?`${canSharePdf()?`<button class="b p" id="vShare" disabled onclick="viewShare()">${VIC.share}<span>مشاركة PDF</span></button>`:""}<button class="b" id="vDl" disabled onclick="viewDownload()">${VIC.dl}<span>تحميل PDF</span></button>`:""}<button class="b" onclick="closeModal()">إغلاق</button></div>`);
+  if(!ps.length)return;const me=VPDF={};
+  try{me.file=new File([await itemPdf(it)],pdfName(it),{type:"application/pdf"});if(VPDF!==me)return;["#vShare","#vDl"].forEach(q=>{const b=$(q);if(b)b.disabled=false;});}
+  catch(e){if(VPDF===me)toast("تعذّر تجهيز PDF: "+e.message,4000);}}
+/* وثيقة واحدة PDF : ملف PDF الأصلي كما هو إن وُجد (العمال)، وإلا صفحات الوثيقة بالألوان على A4 — بلا ترقيم ولا علامة مائية */
+let VPDF=null;
+const VIC={share:'<svg class="egi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',dl:'<svg class="egi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M4 20h16"/></svg>'};
+function canSharePdf(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File(["%PDF"],"a.pdf",{type:"application/pdf"})]}));}catch(e){return false;}}
+function pdfName(it){return (String(it.ar||it.label||"وثيقة").replace(/[\\/:*?"<>|#%&\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,110)||"وثيقة")+".pdf";}
+async function itemPdf(it){
+  if(it.src==="r"){const v=await rhFile(it.key);if(v&&v.b64){const b=b64bytes(v.b64);if(b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70)return b;}}
+  const pdf=await newPdf();pdf.setTitle(it.label||it.ar||"EGTPH");for(const f of await itemFaces(Object.assign({},it,{t:"view"}),"screen"))await drawFace(pdf,f);return pdf.save();}
+function saveFile(f){const u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+async function viewShare(){const f=VPDF&&VPDF.file;if(!f)return;try{await navigator.share({files:[f],title:f.name});}catch(e){if(e&&e.name==="AbortError")return;if(e&&(e.name==="NotAllowedError"||e.name==="InvalidStateError")){toast("اضغط مرة أخرى للمشاركة");return;}saveFile(f);}}
+/* تطبيق الشاشة الرئيسية في الآيفون : التنزيل المباشر غير مضمون → نافذة النظام وفيها «Enregistrer dans Fichiers» */
+function iosApp(){const n=navigator,ios=/iPhone|iPad|iPod/.test(n.userAgent)||(n.platform==="MacIntel"&&n.maxTouchPoints>1);if(!ios)return false;let s=n.standalone===true;try{s=s||(window.top||window).navigator.standalone===true;}catch(e){}return s||matchMedia("(display-mode: standalone)").matches;}
+function viewDownload(){const f=VPDF&&VPDF.file;if(!f)return;if(iosApp()&&canSharePdf()){toast("لحفظ الملف اختر: Enregistrer dans Fichiers",5000);return viewShare();}saveFile(f);toast("تم التحميل ✓");}
 
 /* ---------- تحضير مناقصة : اختيار ثم زر طباعة واحد ---------- */
 let SUB=null;
