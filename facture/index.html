@@ -2041,6 +2041,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
       if(!e||e.recordId!==rg.rec.id||e._deleted||e.deleted)return;
       if(rg.from&&e.date<rg.from)return; if(rg.to&&e.date>rg.to)return;
       let n=0;Object.values(e.cols||{}).forEach(v=>{n+=parseFloat(v)||0;});
+      if(!n&&e.type==='machine')n=parseFloat(e.hours)||0; // العتاد يُحسب بالساعات
       if(!n&&e.qty)n=parseFloat(e.qty)||0;
       if(n){q+=n;if(!first||e.date<first)first=e.date;if(!last||e.date>last)last=e.date;}
     });
@@ -2085,6 +2086,57 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     if(n){try{relinkFactClients();}catch(e){}}
     return n;
   }
+  // ── وثيقة مربوطة بسجل: سطر لكل سعر، مثل التسيير ──
+  // d.gLink.gp = سعر التسيير الذي تتبعه الوثيقة؛ d.gLink.lines = أسطر الوثيقة عندما تتعدد الأسعار.
+  // كمية جديدة بسعر جديد: تُضاف وحدها. تغيير سعر كمية سابقة: لا يتم إلا بموافقة المستعمل.
+  const GPRE=/^(Chargement et transport de mat[^:]*:\s*)/i,num=v=>parseFloat(v)||0;
+  function linkPlan(g,d){
+    const L=d.gLink,rg=rangeOf(g,L);if(!rg)return null;
+    const i=L.item||0,items=arr(d.items),r=qtyOf(g,rg);if(!items[i])return null;
+    const P=new Map();(window.egMatsOf?egMatsOf(g,rg.rec,rg):[]).forEach(m=>{const x=P.get(m.price)||{price:m.price,q:0,names:[],unit:m.unit};x.q=Math.round((x.q+m.q)*1e6)/1e6;if(x.names.indexOf(m.name)<0)x.names.push(m.name);P.set(m.price,x);});
+    const tot=[...P.values()].reduce((s,x)=>s+x.q,0),rec=arr(L.lines);let n=rec.length||1;
+    const qtyOnly=mix=>({i,n:1,items:[Object.assign({},items[i],{qty:String(r.q)})],r,mix});
+    if(!P.size||Math.abs(tot-r.q)>1e-6)return n>1?{i,n,r,mix:true}:qtyOnly(false);
+    if(!rec.length){const seen=[num(items[i].pu)];while(P.size>n&&items[i+n]&&!/provisoire/i.test(items[i+n].desig||'')){const x=items[i+n],p=num(x.pu);if(!P.has(p)||seen.indexOf(p)>=0||(x.desig!==items[i].desig&&!GPRE.test(x.desig||'')))break;seen.push(p);n++;}}
+    const cur=items.slice(i,i+n),pus=cur.map(x=>num(x.pu));
+    if(rec.length&&(cur.length<n||cur.some((x,k)=>String(x.desig||'')!==rec[k].desig||num(x.pu)!==rec[k].pu)))return {i,n,r,mix:true}; // عدّلها المستعمل بيده
+    if(!(n>1||P.has(pus[0])||(L.gp!=null&&L.gp===pus[0])))return qtyOnly(P.size>1); // سعر خاص بالوثيقة: لا يُمسّ
+    const first=cur[0],home=P.get(pus[0]),pre=(String(first.desig||'').match(GPRE)||[])[1];
+    const line=x=>{const same=!home||x.names.every(k=>home.names.indexOf(k)>=0);return Object.assign({},first,{desig:same?first.desig:pre?pre+x.names.join(' + '):String(first.desig||'')+' — '+x.names.join(' + '),unit:same?first.unit:x.unit,qty:String(x.q),pu:String(x.price)});};
+    const out=[];cur.forEach((x,k)=>{const m=P.get(pus[k]);if(m)out.push(Object.assign({},x,{qty:String(m.q)}));});
+    P.forEach(x=>{if(pus.indexOf(x.price)<0)out.push(line(x));});
+    if(!pus.some(p=>p>0&&!P.has(p)))return {i,n,items:out,r,follow:true};
+    const sig=JSON.stringify([pus,[...P.keys()].sort((a,b)=>a-b)]);
+    const base=n===1?qtyOnly(false):{i,n,r};
+    return L.keep===sig?base:Object.assign(base,{ask:{i,n,items:out,r,follow:true},sig});
+  }
+  function linkApply(d,pl){ // true إذا تغيّرت الوثيقة
+    if(!pl||!pl.items)return false;const L=d.gLink;d.items=arr(d.items);
+    const k=x=>JSON.stringify([x.desig,num(x.qty),num(x.pu)]),ch=JSON.stringify(d.items.slice(pl.i,pl.i+pl.n).map(k))!==JSON.stringify(pl.items.map(k));
+    let meta=false;
+    if(pl.follow){const one=pl.items.length===1,gp=one?num(pl.items[0].pu):null,ln=one?null:pl.items.map(x=>({desig:String(x.desig||''),pu:num(x.pu)}));
+      if((L.gp==null?null:L.gp)!==gp||JSON.stringify(L.lines||null)!==JSON.stringify(ln)){meta=true;if(one){L.gp=gp;delete L.lines;}else{L.lines=ln;delete L.gp;}delete L.keep;}}
+    if(!ch){if(meta){d._mod=nextMod();linkApply.meta=true;}return false;}
+    d.items.splice(pl.i,pl.n,...pl.items);
+    try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+    L.lastQty=pl.r.q;L.lastDate=pl.r.last;d.updatedAt=new Date().toISOString();d._mod=nextMod();return true;
+  }
+  const linkSum=a=>arr(a).reduce((s,x)=>s+num(x.qty)*num(x.pu),0);
+  function linkAsk(d,pl){ // سعر كمية سابقة تغيّر في التسيير: القرار للمستعمل
+    if(document.getElementById('egl-ask'))return;
+    const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),old=arr(d.items).slice(pl.ask.i,pl.ask.i+pl.ask.n);
+    const tb=a=>a.map(x=>'<div style="display:flex;justify-content:space-between;gap:10px" dir="ltr"><span>'+esc(x.qty)+' × '+fmt(num(x.pu))+'</span><b>'+fmt(num(x.qty)*num(x.pu))+'</b></div>').join('');
+    const ov=document.createElement('div');ov.id='egl-ask';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML='<div dir="rtl" role="dialog" aria-modal="true" style="background:#fff;color:#132320;border-radius:14px;padding:18px;max-width:420px;width:100%;max-height:88vh;overflow:auto;font-size:14px;line-height:1.7"><h3 style="margin:0 0 6px">تغيّر السعر في التسيير</h3><p style="margin:0 0 10px">الوثيقة <b dir="ltr">'+esc(egNL(d.num))+'</b> '+esc(d.clientName||'')+' مربوطة بسجل تغيّر سعره.</p>'
+      +'<div style="background:#f3f6fa;border-radius:10px;padding:10px;margin-bottom:8px"><b>في الوثيقة الآن</b>'+tb(old)+'</div><div style="background:#eef7f1;border-radius:10px;padding:10px;margin-bottom:12px"><b>حسب التسيير</b>'+tb(pl.ask.items)+'<div style="border-top:1px solid #cfdcd4;margin-top:6px;padding-top:6px;display:flex;justify-content:space-between" dir="ltr"><span>HT</span><b>'+fmt(linkSum(old))+' → '+fmt(linkSum(pl.ask.items))+'</b></div></div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-y>حدّث الوثيقة</button><button class="btn btn-outline" data-n>أبقِ سعر الوثيقة</button><button class="btn btn-outline" data-l>لاحقاً</button></div></div>';
+    document.body.appendChild(ov);const q=s=>ov.querySelector(s);
+    const end=()=>{ov.remove();saveDB();try{if(db.currentDocId===d.id)loadDocById(d.id);}catch(e){}};
+    q('[data-l]').onclick=()=>{(window.__egLater=window.__egLater||{})[d.id]=pl.sig;ov.remove();};
+    q('[data-n]').onclick=()=>{d.gLink.keep=pl.sig;d._mod=nextMod();end();toast('بقي سعر الوثيقة كما هو','success');};
+    q('[data-y]').onclick=()=>{linkApply(d,pl.ask);end();toast('✅ '+egNL(d.num)+' : الوثيقة مطابقة للتسيير','success');};
+  }
+  window.egLinkPlan=linkPlan;window.egLinkApply=linkApply;
   function nextNumNT(){
     const y=new Date().getFullYear(),used=new Set((db.documents||[]).map(d=>d&&d.num));let k=1;
     while(used.has('PF '+String(k).padStart(2,'0')+'/'+y)||used.has('NT '+String(k).padStart(2,'0')+'/'+y))k++;
@@ -2154,21 +2206,20 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
       });
       const docs=(db.documents||[]).filter(d=>d&&d.gLink&&d.gLink.rec&&!d.gLink.inv);
       if(!docs.length){if(n)saveDB();return;}
+      const mixed=[];let asked=false;
       docs.forEach(d=>{
-        const rg=rangeOf(g,d.gLink);if(!rg)return;
-        const r=qtyOf(g,rg);const i=d.gLink.item||0;d.items=arr(d.items);if(!d.items[i])return;
-        if(String(parseFloat(d.items[i].qty)||0)!==String(r.q)){
-          d.items[i].qty=String(r.q);
-          try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
-          d.gLink.lastQty=r.q;d.gLink.lastDate=r.last;d.updatedAt=new Date().toISOString();d._mod=nextMod();n++;
-        }
+        const pl=linkPlan(g,d);if(!pl)return;
+        const was=pl.n;if(linkApply(d,pl)){n++;if(pl.items.length>was)toast('➕ '+egNL(d.num)+' : سعر جديد في التسيير، أُضيف له سطر خاص','success',6000);}
+        if(pl.mix)mixed.push(egNL(d.num));
+        if(pl.ask&&!asked&&((window.__egLater||{})[d.id]!==pl.sig||manual)){asked=true;linkAsk(d,pl);}
       });
-      // وثيقة مرتبطة فيها سعر واحد وسجلها بأسعار مختلفة: ننبّه فقط، ولا نغيّر سعر فاتورة وحدنا
-      try{const mix=docs.filter(d=>{const rg=rangeOf(g,d.gLink);return rg&&window.egMatsOf&&new Set(egMatsOf(g,rg.rec,rg).map(m=>m.price)).size>1;}).map(d=>egNL(d.num));
-        const key=mix.join('،');if(mix.length&&(manual||window.__egMixSeen!==key)){window.__egMixSeen=key;toast('⚠️ '+key+' : السجل في التسيير فيه أسعار مختلفة والوثيقة بسعر واحد — راجع المبلغ','error',8000);}}catch(e){}
+      const metaCh=linkApply.meta;linkApply.meta=false;if(metaCh&&!n)saveDB();
+      // وثيقة مرتبطة فيها سعر واحد خاص بها (أو عدّلها المستعمل) وسجلها بأسعار مختلفة: ننبّه فقط
+      try{const mix=mixed;
+        const key=mix.join('،');if(mix.length&&(manual||window.__egMixSeen!==key)){window.__egMixSeen=key;toast('⚠️ '+key+' : السجل في التسيير فيه أسعار مختلفة لا توافق أسطر الوثيقة — راجع المبلغ','error',8000);}}catch(e){}
       if(n){saveDB();try{if(db.currentDocId&&docs.some(d=>d.id===db.currentDocId))loadDocById(db.currentDocId);}catch(e){}
         toast('🔗 تم تحديث الكميات من برنامج التسيير ('+n+')','success');}
-      else if(manual)toast('✅ الكميات مطابقة لبرنامج التسيير');
+      else if(manual&&!asked&&!mixed.length)toast('✅ الكميات مطابقة لبرنامج التسيير');
     }catch(e){if(manual)toast('⚠️ '+e.message,'error');}
   };
   window.egLinkGestion=async function(){
@@ -2204,7 +2255,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     $('egl-x').onclick=()=>ov.remove();
     $('egl-ok').onclick=()=>{
       const id=$('egl-rec').value;
-      if(!id){delete doc.gLink;}else doc.gLink={rec:id,stage:$('egl-st').value,item:parseInt($('egl-item').value,10)||0};
+      if(!id){delete doc.gLink;}else{const it=parseInt($('egl-item').value,10)||0;doc.gLink=Object.assign({rec:id,stage:$('egl-st').value,item:it},cur.rec===id&&(cur.item||0)===it&&cur.lines?{lines:cur.lines}:{});}
       doc._mod=nextMod();doc.updatedAt=new Date().toISOString();saveDB();ov.remove();
       toast(id?'✅ تم الربط — الكمية تتبع برنامج التسيير':'تم إلغاء الربط','success');
       if(id)egRefreshGestionLinks(true);
@@ -2797,7 +2848,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
         const d={id:'doc_'+Date.now()+'_'+Math.random().toString(36).slice(2,11),type,num:nextNum(type),date:new Date().toISOString().slice(0,10),clientName:name,refInt:rec.name,
           payMode:'CHÈQUE OU VIREMENT',payRef:'',bank:'',payDate:'',tvaRate:'0.19',garantieRate:'0',notes:'Projet : '+rec.name+per,items,deductions:[],
           createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),_mod:nextMod()};
-        if($('gi-l').checked&&items.length===1)d.gLink={rec:rec.id,stage:link.stage,item:0,from:rg.from||''};
+        if($('gi-l').checked&&new Set(mats.map(m=>m.price)).size===items.length)d.gLink=Object.assign({rec:rec.id,stage:link.stage,item:0,from:rg.from||''},items.length>1?{lines:items.map(x=>({desig:x.desig,pu:parseFloat(x.pu)||0}))}:{gp:parseFloat(items[0].pu)||0});
         try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
         db.documents.push(d);relinkFactClients();saveDB();loadDocById(d.id);
         try{switchTab('sec-doc',_tabFor('sec-doc'));}catch(e){}

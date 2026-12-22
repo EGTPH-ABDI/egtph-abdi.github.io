@@ -76,4 +76,37 @@ await test("Semaine", "2026-12-22T10:00:00+01:00", null, () => {
   DB.workers[1].dailyWage = 3000; DB.currentWeek = { startDate: "2026-12-19", endDate: "2026-12-24", entries: [E("E9", "W2")], expenses: [], projectId: null, overtimeRate: 1.5, manualHourlyRate: null, status: "open" }; editingWeekId = null; saveWeek();
   return { swap, fresh: DB.weeks.flatMap((w) => w.entries).find((e) => e.id === "E9").total };
 }, (r) => eq("الأسبوع: تبديل العامل يأخذ أجره هو، والأسبوع الجديد بالأجر الجديد", r, { swap: 10000, fresh: 18000 }));
+// ── كشف الأجر في الموارد البشرية: كل شهر براتبه (22/12/2026)
+await test("egtph-rh", "2026-12-22T10:00:00+01:00", null, async () => {
+  const wait = (n) => new Promise((r) => setTimeout(r, n)); window.saveAll = () => {}; window.storeCnasDoc = async () => {};
+  S.workers = [{ id: "w1", N: "TEST", P: "UN", et: "2026-01-01", sl: 30000, st: "ACTIF", fn: "manoeuvre", rk: 1 }]; const W = () => S.workers[0];
+  const slip = (m) => { fillWorkerSelect("pW"); $("pW").value = "w1"; $("pMois").value = m; $("pJ").value = 22; ["pPrime", "pIEP", "pIFSP", "pPan", "pAv", "pEnf"].forEach((k) => ($(k).value = 0)); calcPay(); const c = calcBul(W(), { ym: m, j: 22 }); return $("payDoc").textContent.includes(fn2(c.net)) ? c.base : "الوثيقة مختلفة"; };
+  const out = { before: slip("2026-05") }; editWorker("w1"); $("wSL").value = 45000; slUi(); const asks = !!$("wSLm"); $("wSLm").value = "2026-11"; saveWorker(); await wait(50);
+  Object.assign(out, { asks, may: slip("2026-05"), oct: slip("2026-10"), nov: slip("2026-11"), dec: slip("2026-12") });
+  editWorker("w1"); saveWorker(); editWorker("w1"); saveWorker(); out.resave = [slip("2026-10"), slip("2026-11")];
+  editWorker("w1"); $("wSLbm").value = "2026-06"; $("wSLbv").value = 24000; slPast(); saveWorker(); out.past = [slip("2026-05"), slip("2026-06"), slip("2026-11")];
+  editWorker("w1"); $("wSL").value = 46000; slUi(); $("wSLfix").checked = true; saveWorker(); out.fix = [slip("2026-05"), slip("2026-10"), slip("2026-11")];
+  editWorker("w1"); $("wSL").value = 50000; slUi(); $("wSLm").value = "2027-01"; saveWorker(); out.future = [slip("2026-12"), slip("2027-01"), salNow(W())];
+  editWorker("w1"); slDel(wkSlh.length - 1); saveWorker(); out.del = [slip("2026-12"), slip("2027-01"), W().sl]; return out;
+}, (r) => { eq("الموارد البشرية: كشف شهر قديم يبقى براتبه بعد الزيادة", [r.asks, r.may, r.oct, r.nov, r.dec], [true, r.before, 30000, 45000, 45000]); eq("الموارد البشرية: إعادة الحفظ دون تغيير", r.resave, [30000, 45000]); eq("الموارد البشرية: إضافة راتب سابق", r.past, [24000, 30000, 45000]); eq("الموارد البشرية: تصحيح خطأ لا يمسّ الأشهر السابقة", r.fix, [24000, 30000, 46000]); eq("الموارد البشرية: زيادة مستقبلية ثم حذفها", [r.future, r.del], [[46000, 50000, 46000], [46000, 46000, 46000]]); });
+// ── الفاتورة المربوطة بسجل: المجموع يساوي التسيير، وتغيير سعر سابق لا يتم دون موافقة
+await test("facture", "2026-12-22T10:00:00+01:00", D, async (d) => {
+  const wait = (n) => new Promise((r) => setTimeout(r, n)), C = (x) => JSON.parse(JSON.stringify(x)); let g = C(d); const real = window.fetch;
+  _authToken = window._authToken = () => "t"; window.saveDB = () => {}; const gz = async (s) => { const b = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); let z = ""; b.forEach((c) => (z += String.fromCharCode(c))); return btoa(z); };
+  window.fetch = async (u, o) => String(u).includes("egtph_gp_v13") ? new Response(JSON.stringify({ gz: await gz(JSON.stringify(g)) })) : real(u, o);
+  const day = (id, n, q, x = {}) => ({ id, recordId: "R1", type: "truck", date: "2026-10-" + n, materialId: "M1", cols: { T1: q }, ...x }), own = (p) => ({ unitPrice: p, priceStatus: "confirmed", priceScope: "day_override", dayPriceOverride: true });
+  const mk = (id, pu, l = {}) => ({ id, type: "PROFORMA", num: "NT " + id, date: "2026-10-05", tvaRate: "0", garantieRate: "0", deductions: [], items: [{ desig: "Transport", qty: "10", unit: "Voyage", pu: String(pu), avancement: 100 }], gLink: { rec: "R1", stage: "all", item: 0, ...l } });
+  const go = async () => { await egRefreshGestionLinks(true); await wait(50); }, S1 = (x) => [x.items.map((i) => i.qty + "x" + i.pu).join(" "), x.totals && x.totals.ht], btn = (s) => { const b = document.querySelector("#egl-ask " + s); if (b) b.click(); return !!b; }; const out = {};
+  g.entries = [day("a", "01", 10)]; const A = mk("A", 100), B = mk("B", 90); db.documents = [A, B]; await go(); out.start = [S1(A)[0], S1(B)[0]];
+  g.entries.push(day("b", "02", 5, own(120))); await go(); out.newPrice = S1(A); out.custom = S1(B)[0]; out.asked0 = !!document.getElementById("egl-ask"); await go(); out.again = S1(A);
+  g.entries.push(day("c", "03", 4, own(120))); await go(); out.more = S1(A);
+  db.documents = [A]; g.prices[0].price = 110; await go(); out.waits = S1(A); out.ask = btn("[data-n]"); await go(); out.kept = [S1(A)[0], !!document.getElementById("egl-ask")];
+  g.prices[0].price = 115; await go(); out.yes = btn("[data-y]"); out.after = S1(A); await go(); out.stable = S1(A);
+  const E = mk("E", 115); E.gLink.gp = 115; db.documents = [E]; g.entries = [day("a", "01", 10)]; g.prices[0].price = 130; await go(); out.single = [S1(E)[0], btn("[data-y]"), S1(E)];
+  g = C(d); g.prices = [{ id: "U1", recordId: "R1", type: "unit_def", name: "Pelle", price: 5000, priceUnit: "Heure", priceStatus: "confirmed" }]; g.entries = [{ id: "m", recordId: "R1", type: "machine", date: "2026-10-01", unitId: "U1", hours: 8 }]; const M = mk("M", 5000); db.documents = [M]; await go(); out.mach = S1(M)[0]; return out;
+}, (r) => {
+  eq("الفاتورة المربوطة: لا تغيير عند تطابق السعر أو سعر خاص بالوثيقة", r.start, ["10x100", "10x90"]); eq("الفاتورة المربوطة: كمية بسعر جديد = سطر خاص", [r.newPrice, r.asked0], [["10x100 5x120", 1600], false]); eq("الفاتورة المربوطة: السعر الخاص بالوثيقة لا يُمسّ", r.custom, "15x90"); eq("الفاتورة المربوطة: التحديث المتكرر والكمية الجديدة", [r.again, r.more], [["10x100 5x120", 1600], ["10x100 9x120", 2080]]);
+  eq("الفاتورة المربوطة: تغيير سعر سابق ينتظر الموافقة", [r.waits, r.ask, r.kept], [["10x100 9x120", 2080], true, ["10x100 9x120", false]]); eq("الفاتورة المربوطة: بعد الموافقة تساوي التسيير", [r.yes, [...r.after[0].split(" ")].sort(), r.after[1], r.stable], [true, ["10x115", "9x120"], 2230, r.after]);
+  eq("الفاتورة المربوطة: سطر واحد تغيّر سعره", r.single, ["10x115", true, ["10x130", 1300]]); eq("الفاتورة المربوطة: العتاد بالساعات", r.mach, "8x5000");
+});
 await b.close(); srv.close(); fs.writeFileSync("findings-logic.txt", out.map((x) => x + "\n").join("")); console.log(bad ? `\n${bad} مشكلة` : "\nكل اختبارات المنطق سليمة"); process.exit(bad ? 1 : 0);

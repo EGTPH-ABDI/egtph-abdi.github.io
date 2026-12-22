@@ -668,7 +668,8 @@ body.auth-locked{overflow:hidden}
     <div class="fl" id="wEXVbox" style="display:none"><label data-t="f_expval">Valeur expérience</label><input id="wEXV" placeholder="ex: 5 ans 3 mois"></div>
     <div class="fl"><label data-t="f_sit">Situation familiale</label><select id="wSI"><option value="" data-t="sit_unknown">Non renseigné</option><option value="M" data-t="sit_m">Marié(e)</option><option value="C" data-t="sit_c">Célibataire</option></select></div>
     <div class="fl"><label data-t="f_children">Enfants à charge</label><input id="wEN" type="number" value="0"></div>
-    <div class="fl"><label data-t="st_salbase">Salaire de base (DA)</label><input id="wSL" type="number"></div>
+    <div class="fl"><label data-t="st_salbase">Salaire de base (DA)</label><input id="wSL" type="number" oninput="slUi()"></div>
+    <div class="fl full" id="wSLbox" style="margin:0"></div>
     <div class="fl"><label data-t="f_status">Statut</label><select id="wST"><option value="ACTIF" data-t="s_active">Actif</option><option value="INACTIF" data-t="s_inactive">Inactif</option></select></div>
     <div class="fl"><label data-t="f_af">Wilaya / Agence</label><input id="wAF"></div>
     <div class="fl full"><label data-t="f_adr">Adresse</label><input id="wAD"></div>
@@ -1368,7 +1369,7 @@ function rhWorkerForAts(w){
   return {id:String(w&&w.id||''),rk:w&&w.rk||'',nom:String(w&&w.N||''),prenom:String(w&&w.P||''),
     imm:String(w&&w.ss||''),dn:String(w&&w.dd||''),ln:String(w&&w.li||''),ad:String(w&&w.ad||''),
     fn:typeof posteLabel==='function'?String(posteLabel(w)||''):String(w&&w.fn||''),
-    et:String(w&&w.et||''),depuis:String(w&&w.et||''),sal:Number(w&&w.sl)||0,
+    et:String(w&&w.et||''),depuis:String(w&&w.et||''),sal:w&&+w.sl?salNow(w):0,
     taux:Number((S&&S.settings&&S.settings.cotis)||9)||9,jours:Number((S&&S.settings&&S.settings.jref)||22)||22};
 }
 function syncAtsRhWorkers(){
@@ -1395,7 +1396,7 @@ window.addEventListener('message',event=>{
 function renderDB(){
   try{const box=$('dbCnasAlerts');if(box)box.innerHTML=cnasAlertsHtml();}catch(e){}
   const tot=S.workers.length, act=S.workers.filter(w=>w.st==='ACTIF').length;
-  const mass=S.workers.filter(w=>w.st==='ACTIF').reduce((s,w)=>s+(+w.sl||0),0);
+  const mass=S.workers.filter(w=>w.st==='ACTIF').reduce((s,w)=>s+(+w.sl?salNow(w):0),0);
   let totM=0,n=0;S.workers.forEach(w=>{if(w.et){const d=new Date(w.et);totM+=(new Date()-d)/(1000*3600*24*30.4);n++;}});
   const avg=n?(totM/n/12).toFixed(1):0;
   $('dbStats').innerHTML=[
@@ -1422,6 +1423,49 @@ function renderWk(){
   $('wkTbl').innerHTML='<thead><tr><th>'+t('col_no')+'</th><th>'+t('f_nom')+'</th><th>'+t('f_prenom')+'</th><th>'+t('col_naissance')+'</th><th>'+t('f_et')+'</th><th>'+t('f_poste')+'</th><th>'+t('f_diplome')+'</th><th>N° SS</th><th>'+t('f_af')+'</th><th>'+t('col_exp')+'</th><th>'+t('f_status')+'</th><th>'+t('actions')+'</th></tr></thead><tbody>'+
    (S.workers.length?S.workers.map(w=>'<tr><td>'+w.rk+'</td><td><b>'+esc(w.N)+'</b></td><td>'+esc(w.P)+'</td><td>'+esc(fd(w.dd))+(w.li?'<br><span style="color:var(--mt)">'+esc(w.li)+'</span>':'')+'</td><td>'+esc(fd(w.et))+'</td><td>'+esc(posteLabel(w))+'</td><td>'+esc(diplomeLabel(w)||'–')+'</td><td>'+esc(w.ss||'')+'</td><td>'+esc(w.af||'')+'</td><td>'+esc(calcExp(w))+'</td><td>'+stBtn(w)+'</td><td><div class="act"><button class="ib" onclick="editWorker(\''+w.id+'\')">✏️</button><button class="ib del" onclick="delWorker(\''+w.id+'\')">🗑️</button></div></td></tr>').join(''):'<tr><td colspan="12" style="text-align:center;color:var(--mt)">'+t('t_no_data')+'</td></tr>')+'</tbody>';
 }
+/* ---------- سجل الراتب: كل شهر براتبه ----------
+   w.slh=[{m:'',v:24000},{m:'2026-12',v:30000}] : v يسري ابتداءً من الشهر m، وآخر سطر = w.sl دائماً. */
+let wkSlh=[],wkSl0=0;
+function slHist(w){return (Array.isArray(w&&w.slh)?w.slh:Object.values((w&&w.slh)||{})).filter(x=>x&&+x.v>0).map(x=>({m:String(x.m||''),v:+x.v})).sort((a,b)=>a.m.localeCompare(b.m));}
+function salAt(w,ym){
+  const cur=+(w&&w.sl)||S.settings.salBase,h=slHist(w);if(h.length<2||!ym)return cur;
+  let k=0;h.forEach((x,i)=>{if(x.m<=ym)k=i;});
+  return k===h.length-1?cur:h[k].v;
+}
+function salNow(w){return salAt(w,tod().slice(0,7));}
+function slAdd(h,cur,m,v){ // زيادة ابتداءً من الشهر m
+  h=h.length?h.map(x=>({...x})):[{m:'',v:cur}];h[h.length-1].v=cur;
+  h=h.filter(x=>x.m<m||x.m==='');h.push({m,v});return h;
+}
+function slBefore(h,cur,m,v){ // كان راتبه v قبل الشهر m
+  h=h.length?h.map(x=>({...x})):[{m:'',v:cur}];h[h.length-1].v=cur;
+  let k=0;h.forEach((x,i)=>{if(x.m<=m)k=i;});
+  if(h[k].m!==m)h.splice(++k,0,{m,v:h[k-1].v});
+  h[k-1].v=v;return h;
+}
+function slUi(){
+  const box=$('wSLbox');if(!box)return;const v=parseFloat($('wSL').value)||0,ch=editW&&wkSl0&&v>0&&v!==wkSl0;
+  const nowM=tod().slice(0,7),inp='style="flex:1 1 130px;min-width:120px"',row='style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"';
+  const keepM=$('wSLm')?$('wSLm').value:nowM,keepF=$('wSLfix')?$('wSLfix').checked:false,open=$('wSLd')?$('wSLd').open:false;
+  let h='';
+  if(ch)h+='<div class="hint" '+row+'><b>'+L('Nouveau salaire à partir de','الراتب الجديد يسري من شهر')+'</b><input type="month" id="wSLm" value="'+keepM+'" '+inp+'>'+
+    '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wSLfix" '+(keepF?'checked':'')+' style="width:auto">'+L('Simple correction (pas une augmentation)','تصحيح خطأ فقط، وليس زيادة')+'</label></div>';
+  if(editW){
+    const l=wkSlh.length>1?wkSlh:[];
+    h+='<details id="wSLd" class="hint" '+(open||l.length?'open':'')+'><summary style="cursor:pointer;padding:4px 0">📈 '+L('Historique du salaire','سجل الراتب')+'</summary>'+
+      (l.length?l.map((x,i)=>'<div '+row+'><span style="flex:1">'+(x.m?L('Depuis ','من ')+moisLabel(x.m):L('Au début','من البداية'))+' : <b>'+fm(i===l.length-1?wkSl0:x.v)+'</b></span>'+(i?'<button type="button" class="btp danger" onclick="slDel('+i+')" aria-label="'+L('Supprimer ce changement','حذف هذا التغيير')+'">🗑️</button>':'')+'</div>').join(''):'<div>'+L('Un seul salaire pour tous les mois.','راتب واحد لكل الأشهر.')+'</div>')+
+      '<div '+row+'><span>'+L('Avant le mois','قبل شهر')+'</span><input type="month" id="wSLbm" '+inp+'></div><div '+row+'><span>'+L('le salaire était','كان الراتب')+'</span><input type="number" id="wSLbv" '+inp+'><button type="button" class="btp" onclick="slPast()">'+L('Ajouter','إضافة')+'</button></div></details>';
+  }
+  box.innerHTML=h;
+}
+function slPast(){const m=$('wSLbm').value,v=parseFloat($('wSLbv').value)||0;if(!m||v<=0){toast(L('Indiquez le mois et le salaire','أدخل الشهر والراتب'),'er');return;}wkSlh=slBefore(wkSlh,wkSl0,m,v);slUi();}
+function slDel(i){const last=i===wkSlh.length-1;wkSlh.splice(i,1);if(last){const v=wkSlh[wkSlh.length-1].v,same=+$('wSL').value===wkSl0;wkSl0=v;if(same)$('wSL').value=v;}if(wkSlh.length<2)wkSlh=[];slUi();}
+function slInit(w){wkSlh=slHist(w);if(wkSlh.length<2)wkSlh=[];wkSl0=w?(+w.sl||S.settings.salBase):0;if($('wSLbox'))$('wSLbox').innerHTML='';slUi();}
+function slResult(v){ // السجل الذي يُحفظ مع العامل
+  if(!editW)return [];
+  if(v===wkSl0||($('wSLfix')&&$('wSLfix').checked)){if(wkSlh.length)wkSlh[wkSlh.length-1].v=v;return wkSlh;}
+  return slAdd(wkSlh,wkSl0,($('wSLm')&&$('wSLm').value)||tod().slice(0,7),v);
+}
 function openWorker(){
   pendingWkCnas=null;resetWkCnasInfo();
   editW=null;$('mWkTit').textContent=t('wk_add');
@@ -1430,7 +1474,7 @@ function openWorker(){
   buildPosteSelects();
   $('wFN').value='manoeuvre';$('wDP').value='sans';$('wEXM').value='auto';$('wSI').value='';$('wST').value='ACTIF';
   $('wEN').value=0;$('wSL').value=S.settings.salBase;$('wAF').value=S.settings.wilaya;
-  onPosteChange();onDiplomeChange();onExpModeChange();oM('mWk');refreshWorkerCnasDoc();
+  onPosteChange();onDiplomeChange();onExpModeChange();slInit(null);oM('mWk');refreshWorkerCnasDoc();
 }
 function editWorker(id){
   const w=S.workers.find(x=>x.id===id);if(!w)return;pendingWkCnas=null;resetWkCnasInfo();editW=id;$('mWkTit').textContent='✏️ '+w.N+' '+w.P;buildPosteSelects();
@@ -1439,7 +1483,7 @@ function editWorker(id){
   set('wFN',w.fn||'manoeuvre');set('wFNautre',w.fnx);set('wDP',w.dp||'sans');set('wDPautre',w.dpx);
   set('wEXM',w.exm||'auto');set('wEXV',w.exv);set('wSI',w.si||'');set('wEN',w.en||0);set('wSL',w.sl||S.settings.salBase);
   set('wST',w.st||'ACTIF');set('wAF',w.af||S.settings.wilaya);set('wAD',w.ad);set('wNT',w.nt);
-  onPosteChange();onDiplomeChange();onExpModeChange();oM('mWk');refreshWorkerCnasDoc();
+  onPosteChange();onDiplomeChange();onExpModeChange();slInit(w);oM('mWk');refreshWorkerCnasDoc();
 }
 function saveWorker(){
   const g=k=>($(k)?.value||'').trim();
@@ -1451,6 +1495,7 @@ function saveWorker(){
     ss:g('wSS'),ac:g('wAC'),et:g('wET'),fn:g('wFN'),fnx:g('wFNautre'),dp:g('wDP'),dpx:g('wDPautre'),
     exm:g('wEXM'),exv:g('wEXV'),si:g('wSI'),en:parseInt(g('wEN'))||0,sl:parseFloat(g('wSL'))||S.settings.salBase,
     st:g('wST'),af:g('wAF')||S.settings.wilaya,ad:g('wAD'),nt:g('wNT'),ds:g('wDS')};
+  w.slh=slResult(w.sl);
   if(pendingWkCnas&&pendingWkCnas.meta&&pendingWkCnas.meta.since){const old=editW?S.workers.find(x=>x.id===editW):null;w.hist=mergeHist(old&&old.hist,pendingWkCnas.meta);}
   if(editW){const i=S.workers.findIndex(x=>x.id===editW);S.workers[i]={...S.workers[i],...w};}else S.workers.push(w);
   sortW();saveAll(true);closeM('mWk');renderWk();toast(t('msg_wsaved'));
@@ -1482,7 +1527,7 @@ function lnCellValue(w,k){
   switch(k){case'no':return w.rk;case'nom':return w.N;case'prenom':return w.P;case'dd':return fd(w.dd);
    case'li':return w.li;case'et':return fd(w.et);case'ss':return w.ss;case'poste':return posteLabel(w);
    case'diplome':return diplomeLabel(w)||'—';case'exp':return calcExp(w);case'sit':return w.si==='M'?t('sit_m'):(w.si==='C'?t('sit_c'):t('sit_unknown'));
-   case'sal':return fn2(w.sl)+' DA';}return'';
+   case'sal':return fn2(+w.sl?salNow(w):w.sl)+' DA';}return'';
 }
 function setExpFmt(v){S.settings.expFmt=v;saveAll(true);
   const cur=document.querySelector('.pg.on');const id=cur?cur.id.replace('pg-',''):'';
@@ -1719,7 +1764,7 @@ function calcIRG(imp,profile='standard'){
 }
 function calcBul(w,o){
   o=o||{};
-  const s=S.settings, REF=s.jref||22, base=+w.sl||s.salBase;
+  const s=S.settings, REF=s.jref||22, base=salAt(w,o.ym); // راتب الشهر المطلوب، لا الراتب الحالي
   const j=Math.max(0,o.j||0), prime=+o.prime||0, iep=+o.iep||0, ifsp=+o.ifsp||0, panJ=Math.max(0,+o.panJ||0), avance=+o.avance||0, enf=o.enf!=null?o.enf:(w.en||0);
   const salB=j>=REF?base:parseFloat((base/REF*j).toFixed(2));
   const panCap=Math.max(0,Number(s.panierExoCap==null?160:s.panierExoCap));
@@ -1757,7 +1802,7 @@ function calcPay(){
   if($('pPan') && (!$('pPan').value || $('pPan').value==='0') && s.panierJour){$('pPan').value=s.panierJour;}
   const j=parseInt($('pJ').value)||0,prime=parseFloat($('pPrime').value)||0,iep=parseFloat($('pIEP').value)||0,ifsp=parseFloat($('pIFSP').value)||0,pan=parseFloat($('pPan').value)||0,av=parseFloat($('pAv').value)||0;
   const enfRaw=$('pEnf').value,enf=enfRaw===''?(parseInt(w.en)||0):Math.max(0,parseInt(enfRaw)||0);
-  const c=calcBul(w,{j,prime,iep,ifsp,panJ:pan,avance:av,enf}), dp=s.payDisp, sec=s.secs.pay, G=LANG==='ar';
+  const c=calcBul(w,{ym:$('pMois').value,j,prime,iep,ifsp,panJ:pan,avance:av,enf}), dp=s.payDisp, sec=s.secs.pay, G=LANG==='ar';
   const row=(d,b,r,g,re)=>'<tr><td style="border:1px solid #bbb;padding:5px 8px">'+d+'</td><td style="border:1px solid #bbb;padding:5px 8px;text-align:center">'+(b||'')+'</td><td style="border:1px solid #bbb;padding:5px 8px;text-align:center">'+(r||'')+'</td><td style="border:1px solid #bbb;padding:5px 8px;text-align:'+(G?'left':'right')+'">'+(g||'')+'</td><td style="border:1px solid #bbb;padding:5px 8px;text-align:'+(G?'left':'right')+'">'+(re||'')+'</td></tr>';
   // identification cells (controlled by payDisp)
   const cell=(lab,val)=>'<td style="border:1px solid #ccc;padding:5px 8px;background:#f3f5fa;white-space:nowrap"><b>'+lab+'</b></td><td style="border:1px solid #ccc;padding:5px 8px">'+val+'</td>';
@@ -1878,8 +1923,8 @@ function calcAtt(){
               :(dest?"La présente attestation est délivrée à la demande de l'intéressé(e) pour servir et valoir ce que de droit, notamment auprès de : <b>"+esc(dest)+"</b>.":"La présente attestation est délivrée à la demande de l'intéressé(e) pour servir et valoir ce que de droit.");
   }else if(ty==='salaire'){
     title=t('att_t2');
-    body=G?intro+nom+dipTx+'، الموظّف(ة) بصفة <b>'+poste+'</b> منذ '+fd(w.et)+'، يتقاضى(تتقاضى) أجرًا قاعديًا شهريًا قدره <b>'+fm(w.sl||s.salBase)+'</b>.'
-            :intro+"atteste que M./Mme "+nom+dipTx+", employé(e) en qualité de <b>"+poste+"</b> depuis le "+fd(w.et)+", perçoit un salaire de base mensuel de <b>"+fm(w.sl||s.salBase)+"</b>.";
+    body=G?intro+nom+dipTx+'، الموظّف(ة) بصفة <b>'+poste+'</b> منذ '+fd(w.et)+'، يتقاضى(تتقاضى) أجرًا قاعديًا شهريًا قدره <b>'+fm(salNow(w))+'</b>.'
+            :intro+"atteste que M./Mme "+nom+dipTx+", employé(e) en qualité de <b>"+poste+"</b> depuis le "+fd(w.et)+", perçoit un salaire de base mensuel de <b>"+fm(salNow(w))+"</b>.";
     closeTxt=G?'سُلّمت هذه الشهادة لاستعمالها فيما يخوّله القانون.':"La présente attestation est délivrée pour servir et valoir ce que de droit.";
   }else if(ty==='certtravail'){
     title=t('att_t_certtravail');
@@ -1932,7 +1977,7 @@ function calcCnt(){
   if(!w){$('cntDoc').innerHTML='<p style="color:#888;padding:20px;text-align:center">'+t('msg_no_worker')+'</p>';return;}
   const ty=$('cT').value, dur=parseInt($('cD').value)||6, ess=parseInt($('cE').value)||3, s=S.settings, sec=s.secs.cnt;
   const poste=esc(cntPoste(w)), ger=esc(s.gerant), rs=esc(LANG==='ar'?s.rsAr:s.rsFr);
-  const G=LANG==='ar', sal=fm(w.sl||s.salBase);
+  const G=LANG==='ar', sal=fm(salNow(w));
   let n=0; const art=(txt)=>{n++;return '<p style="margin-top:3.5mm;text-align:'+(G?'right':'justify')+'"><b>'+(G?'المادة ':'Article ')+n.toString().padStart(2,'0')+(G?' : ':' : ')+'</b>'+txt+'</p>';};
   const title=ty==='CDI'?t('cnt_t3'):t('cnt_t2');
   let body='';
