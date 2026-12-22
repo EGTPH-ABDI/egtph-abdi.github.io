@@ -25,6 +25,7 @@ for (const pg of PAGES) {
   const ctx = await browser.newContext({ serviceWorkers: "block" }); await ctx.route((u) => u.host !== "localhost:8765", (r) => { const u = r.request().url(); if (AI.test(u)) add(app, "طلب مباشر إلى " + new URL(u).host); return r.abort(); }); // لا يمسّ Firebase ولا بيانات حقيقية
   const page = await ctx.newPage(); page.on("dialog", (d) => d.dismiss().catch(() => {}));
   page.on("pageerror", (e) => { if (!NET.test(e.message)) add(app, "خطأ JavaScript: " + e.message.split("\n")[0].slice(0, 200)); });
+  page.on("console", (m) => { const x = m.text(); if (/Content Security Policy/i.test(x) && !/frame-ancestors/.test(x)) add(app, "حماية الصفحة (CSP) منعت شيئاً: " + (x.match(/'(https?:[^']+|blob|data|inline|eval)[^']*'/) || [x])[0].slice(0, 160)); });
   page.on("response", (r) => { const u = new URL(r.url()); if (u.host === "localhost:8765" && r.status() === 404 && !/favicon/.test(u.pathname)) add(app, "ملف مفقود: " + u.pathname); });
   page.on("request", (q) => { if (AI.test(q.url())) add(app, "طلب مباشر إلى " + new URL(q.url()).host); });
   try {

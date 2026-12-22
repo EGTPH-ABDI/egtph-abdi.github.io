@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <meta charset="UTF-8">
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="../vendor/JsBarcode.all.min.js"></script>
 <title>Bon de Commande – EGTPH</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
@@ -533,7 +533,7 @@ function regenNum(){
 
 // ══ DATE ══
 function setToday(){
-  const iso=new Date().toISOString().split('T')[0];
+  const iso=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().split('T')[0];
   document.getElementById('datePicker').value=iso;applyDate();
 }
 function applyDate(){
@@ -572,28 +572,32 @@ function addRow(){
 function delRow(id){const el=document.getElementById(id);if(el){el.remove();sumAllRows();}}
 
 // ══ RECALC (auto) ══
+// يقبل: 1 200,50 و 1.200,50 و 1200.50 ومع DA
+function pn(v){v=String(v==null?'':v).replace(/[^\d.,-]/g,'');if(v.indexOf(',')>=0)v=v.replace(/\./g,'').replace(',','.');else if((v.match(/\./g)||[]).length>1)v=v.replace(/\./g,'');return parseFloat(v)||0;}
+function r2c(x){x=Number(x)||0;return Math.sign(x)*Math.round(Number((Math.abs(x)*100).toPrecision(15)))/100;}
 function recalc(){
   if(!document.getElementById('autoCalcMode').checked)return;
   const tva=parseFloat(document.getElementById('tvaGlobal').value)||0;
   let totalHT=0;
   document.querySelectorAll('#tbody tr').forEach(tr=>{
-    const qty=parseFloat((tr.querySelector('.qty')?.innerText||'').replace(',','.'))||0;
-    const pu =parseFloat((tr.querySelector('.pu')?.innerText||'').replace(',','.'))||0;
-    const ht=qty*pu;
-    totalHT+=ht;
+    const qty=pn(tr.querySelector('.qty')?.innerText);
+    const pu =pn(tr.querySelector('.pu')?.innerText);
     const tdHT=tr.querySelector('.totalht');
+    const man=!!(tdHT&&tdHT.dataset.manual);
+    const ht=man?r2c(pn(tdHT.innerText)):r2c(qty*pu); // سطر عُدّل مجموعه باليد: يُحسب كما هو مكتوب
+    totalHT=r2c(totalHT+ht);
     const tdT =tr.querySelector('.tva-cell');
-    if(tdHT&&!tdHT.dataset.manual) tdHT.textContent=ht?ht.toLocaleString('fr-FR',{minimumFractionDigits:2}):'';
+    if(tdHT&&!tdHT.dataset.manual) tdHT.textContent=ht?ht.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
     if(tdT) tdT.textContent=tva+'%';
   });
-  const tvaAmt=totalHT*tva/100;
-  const ttc=totalHT+tvaAmt;
+  const tvaAmt=r2c(totalHT*tva/100);
+  const ttc=r2c(totalHT+tvaAmt);
   document.getElementById('totalHT').textContent=fmt(totalHT);
   document.getElementById('totalTVA').textContent=fmt(tvaAmt);
   document.getElementById('totalTTC').textContent=fmt(ttc);
   document.getElementById('tvaDisplay').value=tva;
   document.getElementById('ttcLetters').textContent=numberToWords(ttc);
-  document.getElementById('manualTTC').value=ttc.toLocaleString('fr-FR',{minimumFractionDigits:2});
+  document.getElementById('manualTTC').value=ttc.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
   calcReste();
 }
 function syncTva(val){
@@ -614,26 +618,24 @@ function sumAllRows(){
   let totalHT=0;
   document.querySelectorAll('#tbody tr').forEach(tr=>{
     const td=tr.querySelector('.totalht');if(!td)return;
-    const raw=(td.innerText||'').replace(/\xa0/g,'').replace(/\s/g,'').replace(',','.').replace('DA','');
-    totalHT+=parseFloat(raw)||0;
+    totalHT=r2c(totalHT+pn(td.innerText));
     const tdT=tr.querySelector('.tva-cell');if(tdT)tdT.textContent=tva+'%';
   });
-  const tvaAmt=totalHT*tva/100,ttc=totalHT+tvaAmt;
+  const tvaAmt=r2c(totalHT*tva/100),ttc=r2c(totalHT+tvaAmt);
   document.getElementById('totalHT').textContent=fmt(totalHT);
   document.getElementById('totalTVA').textContent=fmt(tvaAmt);
   document.getElementById('totalTTC').textContent=fmt(ttc);
   document.getElementById('tvaDisplay').value=tva;
   document.getElementById('ttcLetters').textContent=numberToWords(ttc);
-  document.getElementById('manualTTC').value=ttc.toLocaleString('fr-FR',{minimumFractionDigits:2});
+  document.getElementById('manualTTC').value=ttc.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
   calcReste();
 }
 
 // ══ MANUAL TTC INPUT BAR ══
 function onManualTTC(){
-  const raw=document.getElementById('manualTTC').value.replace(/\s/g,'').replace(',','.');
-  const ttc=parseFloat(raw)||0;
+  const ttc=r2c(pn(document.getElementById('manualTTC').value));
   const tva=parseFloat(document.getElementById('tvaGlobal').value)||0;
-  const ht=ttc/(1+tva/100),tvaAmt=ttc-ht;
+  const ht=r2c(ttc/(1+tva/100)),tvaAmt=r2c(ttc-ht);
   document.getElementById('totalHT').textContent=fmt(ht);
   document.getElementById('totalTVA').textContent=fmt(tvaAmt);
   document.getElementById('totalTTC').textContent=fmt(ttc);
@@ -643,16 +645,14 @@ function onManualTTC(){
 
 // ══ MANUAL SPAN EDITS ══
 function onManualTTCSpan(){
-  const raw=document.getElementById('totalTTC').innerText.replace(' DA','').replace(/\s/g,'').replace(',','.');
-  const ttc=parseFloat(raw)||0;
+  const ttc=r2c(pn(document.getElementById('totalTTC').innerText));
   document.getElementById('ttcLetters').textContent=numberToWords(ttc);
   calcReste();
 }
 function onManualHT(){
   const tva=parseFloat(document.getElementById('tvaGlobal').value)||0;
-  const raw=document.getElementById('totalHT').innerText.replace(' DA','').replace(/\s/g,'').replace(',','.');
-  const ht=parseFloat(raw)||0;
-  const tvaAmt=ht*tva/100,ttc=ht+tvaAmt;
+  const ht=r2c(pn(document.getElementById('totalHT').innerText));
+  const tvaAmt=r2c(ht*tva/100),ttc=r2c(ht+tvaAmt);
   document.getElementById('totalTVA').textContent=fmt(tvaAmt);
   document.getElementById('totalTTC').textContent=fmt(ttc);
   document.getElementById('ttcLetters').textContent=numberToWords(ttc);
@@ -660,7 +660,7 @@ function onManualHT(){
 }
 
 // ══ PAYMENT ══
-function parseFR(str){return parseFloat((str||'0').replace(/\s/g,'').replace(',','.'))||0;}
+function parseFR(str){return pn(str);}
 function syncFromTTC(){
   const raw=document.getElementById('totalTTC').innerText.replace(' DA','').trim();
   document.getElementById('montantRegle').value=raw;calcReste();
@@ -695,7 +695,7 @@ function egtphFrWords(n){
 }
 function toWords(n){n=Math.round(Number(n)||0);if(n<0)return 'moins '+toWords(-n);return egtphFrWords(n);}
 function numberToWords(n){
-  const i=Math.floor(n),c=Math.round((n-i)*100);
+  const cs=Math.round(Number((Math.abs(Number(n)||0)*100).toPrecision(15))),i=Math.floor(cs/100),c=cs%100;
   let s=toWords(i)+' dinar'+(i>1?'s':'')+' algérien'+(i>1?'s':'');
   if(c>0)s+=' et '+toWords(c)+' centime'+(c>1?'s':'');
   return s.charAt(0).toUpperCase()+s.slice(1);

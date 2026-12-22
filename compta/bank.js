@@ -10,7 +10,7 @@
   function c2(c) { return EGM.money((+c || 0) / 100); }          // سنتيم ← نص 1.234,56
   function toC(v) { return Math.round(EGM.num(v) * 100); }      // نص/عدد ← سنتيم
   function d2(s) { if (!s) return "—"; var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10); }
 
   var B = { comptes: {}, releves: {}, ops: {}, cheques: {}, suivis: {} };
 

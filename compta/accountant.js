@@ -8,8 +8,8 @@
   var E = EGM, $ = function (id) { return document.getElementById(id); }, esc = E.esc, m = E.money;
   var c2 = function (c) { return m((+c || 0) / 100); };
   function d2(s) { if (!s) return "—"; var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }
-  function today() { return new Date().toISOString().slice(0, 10); }
-  var XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js", xl = null;
+  function today() { return new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10); }
+  var XLSX_URL = "../vendor/xlsx-0.20.3.full.min.js", xl = null;
   function xlsx() { if (xl) return xl; return xl = new Promise(function (res, rej) { if (window.XLSX) return res(window.XLSX); var s = document.createElement("script"); s.src = XLSX_URL; s.onload = function () { res(window.XLSX); }; s.onerror = function () { xl = null; rej(new Error("تعذر تحميل مكتبة Excel")); }; document.head.appendChild(s); }); }
 
   // ───── الواجهة ─────

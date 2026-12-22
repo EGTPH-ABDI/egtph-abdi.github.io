@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <meta charset="UTF-8">
 <script src="../egtph-auth.js"></script>
@@ -1581,17 +1581,17 @@ function loadPdfLibrary(){
   if(_pvPdfLibPromise)return _pvPdfLibPromise;
   _pvPdfLibPromise=(async()=>{
     try{
-      const mod=await import(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PV_PDFJS_VERSION}/build/pdf.mjs`);
+      const mod=await import("../vendor/pdfjs6/pdf.min.mjs");
       if(!mod||!mod.getDocument)throw new Error("PDF.js module unavailable");
-      mod.GlobalWorkerOptions.workerSrc=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PV_PDFJS_VERSION}/build/pdf.worker.mjs`;
+      mod.GlobalWorkerOptions.workerSrc=new URL("../vendor/pdfjs6/pdf.worker.min.mjs",location.href).href;
       return mod;
     }catch(primaryError){
       return await new Promise((resolve,reject)=>{
         const sc=document.createElement("script");sc.async=true;sc.dataset.egtphPdf="1";
-        sc.src=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PV_PDFJS_FALLBACK_VERSION}/build/pdf.min.js`;
+        sc.src="../vendor/pdfjs/pdf.min.js";
         sc.onload=()=>{
           if(!window.pdfjsLib||!window.pdfjsLib.getDocument){reject(primaryError);return;}
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc=`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PV_PDFJS_FALLBACK_VERSION}/build/pdf.worker.min.js`;
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc="../vendor/pdfjs/pdf.worker.min.js";
           resolve(window.pdfjsLib);
         };
         sc.onerror=()=>reject(primaryError);document.head.appendChild(sc);
@@ -2564,7 +2564,7 @@ function loadOcrLibrary(){
   _ocrLibPromise=new Promise((resolve,reject)=>{
     const old=document.querySelector('script[data-egtph-ocr="1"]');
     if(old){old.addEventListener("load",()=>resolve(window.Tesseract),{once:true});old.addEventListener("error",()=>reject(new Error("OCR library unavailable")),{once:true});return;}
-    const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";sc.async=true;sc.dataset.egtphOcr="1";
+    const sc=document.createElement("script");sc.src="../vendor/tesseract-5.1.1.min.js";sc.async=true;sc.dataset.egtphOcr="1";
     sc.onload=()=>window.Tesseract&&typeof window.Tesseract.createWorker==="function"?resolve(window.Tesseract):reject(new Error("OCR unavailable"));
     sc.onerror=()=>reject(new Error("OCR library load failed"));document.head.appendChild(sc);
   }).catch(err=>{_ocrLibPromise=null;throw err;});return _ocrLibPromise;
@@ -3504,7 +3504,7 @@ async function makePrintPdf(){
     if(!pages.length){out.innerHTML=`<p class="scan-note bad">${t("pdNothing")}</p>`;btn.disabled=false;return;}
     const blob=new Blob([buildPdfBytes(pages)],{type:"application/pdf"});
     const url=URL.createObjectURL(blob);
-    const name="Dossiers_vehicules_EGTPH_"+new Date().toISOString().slice(0,10)+".pdf";
+    const name="Dossiers_vehicules_EGTPH_"+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)+".pdf";
     out.innerHTML=`<p class="scan-note ok">${tVars("pdReady",{p:pages.length,n:ids.length})}</p>
       ${dups.length?`<div class="scan-note bad"><b>${t("pdDupTitle")}</b><pre style="white-space:pre-wrap;margin:6px 0 0">${esc(dups.join("\n"))}</pre></div>`:""}
       ${missing.length?`<div class="scan-note warn"><b>${tVars("pdMissing",{n:missing.length})}</b><pre style="white-space:pre-wrap;margin:6px 0 0">${esc(missing.join("\n"))}</pre><div style="margin-top:4px">${t("pdMissHow")}</div></div>`:""}
@@ -3561,7 +3561,7 @@ function fleetGroupOf(e){
 function flBtnHtml(){return `<button class="btn ghost" id="flBtn" type="button">${t("flBtn")}</button>`;}
 function bindFlBtn(){const b=document.getElementById("flBtn");if(b)b.onclick=openFleetList;}
 function openFleetList(){
-  if(!flOpt)flOpt={groups:new Set(["eng","trk","car","out"]),cols:new Set(["serie","as","asNum","ct","pm","cg","etat"]),lang:"fr",date:new Date().toISOString().slice(0,10)};
+  if(!flOpt)flOpt={groups:new Set(["eng","trk","car","out"]),cols:new Set(["serie","as","asNum","ct","pm","cg","etat"]),lang:"fr",date:new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)};
   const cnt={};DATA.equipment.forEach(e=>{const g=fleetGroupOf(e);cnt[g]=(cnt[g]||0)+1;});
   const COLS=[["serie","serie"],["asNum","numContrat"],["as","assurance"],["ct","controleTech"],["pm","permisCirc"],["cg","carteGrise"],["etat","etat"]];
   $("#modal").innerHTML=`<h3>${t("flTitle")}</h3>
@@ -3575,7 +3575,7 @@ function openFleetList(){
   document.querySelectorAll("[data-flg]").forEach(i=>i.onchange=()=>{i.checked?flOpt.groups.add(i.dataset.flg):flOpt.groups.delete(i.dataset.flg);});
   document.querySelectorAll("[data-flc]").forEach(i=>i.onchange=()=>{i.checked?flOpt.cols.add(i.dataset.flc):flOpt.cols.delete(i.dataset.flc);});
   $("#fl_close").onclick=closeModal;
-  $("#fl_go").onclick=()=>{flOpt.lang=$("#fl_lang").value;flOpt.date=$("#fl_date").value||new Date().toISOString().slice(0,10);
+  $("#fl_go").onclick=()=>{flOpt.lang=$("#fl_lang").value;flOpt.date=$("#fl_date").value||new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10);
     if(!flOpt.groups.size){alert(t("pickOne"));return;}makeFleetListPdf(flOpt);};
 }
 function buildFleetListHtml(o){
@@ -4025,7 +4025,7 @@ function renderSet(){
   $("#s_logo").onchange=ev=>{const f=ev.target.files[0];if(!f)return;compressImage(f,async(data)=>{if(!data){alert("Image illisible.");return;}DATA.company.logo=data;await saveAll();applyLang();renderSet();});};
   const lr=$("#s_logoReset");if(lr)lr.onclick=async()=>{DATA.company.logo="";await saveAll();applyLang();renderSet();};
   $("#s_save").onclick=async()=>{DATA.company.name=$("#s_name").value.trim();DATA.company.rc=$("#s_rc").value.trim();DATA.company.ville=$("#s_ville").value.trim();DATA.company.expertise=$("#s_exp").value.trim();DATA.company.huissier=$("#s_huis").value.trim();await saveAll();applyLang();alert(t("saved"));};
-  $("#exp").onclick=()=>{const b=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="parc_egtph_"+new Date().toISOString().slice(0,10)+".json";a.click();};
+  $("#exp").onclick=()=>{const b=new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="parc_egtph_"+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)+".json";a.click();};
   $("#imp").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.equipment)throw 0;DATA=o;DATA.company=Object.assign({},SEED.company,DATA.company||{});DATA.print=Object.assign({},SEED.print,DATA.print||{});DATA.design=Object.assign({},SEED.design,DATA.design||{});if(!Array.isArray(DATA.deletedIds))DATA.deletedIds=[];selIds=null;await saveAll();applyLang();applyDesign();alert(t("imported"));renderSet();}catch(e){alert(t("badFile"));}};r.readAsText(f);};
   bindImportDocs();
   $("#reset").onclick=async()=>{if(!confirm(t("confirmReset")))return;DATA=JSON.parse(JSON.stringify(SEED));selIds=null;await saveAll();applyLang();applyDesign();renderSet();};

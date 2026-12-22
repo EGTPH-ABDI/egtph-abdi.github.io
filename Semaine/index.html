@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><script src="../egtph-lock.js"></script>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script><script src="../egtph-lock.js"></script>
 <meta charset="UTF-8">
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -1879,7 +1879,7 @@ function updateUserInfoBar(){
   const bar=document.getElementById('userInfoBar');
   if(bar&&currentUser){
     const ri=currentUser.role==='admin'?'👑':currentUser.role==='supervisor'?'🔧':'👁️';
-    bar.innerHTML=`<i class="fas fa-user-circle"></i> ${currentUser.name} ${ri} <button class="btn btn-outline btn-xs" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>`;
+    bar.innerHTML=`<i class="fas fa-user-circle"></i> ${egH(currentUser.name)} ${ri} <button class="btn btn-outline btn-xs" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>`;
   }
 }
 
@@ -2178,10 +2178,10 @@ function closeDeleteConfirm(){ document.getElementById('deleteConfirmOverlay').c
 function openWorkerModal(id=null){
   editingWorkerId=id;
   const w=id?DB.workers.find(x=>x.id===id):null;
-  const po=DB.projects.map(p=>`<option value="${p.id}" ${w?.projectId===p.id?'selected':''}>${p.name}</option>`).join('');
+  const po=DB.projects.map(p=>`<option value="${p.id}" ${w?.projectId===p.id?'selected':''}>${egH(p.name)}</option>`).join('');
   const html=`
     <div class="form-grid">
-      <div class="form-group"><label>الاسم <span class="req">*</span></label><input type="text" id="wName" value="${w?.name||''}"></div>
+      <div class="form-group"><label>الاسم <span class="req">*</span></label><input type="text" id="wName" value="${egH(w?.name||'')}"></div>
       <div class="form-group"><label>النوع</label><select id="wType" onchange="toggleWorkerType()">
         <option value="يومي" ${w?.type==='يومي'?'selected':''}>👷 يومي</option>
         <option value="قطعة" ${w?.type==='قطعة'?'selected':''}>🧱 قطعة</option>
@@ -2193,8 +2193,8 @@ function openWorkerModal(id=null){
       <div class="form-group" id="missionWageGroup" style="display:${w?.type==='قطعة'?'none':'flex'}"><label>نوع الأجر المفعّل</label><select id="wPayMode">${(()=>{const pm=w?.payMode||(w?.missionEnabled?'both':'base');return [['base','الأجر الأساسي وحده'],['mission','أجر المهمة وحده (خارج الولاية)'],['both','الأساسي + المهمة معاً']].map(([v,t])=>`<option value="${v}" ${pm===v?'selected':''}>${t}</option>`).join('')})()}</select></div>
       <div class="form-group" id="missionWageGroup2" style="display:${w?.type==='قطعة'?'none':'flex'}"><label>الأجر اليومي للمهمة (دج)</label><input type="number" id="wMissionWage" value="${w?.missionWage||''}" placeholder="أجر يوم المهمة"></div>
       <div class="form-group"><label>المشروع</label><select id="wProject"><option value="">— بدون —</option>${po}</select></div>
-      <div class="form-group"><label>الهاتف</label><input type="text" id="wPhone" value="${w?.phone||''}"></div>
-      <div class="form-group"><label>ملاحظة</label><input type="text" id="wNote" value="${w?.note||''}"></div>
+      <div class="form-group"><label>الهاتف</label><input type="text" id="wPhone" value="${egH(w?.phone||'')}"></div>
+      <div class="form-group"><label>ملاحظة</label><input type="text" id="wNote" value="${egH(w?.note||'')}"></div>
     </div>
     <div id="taskServicesGroup" style="display:${w?.type==='قطعة'?'block':'none'};margin-top:16px;background:var(--gold-soft);padding:14px;border-radius:10px;border:1px solid var(--gold)">
       <label style="font-weight:800;color:var(--gold);display:block;margin-bottom:8px"><i class="fas fa-list-check"></i> خدمات عامل القطعة (نوع الخدمة + سعر الوحدة)</label>
@@ -2274,7 +2274,7 @@ function renderWorkers(){
     const d=DB.debts.find(x=>x.workerId===w.id);
     const rem=d?d.total-d.paid:0;
     let wd=w.type==='قطعة'
-      ?((w.services||[]).length?(w.services||[]).map(x=>`<span class="badge badge-gold" style="margin:1px">${x.name}: ${money(x.price)}</span>`).join(' '):'<span class="text-muted">لا خدمات</span>')
+      ?((w.services||[]).length?(w.services||[]).map(x=>`<span class="badge badge-gold" style="margin:1px">${egH(x.name)}: ${money(x.price)}</span>`).join(' '):'<span class="text-muted">لا خدمات</span>')
       :((w.payMode==='mission'&&w.missionWage)?`مهمة <b>${money(w.missionWage)} دج</b>/يوم`:(w.dailyWage?`<b>${money(w.dailyWage)} دج</b>/يوم${(w.payMode==='both'&&w.missionWage)?` · مهمة <b>${money(w.missionWage)}</b>`:''}`:'—'));
     const start=w.startDate||w.joinDate||w.entryDate||'';
     const last=workerLastWeekInfo(w.id);
@@ -2379,7 +2379,7 @@ function openSupplierTransactionModal(supplierId,id=null){
   editingSupplierTransactionId=id;
   const t=id?DB.supplierTransactions.find(x=>x.id===id):null;
   const po=(DB.projects||[]).map(p=>`<option value="${p.id}" ${(t?.projectId||s.projectId)===p.id?'selected':''}>${escapeHTML(p.name)}</option>`).join('');
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10);
   openModal(`${t?'تعديل حركة':'إضافة حركة'} — ${escapeHTML(s.name)}`,`<div class="form-grid">
     <div class="form-group"><label>نوع الحركة <span class="req">*</span></label><select id="supplierTxType" onchange="toggleSupplierTransactionFields()">
       <option value="purchase" ${t?.type==='purchase'?'selected':''}>قيمة سلعة / فاتورة</option>
@@ -2404,7 +2404,7 @@ function toggleSupplierTransactionFields(){
 function saveSupplierTransaction(supplierId){
   const type=document.getElementById('supplierTxType')?.value,amount=Math.max(0,num(document.getElementById('supplierTxAmount')?.value));
   if(!['purchase','payment','return'].includes(type)||amount<=0){showToast('اختر نوع الحركة وأدخل مبلغاً صحيحاً','error');return false;}
-  const data={supplierId,type,amount,date:document.getElementById('supplierTxDate')?.value||new Date().toISOString().slice(0,10),projectId:document.getElementById('supplierTxProject')?.value||null,description:cleanText(document.getElementById('supplierTxDescription')?.value.trim()),reference:cleanText(document.getElementById('supplierTxReference')?.value.trim()),paymentMethod:type==='payment'?cleanText(document.getElementById('supplierTxPaymentMethod')?.value):'',bank:type==='payment'?cleanText(document.getElementById('supplierTxBank')?.value.trim()):'',note:cleanText(document.getElementById('supplierTxNote')?.value.trim())};
+  const data={supplierId,type,amount,date:document.getElementById('supplierTxDate')?.value||new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10),projectId:document.getElementById('supplierTxProject')?.value||null,description:cleanText(document.getElementById('supplierTxDescription')?.value.trim()),reference:cleanText(document.getElementById('supplierTxReference')?.value.trim()),paymentMethod:type==='payment'?cleanText(document.getElementById('supplierTxPaymentMethod')?.value):'',bank:type==='payment'?cleanText(document.getElementById('supplierTxBank')?.value.trim()):'',note:cleanText(document.getElementById('supplierTxNote')?.value.trim())};
   if(editingSupplierTransactionId){const t=DB.supplierTransactions.find(x=>x.id===editingSupplierTransactionId);if(!t)return false;Object.assign(t,data,{_mod:nextMod()});}
   else DB.supplierTransactions.push(Object.assign({id:generateId(),createdAt:new Date().toISOString(),_mod:nextMod()},data));
   saveDB();renderSuppliers();showToast('✅ تم حفظ حركة المورد');
@@ -2439,9 +2439,9 @@ function convertWorkerToSupplier(workerId){
 function openProjectModal(id=null){
   const p=id?DB.projects.find(x=>x.id===id):null;
   openModal(p?'تعديل مشروع':'إضافة مشروع',`<div class="form-grid">
-    <div class="form-group"><label>اسم المشروع <span class="req">*</span></label><input type="text" id="pName" value="${p?.name||''}"></div>
+    <div class="form-group"><label>اسم المشروع <span class="req">*</span></label><input type="text" id="pName" value="${egH(p?.name||'')}"></div>
     <div class="form-group"><label>رئيس الورشة</label><input type="text" id="pChef" value="${p?.chef||''}"></div>
-    <div class="form-group"><label>ملاحظة</label><input type="text" id="pNote" value="${p?.note||''}"></div>
+    <div class="form-group"><label>ملاحظة</label><input type="text" id="pNote" value="${egH(p?.note||'')}"></div>
   </div>`,()=>{
     const n=cleanText(document.getElementById('pName').value.trim());
     if(!n){ showToast('❌ الاسم مطلوب','error'); return false; }
@@ -2485,7 +2485,7 @@ function renderProjects(){
     const t=computeProjectTotals(p.id);
     return `<tr>
       <td><b>${i+1}</b></td>
-      <td><b>${p.name}</b>${p.note?`<br><span class="text-muted">${p.note}</span>`:''}</td>
+      <td><b>${egH(p.name)}</b>${p.note?`<br><span class="text-muted">${egH(p.note)}</span>`:''}</td>
       <td>${p.chef||'—'}</td>
       <td><span class="badge badge-primary">${DB.workers.filter(w=>w.projectId===p.id).length} عامل</span></td>
       <td><button class="btn btn-info btn-xs" onclick="viewProjectWeeks('${p.id}')"><i class="fas fa-calendar-alt"></i> ${t.weeks} أسبوع</button></td>
@@ -2581,7 +2581,7 @@ function loadWeekEditor(){
     const sel=document.getElementById('newWeekProjectSelect');
     if(sel){
       sel.innerHTML='<option value="">— بدون مشروع (عام) —</option>'+
-        DB.projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+        DB.projects.map(p=>`<option value="${p.id}">${egH(p.name)}</option>`).join('');
     }
     // Show last saved week summary if exists
     renderIdleStats();
@@ -2630,7 +2630,7 @@ function renderIdleStats(){
       <div style="text-align:center"><div style="font-size:11px;color:var(--text2)">العمال</div>
         <div style="font-weight:800">${last.entries.length}</div></div>
       ${proj?`<div style="text-align:center"><div style="font-size:11px;color:var(--text2)">المشروع</div>
-        <div style="font-weight:700;color:var(--accent)">${proj.name}</div></div>`:''}
+        <div style="font-weight:700;color:var(--accent)">${egH(proj.name)}</div></div>`:''}
     </div>`;
 }
 function applyWeekDateChange(){
@@ -2930,7 +2930,7 @@ function renderWeek(){
         ${debtHTML}
         ${payHTML}
         ${settleHTML}
-        <div class="meta-chip"><i class="fas fa-note-sticky"></i> <input type="text" style="width:120px" placeholder="ملاحظة" value="${e.note||''}" oninput="updateWeekEntry('${e.id}','note',this.value)"></div>
+        <div class="meta-chip"><i class="fas fa-note-sticky"></i> <input type="text" style="width:120px" placeholder="ملاحظة" value="${egH(e.note||'')}" oninput="updateWeekEntry('${e.id}','note',this.value)"></div>
         <button class="btn btn-danger btn-xs" onclick="removeWeekRow('${e.id}')"><i class="fas fa-trash"></i> حذف الصف</button>
       </div>
     </div>`;
@@ -2941,7 +2941,7 @@ function renderServiceRows(e,w){
     return '<div class="text-muted" style="padding:6px;font-size:12px">لم تُضَف خدمات بعد</div>';
   }
   return e.services.map((s,idx)=>{
-    const opts=w.services.map(ws=>`<option value="${ws.name}" data-price="${ws.price}" ${s.name===ws.name?'selected':''}>${ws.name} (${money(ws.price)} دج)</option>`).join('');
+    const opts=w.services.map(ws=>`<option value="${egH(ws.name)}" data-price="${ws.price}" ${s.name===ws.name?'selected':''}>${egH(ws.name)} (${money(ws.price)} دج)</option>`).join('');
     const lineTotal=num(s.qty)*num(s.price);
     return `<div class="service-row" data-service-index="${idx}">
       <select onchange="updateEntryService('${e.id}',${idx},'name',this)"><option value="">— اختر —</option>${opts}</select>
@@ -3063,7 +3063,7 @@ function renderWeekExpenses(){
         <button class="btn btn-danger btn-xs" onclick="removeWeekExpense('${ex.id}')"><i class="fas fa-trash"></i></button>
       </div>
       <div class="expense-body">
-        <div class="entry-field"><label>البيان / الوصف</label><input type="text" value="${ex.label||''}" placeholder="مثلا: وجبات العمال" oninput="updateWeekExpense('${ex.id}','label',this.value)"></div>
+        <div class="entry-field"><label>البيان / الوصف</label><input type="text" value="${egH(ex.label||'')}" placeholder="مثلا: وجبات العمال" oninput="updateWeekExpense('${ex.id}','label',this.value)"></div>
         <div class="entry-field"><label>الكمية</label><input type="number" min="0" step="1" value="${ex.qty||1}" oninput="updateWeekExpense('${ex.id}','qty',this.value)"></div>
         <div class="entry-field"><label>سعر الوحدة (دج)</label><input type="number" min="0" value="${ex.price||0}" oninput="updateWeekExpense('${ex.id}','price',this.value)"></div>
         <div class="entry-field" style="background:var(--warning-soft)"><label>المجموع</label><div data-expense-total style="font-weight:800;padding:6px 0;color:var(--warning)">${money(tot)} دج</div></div>
@@ -3673,7 +3673,7 @@ function saveWeekAndStartNew(){
    الديون والأقساط
    ==================================================== */
 function openDebtModal(){
-  const opts=DB.workers.sort((a,b)=>a.number-b.number).map(w=>`<option value="${w.id}">${w.number} - ${w.name}</option>`).join('');
+  const opts=DB.workers.sort((a,b)=>a.number-b.number).map(w=>`<option value="${w.id}">${w.number} - ${egH(w.name)}</option>`).join('');
   openModal('إضافة دين جديد',`<div class="form-grid">
     <div class="form-group"><label>العامل <span class="req">*</span></label><select id="debtWorker">${opts}</select></div>
     <div class="form-group"><label>مبلغ الدين (دج) <span class="req">*</span></label><input type="number" id="debtTotal" min="0"></div>
@@ -5049,7 +5049,7 @@ function renderArchive(){
     const financialTotal=w.financialTotalAfterPendingSettlement!=null?w.financialTotalAfterPendingSettlement:(grand+settledOld);
     return `<tr>
       <td><b>${formatDateAR(w.startDate)}</b><br><span class="text-muted">إلى ${formatDateAR(w.endDate)}</span></td>
-      <td>${project?.name||'<span class="text-muted">عام</span>'}</td>
+      <td>${egH(project?.name||'<span class="text-muted">عام</span>')}</td>
       <td><span class="badge badge-primary">${w.entries.length}</span></td>
       <td>${money(w.total)} دج</td>
       <td><span class="badge badge-debt">${money(debtDed)} دج</span></td>
@@ -5176,7 +5176,7 @@ function buildPrintHTML(weekObj,fromArchive){
     ${daily.map(d=>`
     <tr>
       <td style="text-align:center;font-weight:800">${d.num}</td>
-      <td style="text-align:right;font-weight:700">${d.name}</td>
+      <td style="text-align:right;font-weight:700">${egH(d.name)}</td>
       <td style="text-align:center;font-weight:800">${d.days||'—'}${num(d.parts.missionDays)>0?`<br><small>أساسي ${Math.round((num(d.days)-num(d.parts.missionDays))*100)/100} = ${money(num(d.parts.base)-num(d.parts.mission))}<br>مهمة ${d.parts.missionDays} = ${money(d.parts.mission)}</small>`:''}</td>
       <td style="text-align:center">${d.parts.overtime>0?money(d.parts.overtime):'—'}</td>
       <td style="text-align:center">${d.parts.bonus>0?money(d.parts.bonus):'—'}</td>
@@ -5209,7 +5209,7 @@ function buildPrintHTML(weekObj,fromArchive){
     ${piece.map(d=>`
     <tr>
       <td style="text-align:center;font-weight:800">${d.num}</td>
-      <td style="text-align:right;font-weight:700">${d.name}${d.note?'<br><small style="color:#666">'+d.note+'</small>':''}</td>
+      <td style="text-align:right;font-weight:700">${egH(d.name)}${d.note?'<br><small style="color:#666">'+d.note+'</small>':''}</td>
       <td style="text-align:center;font-weight:800;background:#fef9c3">${money(d.parts.net)} دج</td>
       <td style="text-align:center;color:#a16207;font-weight:800">${d.finance.settle>0?money(d.finance.settle)+' دج':'—'}</td>
       <td style="text-align:center;font-weight:900;background:#fff7ed;color:#c2410c">${money(d.finance.workerTotalWithSettled)} دج</td>
@@ -5244,7 +5244,7 @@ function buildPrintHTML(weekObj,fromArchive){
     ${exps.map(e=>`
     <tr>
       <td style="text-align:center">${e.type||'—'}</td>
-      <td style="text-align:right">${e.label||'—'}</td>
+      <td style="text-align:right">${egH(e.label||'—')}</td>
       <td style="text-align:center">${num(e.qty)}</td>
       <td style="text-align:center">${money(e.price)}</td>
       <td style="text-align:center;font-weight:800;background:#fef3c7">${money(e.amount)}</td>
@@ -5277,7 +5277,7 @@ function buildPrintHTML(weekObj,fromArchive){
 <table style="width:100%;border-collapse:collapse">
   <thead><tr style="background:#1d4ed8;color:#fff"><th style="text-align:right">العامل</th><th>أجرة الأسبوع</th><th>مدفوع من الأجر</th><th>أجر معلّق جديد</th><th>تسديد معلّق سابق</th><th style="background:#1e40af">النقد المدفوع للعامل</th><th>الحالة / الإجمالي</th></tr></thead>
   <tbody>
-    ${movementRows.map(r=>`<tr><td style="text-align:right;font-weight:700">${r.name}</td><td style="text-align:center">${money(r.net)}</td><td style="text-align:center">${money(r.paidNow)}</td><td style="text-align:center;color:#b91c1c;font-weight:700">${r.pending>0?money(r.pending):'—'}</td><td style="text-align:center;color:#a16207;font-weight:700">${r.settle>0?money(r.settle):'—'}</td><td style="text-align:center;background:#dbeafe;font-weight:800">${money(r.paidNow+r.settle)}</td><td style="text-align:right;font-size:10px;line-height:1.6"><b>أجر الأسبوع: ${money(r.net)} دج</b>${r.settle>0?`<br><span style="color:#a16207">+ معلّق مسدّد الآن: ${money(r.settle)} دج</span><br><b style="color:#1e40af">إجمالي الاستحقاق الآن: ${money(r.net+r.settle)} دج</b>`:'<br><span style="color:#475569">لا يوجد معلّق سابق مسدّد</span>'}</td></tr>`).join('')}
+    ${movementRows.map(r=>`<tr><td style="text-align:right;font-weight:700">${egH(r.name)}</td><td style="text-align:center">${money(r.net)}</td><td style="text-align:center">${money(r.paidNow)}</td><td style="text-align:center;color:#b91c1c;font-weight:700">${r.pending>0?money(r.pending):'—'}</td><td style="text-align:center;color:#a16207;font-weight:700">${r.settle>0?money(r.settle):'—'}</td><td style="text-align:center;background:#dbeafe;font-weight:800">${money(r.paidNow+r.settle)}</td><td style="text-align:right;font-size:10px;line-height:1.6"><b>أجر الأسبوع: ${money(r.net)} دج</b>${r.settle>0?`<br><span style="color:#a16207">+ معلّق مسدّد الآن: ${money(r.settle)} دج</span><br><b style="color:#1e40af">إجمالي الاستحقاق الآن: ${money(r.net+r.settle)} دج</b>`:'<br><span style="color:#475569">لا يوجد معلّق سابق مسدّد</span>'}</td></tr>`).join('')}
     <tr style="background:#eff6ff;font-weight:800"><td style="text-align:right">الإجمالي</td><td style="text-align:center">${money(dailyTotal+pieceTotal)}</td><td style="text-align:center">${money(financeTotals.paidNowTotal)}</td><td style="text-align:center;color:#b91c1c">${money(financeTotals.pendingCreatedTotal)}</td><td style="text-align:center;color:#a16207">${money(financeTotals.settledPendingTotal)}</td><td style="text-align:center">${money(financeTotals.paidNowTotal+financeTotals.settledPendingTotal)}</td><td style="text-align:right">أجور الأسبوع ${money(dailyTotal+pieceTotal)} + معلّق مسدّد ${money(financeTotals.settledPendingTotal)} = <b>${money(workersFinancialTotal)} دج</b></td></tr>
   </tbody>
 </table>
@@ -5291,12 +5291,12 @@ ${num(weekObj.postArchiveAdjustmentTotal)!==0?`<div style="margin-top:7px;paddin
 
   <!-- رأس الصفحة -->
   <div style="text-align:center;border-bottom:3px solid #0f766e;padding-bottom:12px;margin-bottom:14px">
-    <div style="font-size:20px;font-weight:900;color:#0f766e">${c.short||'EGTPH'} &nbsp;|&nbsp; ${c.name||'مؤسسة الأشغال العمومية الكبرى والري'}</div>
+    <div style="font-size:20px;font-weight:900;color:#0f766e">${c.short||'EGTPH'} &nbsp;|&nbsp; ${egH(c.name||'مؤسسة الأشغال العمومية الكبرى والري')}</div>
     <div style="font-size:14px;font-weight:700;color:#333;margin:4px 0">سجل الأجرة الأسبوعي</div>
     <div style="font-size:12px;color:#555;margin-top:6px">
       <span style="background:#e2e8f0;padding:3px 10px;border-radius:4px;margin:0 4px">📅 من السبت: <b>${formatDateAR(weekObj.startDate)}</b></span>
       <span style="background:#e2e8f0;padding:3px 10px;border-radius:4px;margin:0 4px">إلى الخميس: <b>${formatDateAR(weekObj.endDate)}</b></span>
-      ${proj?`<span style="background:#ccfbf1;padding:3px 10px;border-radius:4px;margin:0 4px">📁 <b>${proj.name}</b></span>`:''}
+      ${proj?`<span style="background:#ccfbf1;padding:3px 10px;border-radius:4px;margin:0 4px">📁 <b>${egH(proj.name)}</b></span>`:''}
     </div>
   </div>
 
@@ -5337,7 +5337,7 @@ ${num(weekObj.postArchiveAdjustmentTotal)!==0?`<div style="margin-top:7px;paddin
 
   <!-- ذيل الصفحة -->
   <div style="margin-top:16px;text-align:center;font-size:9px;color:#999;border-top:1px solid #ddd;padding-top:6px">
-    ${c.name||''} ${c.nif&&((()=>{try{return localStorage.getItem('egtph_legal')==='1'}catch(e){return false}})())?'· NIF: '+c.nif:''} ${c.address?'· '+c.address:''} &nbsp;|&nbsp; طُبع: ${new Date().toLocaleString('ar-DZ')}
+    ${egH(c.name||'')} ${c.nif&&((()=>{try{return localStorage.getItem('egtph_legal')==='1'}catch(e){return false}})())?'· NIF: '+c.nif:''} ${c.address?'· '+c.address:''} &nbsp;|&nbsp; طُبع: ${new Date().toLocaleString('ar-DZ')}
   </div>
 </div>`;
 }
@@ -5453,12 +5453,10 @@ async function loadArchivePdfDependency(urls,isReady,label){
 }
 async function ensureArchivePdfLibraries(){
   await loadArchivePdfDependency([
-    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
+    '../vendor/html2canvas.min.js'
   ],()=>!!window.html2canvas,'html2canvas');
   await loadArchivePdfDependency([
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-    'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+    '../vendor/jspdf.umd.min.js'
   ],()=>!!(window.jspdf&&window.jspdf.jsPDF),'jsPDF');
 }
 function buildArchivePdfRenderHost(week){
@@ -5816,7 +5814,7 @@ function refreshManualOTWorkers(){
       return w&&w.type!=='قطعة';
     });
     sel.innerHTML=dailyEntries.length
-      ? dailyEntries.map(e=>{ const w=DB.workers.find(x=>x.id===e.workerId); return `<option value="${e.id}">${w?.number} - ${w?.name}</option>`; }).join('')
+      ? dailyEntries.map(e=>{ const w=DB.workers.find(x=>x.id===e.workerId); return `<option value="${e.id}">${w?.number} - ${egH(w?.name)}</option>`; }).join('')
       : '<option>— لا يوجد عمال يوميين —</option>';
   }
 }
@@ -5828,7 +5826,7 @@ function openAssignProjectModal(){
   if(!DB.projects.length){ showToast('لا توجد مشاريع — أضف مشروعاً أولاً','error'); return; }
   const cw=DB.currentWeek||{};
   if(cw.status!=='open' && !editingWeekId){ showToast('لا يوجد أسبوع مفتوح للتحويل','error'); return; }
-  const opts=DB.projects.map(p=>`<option value="${p.id}" ${cw.projectId===p.id?'selected':''}>${p.name}</option>`).join('');
+  const opts=DB.projects.map(p=>`<option value="${p.id}" ${cw.projectId===p.id?'selected':''}>${egH(p.name)}</option>`).join('');
   openModal('تحويل الأسبوع إلى مشروع',`
     <div class="form-group">
       <label><b>اختر المشروع</b></label>
@@ -5843,7 +5841,7 @@ function openAssignProjectModal(){
 function assignArchivedWeekProject(weekId){
   if(!DB.projects.length){ showToast('لا توجد مشاريع','error'); return; }
   const wk=DB.weeks.find(x=>x.id===weekId);
-  const opts=DB.projects.map(p=>`<option value="${p.id}" ${wk?.projectId===p.id?'selected':''}>${p.name}</option>`).join('');
+  const opts=DB.projects.map(p=>`<option value="${p.id}" ${wk?.projectId===p.id?'selected':''}>${egH(p.name)}</option>`).join('');
   openModal('تحويل الأسبوع لمشروع',`
     <div class="form-group"><label>اختر المشروع</label>
     <select id="archAssignPid"><option value="">— بدون مشروع —</option>${opts}</select></div>
@@ -5883,7 +5881,7 @@ function loadDashboard(){
   const al=document.getElementById('debtAlerts');
   al.innerHTML=ad.length?ad.map(d=>{
     const w=DB.workers.find(x=>x.id===d.workerId);
-    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><span><i class="fas fa-user-circle" style="color:var(--text3)"></i> ${w?.name||'—'}</span><span class="badge badge-debt">${money(d.total-d.paid)} دج</span></div>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)"><span><i class="fas fa-user-circle" style="color:var(--text3)"></i> ${egH(w?.name||'—')}</span><span class="badge badge-debt">${money(d.total-d.paid)} دج</span></div>`;
   }).join(''):'<div class="empty-state" style="padding:20px"><i class="fas fa-circle-check"></i><p>لا توجد ديون معلّقة</p></div>';
 
   const wtab=document.getElementById('weeklyTable');
@@ -6385,7 +6383,7 @@ function _cloudCfg(){
 function _cloudStatus(t,c){const el=document.getElementById('cloud_status');if(el){el.textContent=t;el.style.color=c||'#888';}}
 function shareData(){
   const json=JSON.stringify(DB,null,2);
-  const fname='EGTPH_hebdo_'+new Date().toISOString().slice(0,10)+'.json';
+  const fname='EGTPH_hebdo_'+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)+'.json';
   try{
     const file=new File([json],fname,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'سجل الأجرة الأسبوعي'}).catch(()=>{});return;}
@@ -6762,7 +6760,7 @@ function saveCompany(){
 function openUserModal(id=null){
   const u=id?DB.users.find(x=>x.id===id):null;
   openModal(id?'تعديل مستخدم':'إضافة مستخدم',`<div class="form-grid">
-    <div class="form-group"><label>الاسم</label><input type="text" id="uName" value="${u?.name||''}"></div>
+    <div class="form-group"><label>الاسم</label><input type="text" id="uName" value="${egH(u?.name||'')}"></div>
     <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="uEmail" value="${u?.email||''}" autocomplete="email"></div>
     <div class="form-group"><label>كلمة السر</label><input type="password" id="uPass" value="" placeholder="${id?'اتركها فارغة للإبقاء عليها':'كلمة السر'}" autocomplete="new-password"></div>
     <div class="form-group"><label>الصلاحية</label><select id="uRole">
@@ -6788,7 +6786,7 @@ function renderUsers(){
   const tb=document.getElementById('usersTableBody'); if(!tb) return;
   if(!DB.users.length){ tb.innerHTML='<tr><td colspan="4" style="text-align:center;padding:24px">لا مستخدمين</td></tr>'; return; }
   tb.innerHTML=DB.users.map(u=>`<tr>
-    <td><b>${u.name}</b></td><td>${u.email}</td>
+    <td><b>${egH(u.name)}</b></td><td>${u.email}</td>
     <td><span class="badge ${u.role==='admin'?'badge-debt':u.role==='supervisor'?'badge-info':'badge-paid'}">${u.role==='admin'?'👑 مدير':u.role==='supervisor'?'🔧 مشرف':'👁️ مستخدم'}</span></td>
     <td><button class="btn btn-outline btn-xs" onclick="openUserModal('${u.id}')"><i class="fas fa-edit"></i></button> <button class="btn btn-danger btn-xs" onclick="deleteUser('${u.id}')"><i class="fas fa-trash"></i></button></td>
   </tr>`).join('');

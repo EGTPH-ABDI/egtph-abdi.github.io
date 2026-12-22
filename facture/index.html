@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -603,7 +603,7 @@ function relinkFactClients(){
     }
     if(c){d.clientId=c.id;if(c.docs.indexOf(d.id)<0)c.docs.push(d.id);}
     if(!d.totals||typeof d.totals!=='object'){
-      try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+      try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
     }
   });
   if(db.currentDocId&&!db.documents.some(d=>d.id===db.currentDocId))db.currentDocId=null;
@@ -885,7 +885,7 @@ function updatePb(inp){
 function addDeduction(data=null){
   const tbody=document.getElementById('deductionsBody');
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td><input type="date" class="tbl ded-date" value="${data?.date||new Date().toISOString().split('T')[0]}" oninput="syncPrint();"></td>
+  tr.innerHTML=`<td><input type="date" class="tbl ded-date" value="${data?.date||new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().split('T')[0]}" oninput="syncPrint();"></td>
     <td><textarea class="tbl ded-desig" rows="1" oninput="syncPrint();">${escHtml(data?.desig||'')}</textarea></td>
     <td><input type="number" class="tbl ded-amount" value="${data?.amount||'0'}" min="0" step="0.01" oninput="calc();syncPrint();"></td>
     <td><button class="btn btn-danger" onclick="this.closest('tr').remove();calc();syncPrint();">X</button></td>`;
@@ -901,6 +901,8 @@ function renumber(){document.querySelectorAll('#itemsBody tr').forEach((r,i)=>r.
 // Garantie  = (HT + TVA) × garantieRate/100
 // Acomptes  = Σ déductions
 // NET       = max(0, HT + TVA - Garantie - Acomptes)
+// كل سطر يُقرَّب إلى السنتيم مثل ما يُطبع، فيكون المجموع مساوياً لمجموع الأسطر المطبوعة
+function r2c(x){x=Number(x)||0;return Math.sign(x)*Math.round(Number((Math.abs(x)*100).toPrecision(15)))/100;}
 function calc(){
   let ht=0;
   document.querySelectorAll('#itemsBody tr').forEach(r=>{
@@ -908,16 +910,16 @@ function calc(){
     const p=parseFloat(r.querySelector('.pu').value)||0;
     const aInp=r.querySelector('.avan');
     const av=showAvan&&aInp?(parseFloat(aInp.value)||0)/100:1;
-    const t=q*p*av;
-    r.querySelector('.row-total').textContent=fmt(t);ht+=t;
+    const t=r2c(q*p*av);
+    r.querySelector('.row-total').textContent=fmt(t);ht=r2c(ht+t);
   });
   let acc=0;
   document.querySelectorAll('#deductionsBody tr').forEach(r=>acc+=parseFloat(r.querySelector('.ded-amount').value)||0);
   const tvaR=parseFloat(document.getElementById('tvaRate').value)||0;
   const garR=parseFloat(document.getElementById('garantieRate').value)||0;
-  const tva=ht*tvaR;
-  const gar=(ht+tva)*(garR/100);
-  const net=Math.max(0,ht+tva-gar-acc);
+  const tva=r2c(ht*tvaR);
+  const gar=r2c((ht+tva)*(garR/100));
+  const net=r2c(Math.max(0,ht+tva-gar-acc));
   document.getElementById('tHT').textContent=fmt(ht);
   document.getElementById('tTvaLbl').textContent=(tvaR*100).toFixed(0);
   document.getElementById('tTVA').textContent=fmt(tva);
@@ -982,7 +984,7 @@ function syncPrint(){
     const p=row.querySelector('.pu').value;
     const aInp=row.querySelector('.avan');
     const av=showAvan&&aInp?(parseFloat(aInp.value)||0)/100:1;
-    const t=(parseFloat(q)||0)*(parseFloat(p)||0)*av;ht+=t;
+    const t=r2c((parseFloat(q)||0)*(parseFloat(p)||0)*av);ht=r2c(ht+t);
     const ac=showAvan?`<td>${aInp?aInp.value:'100'}%</td>`:'';
     pI.innerHTML+=`<tr><td>${i+1}</td><td class="desig-cell">${escHtml(d)}</td><td>${escHtml(q)}</td><td>${escHtml(u)}</td><td>${fmt(parseFloat(p)||0)}</td>${ac}<td>${fmt(t)}</td></tr>`;
   });
@@ -996,8 +998,8 @@ function syncPrint(){
     pD.innerHTML+=`<tr><td>${escHtml(dt)}</td><td>${escHtml(d)}</td><td>${fmt(a)}</td></tr>`;
   });
   const tvaR=parseFloat(gv('tvaRate'))||0;
-  const tva=ht*tvaR;const gar=(ht+tva)*(garR/100);
-  const net=Math.max(0,ht+tva-gar-acc);
+  const tva=r2c(ht*tvaR);const gar=r2c((ht+tva)*(garR/100));
+  const net=r2c(Math.max(0,ht+tva-gar-acc));
   document.getElementById('pTotalHT').textContent=fmt(ht);
   document.getElementById('pTotalTVA').textContent=fmt(tva);
   document.getElementById('pTotalAcc').textContent='- '+fmt(acc);
@@ -1090,7 +1092,7 @@ async function printDoc(){
   if(!_needsPdfMode()){window.print();return;}
   toast('Préparation du PDF...');
   try{
-    if(!window.html2pdf)await _loadScript('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js');
+    if(!window.html2pdf)await _loadScript('../vendor/html2pdf.bundle.min.js');
     const src=document.getElementById('print-area');
     const box=document.createElement('div');
     box.style.cssText='position:fixed;left:-10000px;top:0;width:190mm;background:#fff;';
@@ -1138,11 +1140,11 @@ function calcTotals(data){
   let ht=items.reduce((s,i)=>{
     const raw=parseFloat(i&&i.avancement);
     const avan=useAvan?(Number.isFinite(raw)?Math.max(0,Math.min(100,raw))/100:1):1;
-    return s+(parseFloat(i&&i.qty)||0)*(parseFloat(i&&i.pu)||0)*avan;
+    return r2c(s+r2c((parseFloat(i&&i.qty)||0)*(parseFloat(i&&i.pu)||0)*avan));
   },0);
   let acc=deductions.reduce((s,d)=>s+(parseFloat(d&&d.amount)||0),0);
-  let tva=ht*tvaR;let gar=(ht+tva)*(garR/100);
-  return{ht,tva,garantie:gar,acc,net:Math.max(0,ht+tva-gar-acc)};
+  let tva=r2c(ht*tvaR);let gar=r2c((ht+tva)*(garR/100));
+  return{ht,tva,garantie:gar,acc,net:r2c(Math.max(0,ht+tva-gar-acc))};
 }
 
 function saveDoc(){
@@ -1469,7 +1471,7 @@ function renderHistory(){
     const clr=TYPE_COLOR[d.type]||'#95a5a6';
     tb.innerHTML+=`<tr><td>${d.date}</td>
       <td><span style="background:${clr};color:white;padding:2px 6px;border-radius:4px;font-size:0.75rem;">${egTL(d.type)}</span></td>
-      <td>${d.num}</td><td>${d.clientName||'-'}</td>
+      <td>${d.num}</td><td>${egH(d.clientName||'-')}</td>
       <td>${fmt(d.totals?.ht||0)}</td><td><strong>${fmt(d.totals?.net||0)}</strong></td>
       <td><button class="btn btn-sm btn-outline" onclick="loadDocById('${d.id}')">📥 Modifier</button>
       <button class="btn btn-sm btn-danger" onclick="deleteDocById('${d.id}')">🗑️</button></td></tr>`;
@@ -1499,7 +1501,7 @@ function loadDemoData(){
 function exportJSON(){
   const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='EGTPH_Backup_'+new Date().toISOString().split('T')[0]+'.json';a.click();
+  a.download='EGTPH_Backup_'+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().split('T')[0]+'.json';a.click();
   toast('📤 JSON exporté.');
 }
 function importJSON(input){
@@ -1524,7 +1526,7 @@ function exportCSV(){
   const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='EGTPH_Export_'+new Date().toISOString().split('T')[0]+'.csv';a.click();
+  a.download='EGTPH_Export_'+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().split('T')[0]+'.csv';a.click();
   toast('📊 CSV exporté.');
 }
 window.onbeforeprint=syncPrint;
@@ -1911,7 +1913,7 @@ function egtphCheckDoc(data){
   if(!String(data.num||'').trim())W.push('N° du document vide.');
   if(!String(data.clientName||'').trim())W.push('Client / projet non renseigné.');
   if(!data.date)W.push('Date non renseignée.');
-  else{const today=new Date().toISOString().slice(0,10);if(data.date>today)W.push('Date dans le futur ('+data.date.split('-').reverse().join('/')+').');
+  else{const today=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10);if(data.date>today)W.push('Date dans le futur ('+data.date.split('-').reverse().join('/')+').');
     const y=(String(data.num||'').match(/(20\d\d)/)||[])[1];if(y&&y!==data.date.slice(0,4))W.push('Le N° indique '+y+' mais la date est en '+data.date.slice(0,4)+'.');}
   const n0=nrm(data.num);
   if(n0){const dup=docs.find(d=>d.id!==me&&nrm(d.num)===n0&&String(d.type||'')===type);if(dup)W.push('N° déjà utilisé : '+type+' '+dup.num+' du '+String(dup.date||'').split('-').reverse().join('/')+' ('+(dup.clientName||'')+').');}
@@ -2062,7 +2064,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
       if(!es.length)return;
       const items=es.map(e=>({desig:String(e.designation||''),qty:String(parseFloat(e.qty)||0),unit:String(e.unit||'U'),pu:e.priceStatus==='pending'?'0':String(parseFloat(e.unitPrice)||0),avancement:100}));
       const tva=String((parseFloat(inf.tvaRate)||0)/100);
-      const date=inf.date||rec.startDate||new Date().toISOString().slice(0,10);
+      const date=inf.date||rec.startDate||new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10);
       const notes=inf.dest?('Destination : '+inf.dest):'';
       const id='doc_g_'+rec.id;
       let d=db.documents.find(x=>x&&((x.gLink&&x.gLink.inv&&x.gLink.rec===rec.id)||x.id===id));
@@ -2071,7 +2073,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
         d={id,type:cash?'PROFORMA':'FACTURE',num:cash?nextNumNT():nextNumG('FACTURE'),date,clientName:String(cl[rec.clientId]||'').trim(),refInt:String(inf.dest||rec.name||''),
           payMode:'ESPÈCES',payRef:'',bank:'',payDate:'',tvaRate:tva,garantieRate:'0',notes,items,deductions:[],
           gLink:{rec:rec.id,inv:true},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
-        try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+        try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
         d._mod=nextMod();db.documents.push(d);n++;
         return;
       }
@@ -2080,7 +2082,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
       if(d.gLink&&d.gLink.sig===sig)return;
       d.items=items;d.tvaRate=tva;d.date=date;if(notes)d.notes=notes;d.refInt=ref;d.clientName=String(cl[rec.clientId]||d.clientName||'').trim();
       d.gLink=Object.assign({},d.gLink||{},{rec:rec.id,inv:true,sig});
-      try{d.totals=calcTotals({items:d.items,deductions:d.deductions||[],tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+      try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions||[],tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
       d.updatedAt=new Date().toISOString();d._mod=nextMod();n++;
     });
     if(n){try{relinkFactClients();}catch(e){}}
@@ -2118,7 +2120,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
       if((L.gp==null?null:L.gp)!==gp||JSON.stringify(L.lines||null)!==JSON.stringify(ln)){meta=true;if(one){L.gp=gp;delete L.lines;}else{L.lines=ln;delete L.gp;}delete L.keep;}}
     if(!ch){if(meta){d._mod=nextMod();linkApply.meta=true;}return false;}
     d.items.splice(pl.i,pl.n,...pl.items);
-    try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+    try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
     L.lastQty=pl.r.q;L.lastDate=pl.r.last;d.updatedAt=new Date().toISOString();d._mod=nextMod();return true;
   }
   const linkSum=a=>arr(a).reduce((s,x)=>s+num(x.qty)*num(x.pu),0);
@@ -2171,12 +2173,12 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
         const ord=['','PREMIÈRE','DEUXIÈME','TROISIÈME','QUATRIÈME','CINQUIÈME','SIXIÈME'][stN]||(stN+'e');
         const fr=x=>x?x.split('-').reverse().join('/'):'';
         nd.id='doc_'+Date.now()+'_'+Math.random().toString(36).slice(2,11);
-        nd.num='NT '+String(k).padStart(2,'0')+'/2026';nd.date=new Date().toISOString().slice(0,10);
+        nd.num='NT '+String(k).padStart(2,'0')+'/2026';nd.date=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10);
         nd.createdAt=new Date().toISOString();nd.updatedAt=nd.createdAt;delete nd.payRef;delete nd.payDate;
         nd.notes=String(base.notes||'').replace(/\(période[^)]*\)/,'').trim()+' — '+ord+' PHASE (période à partir du '+fr(rg.from)+')';
         nd.items=[Object.assign({},arr(base.items)[cfg.item||0],{qty:String(r.q)})];
         nd.gLink={rec:cfg.rec,stage:'current',item:0,from:rg.from,auto:true};
-        try{nd.totals=calcTotals({items:nd.items,deductions:nd.deductions,tvaRate:nd.tvaRate,garantieRate:nd.garantieRate});}catch(e){}
+        try{nd.totals=calcTotals({type:nd.type,useAvancement:nd.useAvancement,items:nd.items,deductions:nd.deductions,tvaRate:nd.tvaRate,garantieRate:nd.garantieRate});}catch(e){}
         nd._mod=nextMod();db.documents.push(nd);try{relinkFactClients();}catch(e){}
         n++;toast('🆕 أُنشئت '+nd.num+' للمرحلة الجديدة — المعامرية','success',5000);
       });
@@ -2200,7 +2202,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
           else if(P.line)d.items.push(Object.assign({},P.line,{qty:String(left)}));
           toast(left?('📦 '+egNL(d.num)+' : الكمية المؤقتة الباقية '+left):('✅ '+egNL(d.num)+' : تمت تصفية الكمية المؤقتة'),'success',5000);}
         if(!ch)return;
-        try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+        try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
         d.updatedAt=new Date().toISOString();d._mod=nextMod();n++;
         try{if(db.currentDocId===d.id)loadDocById(d.id);}catch(e){}
       });
@@ -2401,15 +2403,15 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     if(mode==='recap'){
       V.forEach(l=>{const d=db.documents.find(x=>x.id===l.doc);const its=A(d&&d.items);const tva=parseFloat(d&&d.tvaRate)||0;const num=egNL(String(d&&d.num||'')).replace(/\/\d{4}$/,'');
         const lab=t=>`${E(num)} – ${E(l.ch||'')}${t?' – '+E(t):''}${l.ph?' ('+E(l.ph)+')':''} <b>(${l.tax||'HT'})</b>`;
-        if(its.length>1&&its.length<=3&&!o.unpaid&&!d.gProv){its.forEach(it=>{const ht=(parseFloat(it.qty)||0)*(parseFloat(it.pu)||0)*((it.avancement==null?100:+it.avancement)/100);const v=ht*(l.tax==='HT'?1:1+tva);tot+=v;rows+=`<tr><td>${lab(String(it.desig||'').slice(0,120))}</td><td class="n">${F(v)}</td></tr>`;});}
+        if(its.length>1&&its.length<=3&&!o.unpaid&&!d.gProv){its.forEach(it=>{const ht=r2c((parseFloat(it.qty)||0)*(parseFloat(it.pu)||0)*((!documentUsesAvancement(d)||it.avancement==null?100:+it.avancement)/100));const v=r2c(ht*(l.tax==='HT'?1:1+tva));tot+=v;rows+=`<tr><td>${lab(String(it.desig||'').slice(0,120))}</td><td class="n">${F(v)}</td></tr>`;});}
         else{const v=o.unpaid?l.rest:l.deb;tot+=v;rows+=`<tr><td>${lab('')}</td><td class="n">${F(v)}</td></tr>`;}});
-      sheet(`${egKitHead(co,'Récapitulatif','Montants'+(o.unpaid?' dus':''),'Arrêté au '+fr(new Date().toISOString().slice(0,10)),'')}<div class="sub">Récapitulatif des montants${o.unpaid?' restant dus':''} — Client : ${E(cl.name)}<br>${E(scope)} · arrêté au ${fr(new Date().toISOString().slice(0,10))}</div>
+      sheet(`${egKitHead(co,'Récapitulatif','Montants'+(o.unpaid?' dus':''),'Arrêté au '+fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)),'')}<div class="sub">Récapitulatif des montants${o.unpaid?' restant dus':''} — Client : ${E(cl.name)}<br>${E(scope)} · arrêté au ${fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10))}</div>
         <table><thead><tr><th>Projet</th><th style="width:30%">Montant (DA)</th></tr></thead><tbody>${rows||'<tr><td colspan=2 style="text-align:center">Aucun élément</td></tr>'}<tr class="tot"><td>TOTAL GÉNÉRAL ${V.every(l=>l.tax==='TTC')?'TTC':(V.every(l=>(l.tax||'HT')==='HT')?'HT':'(HT + TTC)')}</td><td class="n">${F(tot)}</td></tr></tbody></table>`,fname);
       return;
     }
     V.forEach((l,k)=>{tot+=l.deb;paid+=l.paid||0;rows+=`<tr><td style="text-align:center">${k+1}</td><td>${fr(l.date)}</td><td>${E(l.des)} <b>(${l.tax||'HT'})</b>${l.ph?'<br><i>'+E(l.ph)+'</i>':''}</td><td>${E(l.ch)}</td><td class="n">${F(l.deb)}</td><td class="n" style="font-weight:400">${F(l.paid||0)}</td><td class="n">${F(l.rest)}</td><td>${etatTxt(l)}</td></tr>`;});
     let words='';try{const ab=Math.round((tot-paid)*100);words=numToWords(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
-    sheet(`${egKitHead(co,'Fiche client','Sélection','Arrêtée au '+fr(new Date().toISOString().slice(0,10)),'')}
+    sheet(`${egKitHead(co,'Fiche client','Sélection','Arrêtée au '+fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)),'')}
       <p style="font-size:14px"><b>Client :</b> ${E(cl.name)} &nbsp; · &nbsp; <b>Sélection :</b> ${E(scope)}${o.unpaid?' — non réglés uniquement':''}</p>
       <table style="font-size:12.5px"><thead><tr><th>N°</th><th>Date</th><th>Désignation</th><th>Chantier</th><th>Montant</th><th>Réglé</th><th>Reste</th><th>État</th></tr></thead><tbody>${rows}
       <tr class="tot"><td colspan="4" style="text-align:center">TOTAUX</td><td class="n">${F(tot)}</td><td class="n">${F(paid)}</td><td class="n">${F(tot-paid)}</td><td></td></tr></tbody></table>
@@ -2453,14 +2455,14 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     let m=document.getElementById('egReleveModal');if(m)m.remove();
     m=document.createElement('div');m.id='egReleveModal';m.className='egr egr-ov no-print';m.onclick=e=>{if(e.target===m)m.remove();};document.body.appendChild(m);
     m.innerHTML=`<div class="egr-sh" dir="ltr">
-      <div class="egr-hd"><h3>${E(cl.name)}<small>Fiche client · relevé au ${fr(new Date().toISOString().slice(0,10))}</small></h3><button class="egr-x" onclick="document.getElementById('egReleveModal').remove()">✕</button></div>
+      <div class="egr-hd"><h3>${E(cl.name)}<small>Fiche client · relevé au ${fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10))}</small></h3><button class="egr-x" onclick="document.getElementById('egReleveModal').remove()">✕</button></div>
       <div class="egr-bd">
         ${(()=>{const OP=egOpt(cid);if(!OP.on)return `<div class="egr-kpis"><div class="egr-k main"><span>${solde<0?'Avance du client':'Reste à payer'}</span><b>${F(Math.abs(solde))} DA</b></div><div class="egr-k"><span>Total facturé (débit)</span><b>${F(deb)}</b></div><div class="egr-k"><span>Total réglé (crédit)</span><b>${F(cre)}</b></div><div class="egr-k"><span>Solde initial</span><b>${F(si)}</b></div></div>`;const V=egFilter(L,OP),d=V.reduce((a,l)=>a+l.deb,0),pd=V.reduce((a,l)=>a+(l.paid||0),0);return `<div class="egr-kpis"><div class="egr-k main"><span>Reste (sélection)</span><b>${F(d-pd)} DA</b></div><div class="egr-k"><span>Montant (sélection)</span><b>${F(d)}</b></div><div class="egr-k"><span>Réglé (sélection)</span><b>${F(pd)}</b></div><div class="egr-k"><span>Solde total du client</span><b>${F(solde)}</b></div></div>`;})()}
         <div class="egr-tips">${tips.map(t=>`<span class="egr-tip ${t[0]}">${t[1]}</span>`).join('')}</div>
         ${C.open.length?`<div class="egr-card"><h4>Ancienneté des sommes dues</h4>${age}</div>`:''}
         ${egOptUI(cid,L)}<div class="egr-card" style="padding:4px 0"><h4 style="padding:10px 14px 0">Opérations</h4>${rows}</div>
         <div class="egr-card"><h4>＋ Enregistrer un règlement</h4><div class="egr-f">
-          <input type="date" id="egr-d" value="${new Date().toISOString().slice(0,10)}"><input id="egr-des" placeholder="Chèque BNA N° … / Virement"><input id="egr-ch" placeholder="Chantier (optionnel)"><input id="egr-a" type="number" step="0.01" inputmode="decimal" placeholder="Montant DA"><input id="egr-o" placeholder="Observations"></div>
+          <input type="date" id="egr-d" value="${new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)}"><input id="egr-des" placeholder="Chèque BNA N° … / Virement"><input id="egr-ch" placeholder="Chantier (optionnel)"><input id="egr-a" type="number" step="0.01" inputmode="decimal" placeholder="Montant DA"><input id="egr-o" placeholder="Observations"></div>
           <div style="margin-top:10px"><button class="egr-b" onclick="egAddReg('${cid}')">Ajouter le règlement</button></div></div>
         <div class="egr-card"><h4>Solde initial (report)</h4><div class="egr-f"><input id="egr-si" type="number" step="0.01" value="${si}"><input id="egr-sid" type="date" value="${E(cl.soldeInitialDate||'')}"></div><div style="margin-top:10px"><button class="egr-b sec" onclick="egSetSI('${cid}')">Enregistrer</button></div></div>
       </div>
@@ -2493,7 +2495,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     let SHOWL=false;try{SHOWL=localStorage.getItem('egtph_legal')==='1'}catch(e){}
     const legal=SHOWL?[co.rc&&'RC : '+co.rc,co.nif&&'NIF : '+co.nif,co.nis&&'NIS : '+co.nis].filter(Boolean).join(' — '):'';
     let words='';try{const ab=Math.round(Math.abs(solde)*100);words=numToWords(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
-    const today=fr(new Date().toISOString().slice(0,10));
+    const today=fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10));
     let sh=document.getElementById('egfcSheet');if(sh)sh.remove();
     sh=document.createElement('div');sh.id='egfcSheet';
     const fname=('Fiche_client_'+cl.name).replace(/[^\w\-]+/g,'_')+'.pdf';
@@ -2633,7 +2635,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const chK=Object.keys(byCh);
     const rec=chK.map(k=>`<tr><td>${E(k)}</td><td class="n">${F(byCh[k].d)}</td><td class="n">${F(byCh[k].c)}</td><td class="n b">${F(byCh[k].d-byCh[k].c)}</td></tr>`).join('');
     const bal=a.bal;let words='';try{const ab=Math.round(Math.abs(bal)*100);words=numToWords(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
-    const today=fr(new Date().toISOString().slice(0,10));
+    const today=fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10));
     let sh=document.getElementById('egfcSheet');if(sh)sh.remove();
     sh=document.createElement('div');sh.id='egfcSheet';
     const fname=('Releve fournisseur '+sp.name).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()+'.pdf';
@@ -2763,7 +2765,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const box=document.getElementById('egxHome');if(!box||!window.egClientCalc)return;
     const all=db.clients.map(c=>({c,k:egClientCalc(c)}));
     const due=all.reduce((s,x)=>s+Math.max(0,x.k.solde),0);
-    const ym=new Date().toISOString().slice(0,7);
+    const ym=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,7);
     const docs=db.documents.filter(d=>d&&!/DEVIS/i.test(d.type||''));
     const month=docs.filter(d=>String(d.date||'').slice(0,7)===ym).reduce((s,d)=>s+docTotal(d,'net'),0);
     let enc=0;db.clients.forEach(c=>A(c.reglements).forEach(r=>{if(r&&!r.deleted&&String(r.date||'').slice(0,7)===ym)enc+=+r.amount||0;}));
@@ -2845,11 +2847,11 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
         const type=$('gi-t').value,name=($('gi-c').value||cl[rec.clientId]||'').trim();
         const items=mats.map(m=>({desig:'Chargement et transport de matériaux : '+m.name,qty:String(m.q),unit:m.unit,pu:String(m.price),avancement:100}));
         const per=rg.from||m0(mats)?(' (période du '+fr(rg.from||mats.first)+' au '+fr(rg.to||mats.last)+')'):'';
-        const d={id:'doc_'+Date.now()+'_'+Math.random().toString(36).slice(2,11),type,num:nextNum(type),date:new Date().toISOString().slice(0,10),clientName:name,refInt:rec.name,
+        const d={id:'doc_'+Date.now()+'_'+Math.random().toString(36).slice(2,11),type,num:nextNum(type),date:new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10),clientName:name,refInt:rec.name,
           payMode:'CHÈQUE OU VIREMENT',payRef:'',bank:'',payDate:'',tvaRate:'0.19',garantieRate:'0',notes:'Projet : '+rec.name+per,items,deductions:[],
           createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),_mod:nextMod()};
         if($('gi-l').checked&&new Set(mats.map(m=>m.price)).size===items.length)d.gLink=Object.assign({rec:rec.id,stage:link.stage,item:0,from:rg.from||''},items.length>1?{lines:items.map(x=>({desig:x.desig,pu:parseFloat(x.pu)||0}))}:{gp:parseFloat(items[0].pu)||0});
-        try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
+        try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}
         db.documents.push(d);relinkFactClients();saveDB();loadDocById(d.id);
         try{switchTab('sec-doc',_tabFor('sec-doc'));}catch(e){}
         toast('✅ '+d.num+' créé depuis la Gestion','success',5000);
@@ -2880,7 +2882,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     modal('➡️ Envoyer vers la Gestion',
       `<div style="font-size:13px;line-height:1.7">Un <b>nouveau registre</b> sera créé dans la Gestion avec ${items.length} article(s) :<br>${items.map(i=>`• ${H(String(i.desig).slice(0,60))} — ${i.qty} × ${i.pu}`).join('<br>')}</div>`+
       lab('Client dans la Gestion (existant ou nouveau)')+`<input id="gs-c" list="gs-cl" value="${H(doc.clientName||'')}"><datalist id="gs-cl">${names.map(n=>`<option value="${H(n)}">`).join('')}</datalist>`+
-      lab('Nom du registre')+`<input id="gs-n" value="${H(doc.refInt||doc.num||'')}">`+lab('Date des quantités')+`<input id="gs-d" type="date" value="${H(doc.date||new Date().toISOString().slice(0,10))}">`,
+      lab('Nom du registre')+`<input id="gs-n" value="${H(doc.refInt||doc.num||'')}">`+lab('Date des quantités')+`<input id="gs-d" type="date" value="${H(doc.date||new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10))}">`,
       async(ov)=>{
         const cname=ov.querySelector('#gs-c').value.trim(),rname=ov.querySelector('#gs-n').value.trim(),date=ov.querySelector('#gs-d').value;
         if(!cname||!rname)throw new Error('Client et registre obligatoires');

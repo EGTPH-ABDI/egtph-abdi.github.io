@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/ https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/ https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; media-src 'self' data: blob:; connect-src 'self' data: blob: https://*.europe-west1.firebasedatabase.app https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/ https://www.googleapis.com https://content.googleapis.com https://accounts.google.com; worker-src 'self' blob:; frame-src 'self' data: blob: https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111">
@@ -344,7 +344,7 @@ document.querySelectorAll("nav button").forEach(function(b){b.onclick=function()
 }});
 function comptaContext(full){
   var L=list(),out=[],ty={vente:"مبيعات",achat:"مشتريات"};
-  out.push("التاريخ: "+new Date().toISOString().slice(0,10));
+  out.push("التاريخ: "+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10));
   var np=L.filter(function(x){return x.paid!=1});
   out.push("الفواتير: "+L.length+" ("+L.filter(function(x){return x.type==="vente"}).length+" مبيعات، "+L.filter(function(x){return x.type==="achat"}).length+" مشتريات)، غير مدفوعة: "+np.length);
   (full?L:L.slice(0,120)).forEach(function(x){out.push("- "+ty[x.type]+" | "+(x.party||"")+" | رقم "+(x.num||"—")+" | "+(x.date||"")+" | خ.ر "+m(x.ht)+" | رسم "+m(x.tva)+" | TTC "+m(x.ttc)+" | "+(x.paid==1?"مدفوعة "+(x.payref||x.pdate||""):"غير مدفوعة")+(x.type==="achat"?(x.recu===0||x.recu==="0"?" | لم تُستلم بعد":(x.livre==1?" | مسلّمة للمحاسب":" | مستلمة غير مسلّمة للمحاسب")):"")+(x.proj?" | "+x.proj:""))});
@@ -361,7 +361,7 @@ function comptaContext(full){
   return full?out.join("\n"):out.join("\n").slice(0,14000);
 }
 function renderAll(){if(window.BANK)BANK.render();renderInv();renderJr();renderBal();renderTva();renderSet()}
-var now=new Date(),ym=now.toISOString().slice(0,7);$("tMonth").value=ym;$("jFrom").value=$("bFrom").value=now.getFullYear()+"-01-01";
+var now=new Date(),ym=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,7);$("tMonth").value=ym;$("jFrom").value=$("bFrom").value=now.getFullYear()+"-01-01";
 $("tMode").onchange=$("tMonth").oninput=renderTva;$("jFrom").onchange=$("jTo").onchange=renderJr;$("bFrom").onchange=$("bTo").onchange=renderBal;
 boot();
 </script>

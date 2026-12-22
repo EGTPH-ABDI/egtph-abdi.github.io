@@ -176,7 +176,7 @@
   })();
   // اسم موحد: «التاريخ — الطرف — الوثيقة — المبلغ»
   function docName(date, party, what, amount, ext) {
-    return [date || new Date().toISOString().slice(0, 10), party || "—", what || "وثيقة", amount ? money(amount) : ""].filter(Boolean).join(" — ").replace(/[\\/:*?"<>|]/g, "-").slice(0, 150) + (ext || "");
+    return [date || new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10), party || "—", what || "وثيقة", amount ? money(amount) : ""].filter(Boolean).join(" — ").replace(/[\\/:*?"<>|]/g, "-").slice(0, 150) + (ext || "");
   }
   // حفظ وثيقة: Drive إن كان مربوطا، وإلا Firebase (يُنقل لاحقا)
   function storeDoc(db, id, file, pages, name, folderName) {

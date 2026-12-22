@@ -40,19 +40,19 @@
       var id = E.uid(); return db.put("/invoices/" + id, x).then(function () { x.id = id; INV[id] = x; return 1; });
     }
     if (it.type === "cheque") {
-      var c = { kind: it.kind === "cib" ? "cib" : "cheque", num: String(it.num || ""), compte: cid(it.bank), montant: Math.round(n(it.montant) * 100), date: it.date || "", benef: it.benef || "", inter: it.inter || "", fourn: it.fourn || "", attendu: it.attendu || "", statut: "pending", remis: it.date || new Date().toISOString().slice(0, 10) };
+      var c = { kind: it.kind === "cib" ? "cib" : "cheque", num: String(it.num || ""), compte: cid(it.bank), montant: Math.round(n(it.montant) * 100), date: it.date || "", benef: it.benef || "", inter: it.inter || "", fourn: it.fourn || "", attendu: it.attendu || "", statut: "pending", remis: it.date || new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10) };
       if (Object.keys(B.cheques).some(function (k) { return String(B.cheques[k].num).replace(/\D/g, "") === c.num.replace(/\D/g, "") && c.num; })) return Promise.resolve(0);
       var k = E.uid(); return db.put("/cheques/" + k, c).then(function () { B.cheques[k] = c; return 1; });
     }
     if (it.type === "cheque_sorti") {
       var d = String(it.num || "").replace(/\D/g, ""), key = Object.keys(B.cheques).find(function (k) { return d && String(B.cheques[k].num).replace(/\D/g, "").slice(-7) === d.slice(-7); });
       if (!key) return Promise.resolve(0);
-      var ch = Object.assign({}, B.cheques[key]); delete ch.id; ch.statut = "cashed"; ch.sortie = it.date || new Date().toISOString().slice(0, 10);
+      var ch = Object.assign({}, B.cheques[key]); delete ch.id; ch.statut = "cashed"; ch.sortie = it.date || new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10);
       return db.put("/cheques/" + key, ch).then(function () { B.cheques[key] = ch; return 1; });
     }
     if (it.type === "livre") {
       var ks = Object.keys(INV).filter(function (k) { var y = INV[k]; return y.type === "achat" && y.recu != 0 && !(+y.livre) && (it.all || (y.party === it.party && (!it.num || y.num === it.num))); });
-      return Promise.all(ks.map(function (k) { var y = Object.assign({}, INV[k]); delete y.id; y.livre = 1; y.ldate = new Date().toISOString().slice(0, 10); return db.put("/invoices/" + k, y).then(function () { y.id = k; INV[k] = y; }); })).then(function () { return ks.length; });
+      return Promise.all(ks.map(function (k) { var y = Object.assign({}, INV[k]); delete y.id; y.livre = 1; y.ldate = new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10); return db.put("/invoices/" + k, y).then(function () { y.id = k; INV[k] = y; }); })).then(function () { return ks.length; });
     }
     if (it.type === "suivi" && it.t) { var s = E.uid(), v = { t: it.t + " (من Claude)", done: false, at: Date.now() }; return db.put("/suivis/" + s, v).then(function () { B.suivis[s] = v; return 1; }); }
     return Promise.resolve(0);

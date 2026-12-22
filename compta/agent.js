@@ -8,7 +8,7 @@
   var c2 = function (c) { return E.money((+c || 0) / 100); }, toC = function (v) { return Math.round(E.num(v) * 100); };
   var esc = E.esc;
   function d2(s) { if (!s) return "—"; var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10); }
   // مجلد Drive حسب السنة المالية للوثيقة
   function FY(date) { return "EGTPH — وثائق المحاسبة " + (/^\d{4}/.test(date || "") ? String(date).slice(0, 4) : new Date().getFullYear()); }
 

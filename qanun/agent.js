@@ -11,7 +11,7 @@ try { window.EGTPHCompany && EGTPHCompany.cachet().then(function (v) { EG_CACHET
   var E = EGM, $ = function (id) { return document.getElementById(id); }, esc = E.esc;
   function d2(s) { if (!s) return ""; var p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }
   function ymd(s) { return String(s || "").replace(/-/g, "/"); }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0, 10); }
   var ROOT = "EGTPH — المراسلات";
   var OUT = {}; // سجل الصادر
 

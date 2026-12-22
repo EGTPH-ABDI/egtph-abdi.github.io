@@ -1,4 +1,4 @@
-<html lang="ar" dir="rtl"><head>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -3856,7 +3856,7 @@ function renderIR(rec, cid) {
     +'<tr style="border-top:2px solid var(--bdr2)"><td style="padding:7px 8px;font-weight:900;color:var(--tx)">NET A PAYER:</td>'
     +'<td style="padding:7px 8px;font-size:15px;font-weight:900;color:var(--red);text-align:left;font-family:monospace">'+fDA(net)+'</td></tr>'
     +'</table>'
-    +'<div style="margin-top:7px;padding:7px;background:var(--bg4);border-radius:var(--rs);font-size:10px;color:var(--tx3);font-style:italic">'+amountToWords(Math.round(total+tva))+'</div>'
+    +'<div style="margin-top:7px;padding:7px;background:var(--bg4);border-radius:var(--rs);font-size:10px;color:var(--tx3);font-style:italic">'+amountToWords(total+tva)+'</div>'
     +'</div>' : '';
 
   return '<div style="padding:12px 13px">'
@@ -3915,8 +3915,8 @@ async function egtphReadInvoice(file){
   if(!EGTPHAI.ready()) throw new Error('الذكاء غير مفعّل على هذا الهاتف: افتح egtph-rh وسجّل الدخول بحساب المالك ثم أعد المحاولة');
   var pages=[];
   if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
-    await egtphLoadJS('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return !!window.pdfjsLib;});
-    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    await egtphLoadJS('../vendor/pdfjs/pdf.min.js',function(){return !!window.pdfjsLib;});
+    pdfjsLib.GlobalWorkerOptions.workerSrc='../vendor/pdfjs/pdf.worker.min.js';
     var pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
     var N=Math.min(pdf.numPages,6);
     for(var i=1;i<=N;i++){var pg=await pdf.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;var cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:vp}).promise;pages.push(c);}
@@ -5858,7 +5858,7 @@ function renderSettings() {
         </div>
       </div>
 
-      <div style="border-top:1px solid var(--bdr);padding-top:12px;margin-top:12px;margin-bottom:4px">
+      <div style="display:none;border-top:1px solid var(--bdr);padding-top:12px;margin-top:12px;margin-bottom:4px">
         <div style="font-size:12px;font-weight:800;color:var(--tx);margin-bottom:8px">🚀 النشر إلى GitHub (تحديث الموقع/الأيفون)</div>
         <div class="fgr">
           <div class="fg"><label>المالك (username)</label><input type="text" id="gh-owner" autocomplete="off" placeholder="username" value="${esc(_ghCfg().owner||'EGTPH-ABDI')}"></div>
@@ -7352,6 +7352,7 @@ async function _ghPasteToken(){
     T(t?'✅ تم اللصق — اضغط حفظ الإعدادات':'الحافظة فارغة','success');
   }catch(e){ T('تعذّر الوصول للحافظة — افتح الإعدادات من Safari أو ألصق يدوياً (اضغط مطوّلاً في الخانة)','error'); }
 }
+try{localStorage.removeItem('egtph_gh_token')}catch(e){} // لا يبقى رمز GitHub في المتصفح
 function _ghHasToken(){ try { return !!localStorage.getItem('egtph_gh_token'); } catch(e){ return false; } }
 function _ghSave(){
   const g = id => (document.getElementById(id)?.value||'').trim();
@@ -7370,6 +7371,7 @@ function _utf8ToB64(str){
   return btoa(bin);
 }
 async function publishToGitHub(){
+  T('النشر من هنا موقوف للحماية: كل نشر يمرّ على اختبارات الحساب أولاً','error',6000); return;
   const cfg = _ghCfg();
   let token=''; try { token = localStorage.getItem('egtph_gh_token')||''; } catch(e){}
   const setS=(m,c)=>{ const s=document.getElementById('gh-status'); if(s){ s.textContent=m; s.style.color=c||'var(--tx3)'; } };
@@ -7804,7 +7806,7 @@ async function egtphPrintPdf(share) {
     if (!window.html2pdf) {
       await new Promise(function(res, rej){
         var sc = document.createElement('script');
-        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+        sc.src = '../vendor/html2pdf.bundle.min.js';
         sc.onload = res; sc.onerror = function(){ rej(new Error('html2pdf')); };
         document.head.appendChild(sc);
       });
@@ -8026,7 +8028,7 @@ function printInvoiceRecord(rec, c, inclSigns) {
     +'</tbody></table>';
 
   var wordsBox = '<div style="border:1px solid #c9a84c;border-radius:6px;padding:9px 14px;background:#fffbf0;font-style:italic;font-size:10px;color:#7a5800;margin-bottom:16px">'
-    +'Arrêté le présent document à la somme de : <strong>'+amountToWords(Math.round(total+tva))+'</strong></div>';
+    +'Arrêté le présent document à la somme de : <strong>'+amountToWords(total+tva)+'</strong></div>';
 
   var signs = inclSigns
     ? '<div class="signs"><div class="sbox"><div class="stitle">Le Prestataire</div><div class="sline">EGTPH ABDI YOUSSOUF ISLAM</div></div>'
@@ -8253,7 +8255,7 @@ async function buildAndPrintClient(cid, type, opts={}) {
       mcEs.sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
         const unit=recUnits.find(u=>u.id===e.unitId);
         const calc=calcE(e), price=calc.price||0;
-        body += `<tr><td>${fD(e.date)}</td><td>${unit?.name||'—'}</td><td class="c">${e.hours}</td><td class="c">${fDA(price)}</td><td class="c amt">${fDA(calc.amount||0)}</td></tr>`;
+        body += `<tr><td>${fD(e.date)}</td><td>${egH(unit?.name||'—')}</td><td class="c">${e.hours}</td><td class="c">${fDA(price)}</td><td class="c amt">${fDA(calc.amount||0)}</td></tr>`;
       });
       body += `<tr class="tot"><td colspan="4"><strong>الإجمالي</strong></td><td class="r amt"><strong>${fDA(rt.amount)}</strong></td></tr><tr class="words-row"><td colspan="5">بالأحرف: ${amountToWords(rt.amount)}</td></tr></tbody></table>`;
     } else if (rec.type==='stock') {
@@ -8275,11 +8277,11 @@ async function buildAndPrintClient(cid, type, opts={}) {
     if (cpays.length||cadvs.length) {
       body += `<div class="sec">💰 المدفوعات والتسبيقات</div><table><thead><tr><th>التاريخ</th><th>النوع</th><th>الطريقة</th><th class="r">المبلغ</th><th>ملاحظة</th></tr></thead><tbody>`;
       cpays.forEach(p=>{
-        body+=`<tr><td>${fD(p.date)}</td><td>دفعة</td><td>${p.method||'—'}</td><td class="r amt" style="color:#1d6f42">${fDA(p.amount)}</td><td>${p.note||''}</td></tr>`;
+        body+=`<tr><td>${fD(p.date)}</td><td>دفعة</td><td>${p.method||'—'}</td><td class="r amt" style="color:#1d6f42">${fDA(p.amount)}</td><td>${egH(p.note||'')}</td></tr>`;
         body+=`<tr class="words-row"><td colspan="5">بالأحرف: ${amountToWords(p.amount)}</td></tr>`;
       });
       cadvs.forEach(a=>{
-        body+=`<tr><td>${fD(a.date)}</td><td>تسبيق</td><td>—</td><td class="r amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${a.note||''}</td></tr>`;
+        body+=`<tr><td>${fD(a.date)}</td><td>تسبيق</td><td>—</td><td class="r amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${egH(a.note||'')}</td></tr>`;
         body+=`<tr class="words-row"><td colspan="5">بالأحرف: ${amountToWords(a.amount)}</td></tr>`;
       });
       const totalPaysAdvs = cpays.reduce((s,p)=>s+(parseFloat(p.amount)||0),0) + cadvs.reduce((s,a)=>s+(parseFloat(a.amount)||0),0);
@@ -8345,7 +8347,7 @@ function printAdvancesReport() {
   body += `<table><thead><tr><th>العميل</th><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>`;
   active.sort((a,b)=>b.date.localeCompare(a.date)).forEach(a=>{
     const c=clients.find(x=>x.id===a.clientId);
-    body+=`<tr><td style="font-weight:700">${esc(c?.name||'—')}</td><td>${fD(a.date)}</td><td class="c amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${a.note||''}</td></tr>`;
+    body+=`<tr><td style="font-weight:700">${esc(c?.name||'—')}</td><td>${fD(a.date)}</td><td class="c amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${egH(a.note||'')}</td></tr>`;
   });
   body += `<tr class="tot"><td colspan="2"><strong>الإجمالي</strong></td><td class="c amt"><strong>${fDA(total)}</strong></td><td></td></tr></tbody></table>`;
   openPrintWin(printHeader('قائمة التسبيقات')+body+`<div class="foot">EGTPH GP v13 · ${new Date().toLocaleString('fr-DZ')}</div></body></html>`);
@@ -8363,7 +8365,7 @@ function printStockReport() {
     body += `<div class="sec">🔄 آخر الحركات</div>`;
     body += `<table><thead><tr><th>التاريخ</th><th>الصنف</th><th>النوع</th><th>الكمية</th><th>ملاحظة</th></tr></thead><tbody>`;
     [...stockMoves].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,20).forEach(m=>{
-      body+=`<tr><td>${fD(m.date||m.createdAt.slice(0,10))}</td><td>${esc(m.itemName||m.itemId)}</td><td class="c" style="color:${m.type==='in'?'#1d6f42':'#c0392b'}">${m.type==='in'?'زيادة':'نقصان'}</td><td class="c">${m.qty}</td><td>${m.note||''}</td></tr>`;
+      body+=`<tr><td>${fD(m.date||m.createdAt.slice(0,10))}</td><td>${esc(m.itemName||m.itemId)}</td><td class="c" style="color:${m.type==='in'?'#1d6f42':'#c0392b'}">${m.type==='in'?'زيادة':'نقصان'}</td><td class="c">${m.qty}</td><td>${egH(m.note||'')}</td></tr>`;
     });
     body += `</tbody></table>`;
   }
@@ -8549,7 +8551,7 @@ async function printEverything() {
         mcEs.sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
           const unit=recUnits.find(u=>u.id===e.unitId);
           const calc=calcE(e), price=calc.price||0;
-          body+=`<tr><td>${fD(e.date)}</td><td>${unit?.name||'—'}</td><td class="c">${e.hours}</td><td class="c">${fDA(price)}</td><td class="c amt">${fDA(calc.amount||0)}</td></tr>`;
+          body+=`<tr><td>${fD(e.date)}</td><td>${egH(unit?.name||'—')}</td><td class="c">${e.hours}</td><td class="c">${fDA(price)}</td><td class="c amt">${fDA(calc.amount||0)}</td></tr>`;
         });
         body+=`<tr class="tot"><td colspan="4"><strong>الإجمالي</strong></td><td class="r amt"><strong>${fDA(rt.amount)}</strong></td></tr><tr class="words-row"><td colspan="5">بالأحرف: ${amountToWords(rt.amount)}</td></tr></tbody></table>`;
 
@@ -8569,8 +8571,8 @@ async function printEverything() {
       body+=`<div style="margin-right:8px;border-right:3px solid #1d6f42;padding-right:8px;margin-bottom:8px">
         <div style="font-size:11px;font-weight:800;color:#0f2942;margin-bottom:5px">💰 المدفوعات والتسبيقات</div>
         <table><thead><tr><th>التاريخ</th><th>النوع</th><th class="c">المبلغ</th><th>ملاحظة</th></tr></thead><tbody>`;
-      cpays.forEach(p=>body+=`<tr><td>${fD(p.date)}</td><td>دفعة${p.method?' ('+p.method+')':''}</td><td class="c amt" style="color:#1d6f42">${fDA(p.amount)}</td><td>${p.note||''}</td></tr>`);
-      cadvs.forEach(a=>body+=`<tr><td>${fD(a.date)}</td><td>تسبيق</td><td class="c amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${a.note||''}</td></tr>`);
+      cpays.forEach(p=>body+=`<tr><td>${fD(p.date)}</td><td>دفعة${p.method?' ('+p.method+')':''}</td><td class="c amt" style="color:#1d6f42">${fDA(p.amount)}</td><td>${egH(p.note||'')}</td></tr>`);
+      cadvs.forEach(a=>body+=`<tr><td>${fD(a.date)}</td><td>تسبيق</td><td class="c amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${egH(a.note||'')}</td></tr>`);
       body+=`</tbody></table></div>`;
     }
     body += `</div>`;
@@ -8583,7 +8585,7 @@ async function printEverything() {
       <table><thead><tr><th>العميل</th><th>التاريخ</th><th class="c">المبلغ</th><th>ملاحظة</th></tr></thead><tbody>`;
     activeAdvs.sort((a,b)=>b.date.localeCompare(a.date)).forEach(a=>{
       const c=clients.find(x=>x.id===a.clientId);
-      body+=`<tr><td style="font-weight:700">${esc(c?.name||'—')}</td><td>${fD(a.date)}</td><td class="c amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${a.note||''}</td></tr>`;
+      body+=`<tr><td style="font-weight:700">${esc(c?.name||'—')}</td><td>${fD(a.date)}</td><td class="c amt" style="color:#1a5fa6">${fDA(a.amount)}</td><td>${egH(a.note||'')}</td></tr>`;
     });
     body+=`<tr class="tot"><td colspan="2"><strong>الإجمالي</strong></td><td class="c amt"><strong>${fDA(advTot)}</strong></td><td></td></tr></tbody></table>`;
   }
@@ -11015,7 +11017,7 @@ if (document.readyState === 'loading') {
       + '<tr><td style="padding:5px 8px;color:var(--tx2)">TVA ('+tvaRate+'%):</td><td style="padding:5px 8px;text-align:left;font-family:monospace">'+fmtDA(tva)+'</td></tr>'
       + (acomptes>0?'<tr><td style="padding:5px 8px;color:var(--tx2)">ACOMPTES:</td><td style="padding:5px 8px;color:var(--green);text-align:left;font-family:monospace">- '+fmtDA(acomptes)+'</td></tr>':'')
       + '<tr style="border-top:2px solid var(--bdr2)"><td style="padding:7px 8px;font-weight:900;color:var(--tx)">NET A PAYER:</td><td style="padding:7px 8px;font-size:15px;font-weight:900;color:var(--red);text-align:left;font-family:monospace">'+fmtDA(net)+'</td></tr>'
-      + '</table><div style="margin-top:7px;padding:7px;background:var(--bg4);border-radius:var(--rs);font-size:10px;color:var(--tx3);font-style:italic">'+(typeof amountToWords==='function'?amountToWords(Math.round(total+tva)):'')+'</div></div>' : '';
+      + '</table><div style="margin-top:7px;padding:7px;background:var(--bg4);border-radius:var(--rs);font-size:10px;color:var(--tx3);font-style:italic">'+(typeof amountToWords==='function'?amountToWords(total+tva):'')+'</div></div>' : '';
     return '<div style="padding:12px 13px">'
       + '<div class="docmeta-safe">رقم الفاتورة ورقم Bon de livraison في العملاء بيانات تعريفية فقط ولا تغير TOTAL أو NET.</div>'
       + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:7px">'
@@ -18275,7 +18277,7 @@ body.light-mode #eg-bnav{background:rgba(255,255,255,.97)}
   function qn(v){ return (typeof fN==='function') ? fN(num(v)) : String(v); }
   function N(s){ return '<span class="u2-n">'+s+'</span>'; }
   function q(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,'\\n').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
-  function todayISO(){ try { return today(); } catch(_) { return new Date().toISOString().slice(0,10); } }
+  function todayISO(){ try { return today(); } catch(_) { return new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10); } }
   var WD = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
   var MO = ['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   function dateLong(iso){ var d = new Date(iso+'T12:00:00'); if (isNaN(d)) return iso||''; return WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]+' '+d.getFullYear(); }

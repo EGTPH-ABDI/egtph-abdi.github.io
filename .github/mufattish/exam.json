@@ -70,5 +70,35 @@
   "name": "ساعات العتاد لا تُحسب",
   "find": "if(!n&&e.type==='machine')n=parseFloat(e.hours)||0;",
   "put": ""
+ },
+ {
+  "app": "commande",
+  "name": "سعر فيه فراغ يُقرأ ناقصاً (1 200,50 يصبح 1)",
+  "find": "const pu =pn(tr.querySelector('.pu')?.innerText);",
+  "put": "const pu =parseFloat((tr.querySelector('.pu')?.innerText||'').replace(',','.'))||0;"
+ },
+ {
+  "app": "facture",
+  "name": "نسبة الإنجاز تضيع عند تحديث وثيقة مربوطة",
+  "find": "try{d.totals=calcTotals({type:d.type,useAvancement:d.useAvancement,items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}\n    L.lastQty",
+  "put": "try{d.totals=calcTotals({items:d.items,deductions:d.deductions,tvaRate:d.tvaRate,garantieRate:d.garantieRate});}catch(e){}\n    L.lastQty"
+ },
+ {
+  "app": "facture",
+  "name": "مجموع الفاتورة لا يساوي أسطرها المطبوعة",
+  "find": "return r2c(s+r2c((parseFloat(i&&i.qty)||0)*(parseFloat(i&&i.pu)||0)*avan));",
+  "put": "return s+(parseFloat(i&&i.qty)||0)*(parseFloat(i&&i.pu)||0)*avan;"
+ },
+ {
+  "app": "dossier",
+  "name": "إضافة الأيام ناقصة بيوم",
+  "find": "return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}",
+  "put": "return d.toISOString().slice(0,10);}"
+ },
+ {
+  "app": "compta",
+  "name": "رسم التحصيل يُحسب بتاريخ الفاتورة",
+  "find": "var d=mode===\"enc\"?(x.paid==1?(x.pdate||x.date):\"\"):x.date;",
+  "put": "var d=x.date;"
  }
 ]

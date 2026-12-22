@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
-<head>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/ https://*.firebasedatabase.app https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob: https://*.firebaseapp.com https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -742,7 +742,7 @@ body.auth-locked{overflow:hidden}
 /* ============================================================
    EGTPH – Gestion RH v2  (bilingue FR/AR, single-file)
    ============================================================ */
-if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='../vendor/pdfjs/pdf.worker.min.js';}
 
 /* ---------- i18n ---------- */
 let LANG = localStorage.getItem('egtph_lang') || 'fr';
@@ -2488,9 +2488,7 @@ let pdfLibPromise=null;
 function ensurePdfLib(){
   if(window.PDFLib)return Promise.resolve();
   if(!pdfLibPromise)pdfLibPromise=loadExternalScript([
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
-    'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
-    'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+    '../vendor/pdf-lib.min.js'
   ],()=>!!window.PDFLib).catch(e=>{pdfLibPromise=null;throw e;});
   return pdfLibPromise;
 }
@@ -2744,9 +2742,7 @@ let html2canvasPromise=null;
 function ensureHtml2Canvas(){
   if(window.html2canvas)return Promise.resolve();
   if(!html2canvasPromise)html2canvasPromise=loadExternalScript([
-    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-    'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+    '../vendor/html2canvas.min.js'
   ],()=>!!window.html2canvas).catch(e=>{html2canvasPromise=null;throw e;});
   return html2canvasPromise;
 }
@@ -3077,12 +3073,12 @@ function setSyncStatus(kind,detail){
   const title=$('syncTitleText');if(title)title.textContent=LANG==='ar'?'مزامنة Firebase':'Synchronisation Firebase';
   updateFirebaseAuthUi();renderSyncDiag();
 }
-function loadRemoteScript(src){return new Promise((resolve,reject)=>{const found=[...document.scripts].some(x=>x.src===src);if(found){resolve();return;}const n=document.createElement('script');n.src=src;n.async=true;n.crossOrigin='anonymous';n.onload=()=>resolve();n.onerror=()=>reject(new Error('SDK Firebase indisponible'));document.head.appendChild(n);});}
+function loadRemoteScript(src){return new Promise((resolve,reject)=>{const found=[...document.scripts].some(x=>x.src===new URL(src,location.href).href);if(found){resolve();return;}const n=document.createElement('script');n.src=src;n.async=true;n.crossOrigin='anonymous';n.onload=()=>resolve();n.onerror=()=>reject(new Error('SDK Firebase indisponible'));document.head.appendChild(n);});}
 let firebaseSdkPromise=null;
 function ensureFirebaseSdk(){
   if(window.firebase&&window.firebase.database&&window.firebase.auth)return Promise.resolve();
   if(firebaseSdkPromise)return firebaseSdkPromise;
-  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  const base='../vendor/firebase/';
   firebaseSdkPromise=loadRemoteScript(base+'firebase-app-compat.js')
     .then(()=>loadRemoteScript(base+'firebase-auth-compat.js'))
     .then(()=>loadRemoteScript(base+'firebase-database-compat.js'))
@@ -3392,18 +3388,16 @@ function loadExternalScript(urls,isReady){
   });
 }
 function ensurePdfJs(){
-  if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return Promise.resolve();}
+  if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='../vendor/pdfjs/pdf.worker.min.js';return Promise.resolve();}
   if(!pdfReadyPromise)pdfReadyPromise=loadExternalScript([
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-    'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js'
-  ],()=>!!window.pdfjsLib).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}).catch(e=>{pdfReadyPromise=null;throw e;});
+    '../vendor/pdfjs/pdf.min.js'
+  ],()=>!!window.pdfjsLib).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='../vendor/pdfjs/pdf.worker.min.js';}).catch(e=>{pdfReadyPromise=null;throw e;});
   return pdfReadyPromise;
 }
 function ensureTesseract(){
   if(window.Tesseract)return Promise.resolve();
   if(!ocrReadyPromise)ocrReadyPromise=loadExternalScript([
-    'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js',
-    'https://unpkg.com/tesseract.js@5.0.4/dist/tesseract.min.js'
+    '../vendor/tesseract-5.1.1.min.js'
   ],()=>!!window.Tesseract).catch(e=>{ocrReadyPromise=null;throw e;});
   return ocrReadyPromise;
 }

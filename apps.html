@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/ https://*.firebasedatabase.app https://apis.google.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/ https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/ https://www.googleapis.com https://content.googleapis.com https://accounts.google.com; worker-src 'self' blob:; frame-src 'self' data: blob: https://*.firebaseapp.com https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -26,7 +26,6 @@
 <link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="/icons/splash-828x1792.png">
 <link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="/icons/splash-750x1334.png">
 <meta name="theme-color" content="#0b0c1a">
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.google.com">
 <title>EGTPH — لوحة التحكم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -491,9 +490,9 @@ html,body{background:#0b0c1a!important}
 
 <script>(function(){try{if(window.top!==window.self){var same=false;try{same=window.top.location.origin===location.origin}catch(e){}if(!same){document.documentElement.style.visibility="hidden";try{window.top.location.replace(location.href)}catch(e){}}}}catch(e){}})();</script>
 <script src="egtph-company.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="vendor/firebase/firebase-app-compat.js"></script>
+<script src="vendor/firebase/firebase-auth-compat.js"></script>
+<script src="vendor/firebase/firebase-database-compat.js"></script>
 <script>
 (function(){
 'use strict';
@@ -731,7 +730,7 @@ function attachListener(){if(!databaseRef||listenerAttached)return;listenerAttac
 function pushState(){if(!databaseRef||!currentUser||currentUser.uid!==OWNER_UID||isWriting)return;isWriting=true;setSync("wait",t("جارٍ الحفظ…","Enregistrement…"));databaseRef.transaction(function(remote){return merge(remote||blank(),state)},function(e,committed,snap){isWriting=false;if(e){setSync("bad",t("خطأ مزامنة: ","Erreur de synchronisation : ")+(e.code||e.message||e));return}if(committed&&snap){state=merge(state,snap.val());save();lastSyncAt=now();setSync("ok",t("متزامن الآن","Synchronisé"));render()}},false)}
 function signOut(){try{window.EGTPHCompany&&EGTPHCompany.clear()}catch(e){}vaultMem=null;pendingPw=null;rememberSet(false);loginAtSet(0);ssoClear();viewerApps=null;isViewer=false;document.documentElement.classList.remove("viewer");if(databaseRef){try{databaseRef.off()}catch(e){}}databaseRef=null;listenerAttached=false;if(window.firebase&&firebase.auth())firebase.auth().signOut();closeMenu();closeModal()}
 function loginError(e){var x=e&&(e.code||e.message)||"";if(x.indexOf("wrong-password")>=0||x.indexOf("invalid-credential")>=0)return t("البريد أو كلمة المرور غير صحيحة.","E-mail ou mot de passe incorrect.");if(x.indexOf("network")>=0)return t("لا يوجد اتصال بالإنترنت.","Connexion Internet indisponible.");return x||t("تعذر تسجيل الدخول.","Connexion impossible.")}
-function exportBackup(){var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="EGTPH_apps_backup_"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)}
+function exportBackup(){var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="EGTPH_apps_backup_"+new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)+".json";a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)}
 function importBackup(file){var r=new FileReader();r.onload=function(){try{var incoming=normalize(JSON.parse(r.result));mutate(function(){state=merge(state,incoming)});toast(t("تم دمج النسخة الاحتياطية.","Sauvegarde fusionnée."))}catch(e){toast(t("الملف غير صالح.","Fichier invalide."))}};r.readAsText(file)}
 function setFavorite(id){mutate(function(){state.favorites[id]={value:!favorite(id),updatedAt:now()}})}
 function rename(id){var value=prompt(t("الاسم الجديد","Nouveau nom"),appLabel(id));if(value===null)return;mutate(function(){state.labels[id]={value:value.trim(),updatedAt:now()}})}
@@ -950,7 +949,7 @@ function edit(id){var p=id&&P[id]?P[id]:{unit:"m"},v=function(k){return esc(p[k]
 /* صفحة المشروع: الكشف الكمي والوضعيات. البيانات في egtph-apps/_projets_data/<id> (منفصلة عن _projets حتى لا يمسّها حفظ الآجال) */
 var DK="egtph_projets_data_v1",X={},DREF=null,pd=null,V={id:null,tab:"boq",sit:null,form:null};
 try{X=JSON.parse(localStorage.getItem(DK))||{}}catch(e){X={}}
-function r2(n){return Math.round((Number(n)||0)*100)/100}
+function r2(n){n=Number(n)||0;return Math.sign(n)*Math.round(Number((Math.abs(n)*100).toPrecision(15)))/100}
 function mny(n){n=r2(n);var s=Math.abs(n).toFixed(2).split(".");return (n<0?"-":"")+s[0].replace(/\B(?=(\d{3})+(?!\d))/g,".")+","+s[1]}
 function qty(n){n=Math.round((Number(n)||0)*1000)/1000;var s=String(n).split(".");return s[0].replace(/\B(?=(\d{3})+(?!\d))/g,".")+(s[1]?","+s[1]:"")}
 function N(h){return '<span class="pd-n">'+h+'</span>'}
