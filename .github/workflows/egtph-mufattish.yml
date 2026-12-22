@@ -1,6 +1,6 @@
 name: مفتش EGTPH
-# يراجع البرامج عند كل تغيير وكل جمعة: اختبارات الحساب ببيانات وهمية + فتح كل الصفحات + مراجعة بالذكاء المجاني.
-# يبلّغ المسير (رقم على أيقونة البرنامج، إشعار الهاتف، بريد GitHub) ولا يغيّر أي كود. طلبه المسير 22/12/2026.
+# عند كل تغيير وكل جمعة: اختبارات الحساب ببيانات وهمية + فتح كل الصفحات، ثم بلاغ (Issue) يصل بالبريد. لا يغيّر أي كود. طلبه المسير 22/12/2026.
+# مراجعة الذكاء والتنبيه على الأيقونة والهاتف: مهمة «مفتش EGTPH» اليومية في المستودع الخاص egtph-archive-2026 (المفتاح هناك).
 on:
   push:
     branches: [main]
@@ -8,10 +8,6 @@ on:
   schedule:
     - cron: "17 19 * * 5"   # كل جمعة 20:17 بتوقيت الجزائر
   workflow_dispatch:
-    inputs:
-      app:
-        description: "مجلد البرنامج الذي يراجعه الذكاء (فارغ = بالتناوب)"
-        default: ""
 permissions:
   contents: read
   issues: write
@@ -39,18 +35,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: CHROME=$(which google-chrome) node .github/mufattish/pages.mjs
-      - name: مراجعة بالذكاء المجاني
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 7
-        run: node .github/mufattish/review.mjs
-        env:
-          EGTPH_PUSH: ${{ secrets.EGTPH_PUSH }}
-          BEFORE: ${{ github.event.before }}
-          APP_NAME: ${{ inputs.app }}
       - name: إبلاغ المسير
         if: always()
         run: node .github/mufattish/notify.mjs
         env:
-          EGTPH_PUSH: ${{ secrets.EGTPH_PUSH }}
           GITHUB_TOKEN: ${{ github.token }}

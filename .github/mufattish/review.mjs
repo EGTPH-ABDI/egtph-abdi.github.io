@@ -13,7 +13,7 @@ const RULES = fs.readFileSync(".github/mufattish/RULES.md", "utf8"), ID = { Sema
 const clean = (t) => t.replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g, "DATA");
 const APPS = ["gestion", "facture", "lapayeparmois", "Semaine", "service", "egtph-rh", "caution", "commande", "compta", "dossier", "parc_document"];
 const jobs = [];
-if (process.env.GITHUB_EVENT_NAME === "push" && /^[0-9a-f]{40}$/.test(process.env.BEFORE || "") && !/^0+$/.test(process.env.BEFORE)) {
+if (/^[0-9a-f]{40}$/.test(process.env.BEFORE || "") && !/^0+$/.test(process.env.BEFORE)) {
   let files = []; try { files = execSync(`git diff --name-only ${process.env.BEFORE} HEAD -- "*.html" "egtph-*.js"`, { encoding: "utf8" }).split("\n").filter(Boolean); } catch (e) { console.log("تعذّرت مقارنة النسختين: " + e.message.split("\n")[0]); }
   for (const f of files.slice(0, 6)) { const d = clean(execSync(`git diff -U2 --word-diff=plain ${process.env.BEFORE} HEAD -- "${f}"`, { encoding: "utf8", maxBuffer: 1e8 }));
     // الأسطر طويلة جداً: نأخذ ما حول كل تغيير فقط

@@ -1,5 +1,5 @@
 // مفتش EGTPH — يبلّغ المسير بما حدث:
-//  • تنبيه في لوحة البرامج: رقم أحمر على أيقونة البرنامج + الجرس، وإشعار على الهاتف (يرسله egtph-push خلال 20 دقيقة) إن كان الخطأ مؤكداً
+//  • تنبيه في لوحة البرامج: رقم أحمر على أيقونة البرنامج + الجرس، وإشعار على الهاتف (يرسله egtph-push خلال 20 دقيقة) إن كان الخطأ مؤكداً — من المستودع الخاص egtph-archive-2026 لأن المفتاح EGTPH_PUSH هناك
 //  • Issue واحدة في GitHub مسندة إلى المسير (تصل بالبريد). عندما يُصلح الخطأ: يُغلق التنبيه والـ Issue وحدهما.
 import fs from "node:fs";
 const rd = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean) : null);
@@ -20,7 +20,8 @@ if (process.env.EGTPH_PUSH) try {
   // ما أُصلح يُغلق. الاحتمالات تبقى حتى يراجعها Claude (لأن مراجعة الذكاء لا تعيد فحص كل البرامج كل مرة)
   for (const [id, c] of Object.entries(cur)) if (id.startsWith("insp_") && !by[id.slice(5)] && c && c.status !== "resolved" && c.severity === "critical") await put(id, Object.assign({}, c, { status: "resolved", updatedAt: t }));
   console.log("تنبيهات البرامج:", Object.keys(by).length);
-} catch (e) { console.log("::warning::تعذّر إرسال التنبيه إلى البرامج: " + e.message); }
+} catch (e) { console.log("::warning::تعذّر إرسال التنبيه إلى البرامج: " + e.message); if (process.env.NO_ISSUE) process.exit(1); }
+if (process.env.NO_ISSUE) { console.log(`مؤكد: ${sure.length} — احتمال: ${maybe.length}`); process.exit(0); } // المستودع الخاص: التنبيه فقط، والبلاغ يفتحه المستودع العام
 // ── GitHub Issue (بريد)
 const T = process.env.GITHUB_TOKEN, R = process.env.GITHUB_REPOSITORY, own = R.split("/")[0], run = `${process.env.GITHUB_SERVER_URL}/${R}/actions/runs/${process.env.GITHUB_RUN_ID}`;
 const api = async (p, o) => { const r = await fetch(`https://api.github.com/repos/${R}${p}`, { ...o, headers: { Authorization: "Bearer " + T, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }); if (!r.ok && r.status !== 422) console.log("::warning::GitHub " + p + " " + r.status); return r.json().catch(() => ({})); };
