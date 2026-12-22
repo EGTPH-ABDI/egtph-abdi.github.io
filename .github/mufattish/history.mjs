@@ -2,6 +2,7 @@
 //  1) code : نفس البيانات بكود أمس وكود اليوم. أي فرق = تعديل برمجي غيّر حساباً قديماً.
 //  2) edit : نفس الكود ببيانات أمس واليوم. أي فرق في فترة أقدم من 35 يوماً = شخص (أو خطأ) غيّر الماضي.
 //  3) cross: مجموع كل سجل في التسيير يساوي ما يقرؤه برنامج الفواتير من نفس السجل.
+//  4) self : الوثيقة المحفوظة تساوي أسطرها (طلبية، فاتورة محاسبة، كشف بنكي). أي فرق = رقم محفوظ خاطئ.
 // قراءة فقط: كل اتصال خارجي مقطوع، ولا يُطبع أي اسم أو مبلغ في السجل. يعمل من المستودع الخاص وحده.
 // DATA=مجلد فيه <app>.new.json و<app>.old.json   node history.mjs <الكود الجديد> <الكود القديم>   ← findings-history.json
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { chromium } from "playwright";
@@ -17,9 +18,20 @@ const READ = {
     const R = Object.fromEntries(records.map((r) => [r.id, r])), S = {}; for (const e of entries) { const r = R[e.recordId]; if (!r || !e.date) continue; const k = r.id + "|" + e.date.slice(0, 7), v = +calcE(e).amount || 0; S[k] = S[k] || [k, "", r.name, 0, 0]; if (e.date > S[k][1]) S[k][1] = e.date; S[k][3] += v; if (e.type === "truck" || e.type === "machine") S[k][4] += v; }
     return Object.values(S).map((x) => [x[0], x[1], "سجل «" + x[2] + "» شهر " + x[0].split("|")[1], { "المبلغ": x[3] }, { "النقل": x[4] }]); },
   facture: (d) => { const A = (v) => (Array.isArray(v) ? v : Object.values(v || {})).filter((x) => x && !x.deleted && !x._deleted), o = A(d.new.documents).map((x) => { let t = 0; try { t = +calcTotals(x).net || 0; } catch (e) {} return [x.id, x.date || "", "الوثيقة " + (x.num || ""), x.gLink || x.gProv ? {} : { "الصافي": t }, { "الصافي": t }]; });
-    if (d.gestion) for (const r of A(d.gestion.records)) o.push(["rec|" + r.id, "", "سجل «" + r.name + "»", {}, { "النقل": egMatsOf(d.gestion, r, { from: "", to: "" }).reduce((s, m) => s + m.q * m.price, 0) }]); return o; }
+    if (d.gestion) for (const r of A(d.gestion.records)) o.push(["rec|" + r.id, "", "سجل «" + r.name + "»", {}, { "النقل": egMatsOf(d.gestion, r, { from: "", to: "" }).reduce((s, m) => s + m.q * m.price, 0) }]); return o; },
+  // [مفتاح، تاريخ، وصف، watch، قيم، self: {الاسم: [المحفوظ، المحسوب]}]
+  commande: (d) => { const A = (v) => Object.values(v || {}), del = new Set(A(d.new.deleted).map((x) => (x && x.id) || x)); cloudSync = async () => {}; BONS = A(d.new.bons).filter((b) => b && b.data && !del.has(b.id)); const o = [], T = (i) => pn(document.getElementById(i).textContent), iso = (t) => { const m = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(t || ""); return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : /^\d{4}-\d\d-\d\d/.test(t || "") ? t.slice(0, 10) : ""; };
+    for (const b of BONS) { const x = b.data, saved = [pn(x.totalHT), pn(x.totalTVA), pn(x.totalTTC)], self = { "المجموع مع الرسم": [saved[2], r2c(saved[0] + saved[1])] }; loadBonIntoForm(b.id); const rows = Object.values(x.rows || {}).some((q) => q && (pn(q.pu) || pn(q.tot)));
+      if (x.autoCalc && rows) { recalc(); self["المجموع دون رسم"] = [saved[0], T("totalHT")]; self["المجموع النهائي"] = [saved[2], T("totalTTC")]; }
+      o.push([b.id, iso(x.date), "الطلبية " + (x.num || "") + " بتاريخ " + (x.date || "؟"), { "المجموع": saved[2] }, { "المجموع": T("totalTTC") }, self]); } return o; },
+  caution: (d) => { DB.projects = d.new.projects || {}; DB.tombstones = d.new.tombstones || {}; try { saveLocal = () => {}; } catch (e) {} const ST = { late: 1, ontime: 2, soon: 3, far: 4, closed: 5 }; return Object.entries(DB.projects).filter(([i, p]) => p && DB.tombstones[i] === undefined).map(([i, p]) => [i, "", "كفالة «" + (p.name || "") + "»", {}, { "المبلغ": +p.amount || 0, "الحالة": ST[computeStatus(p)] || 0, "تاريخ الاستلام النهائي": p.dateProv ? Date.parse(addOneYear(p.dateProv)) / 864e5 : 0 }]); },
+  "egtph-rh": (d) => { window.saveAll = () => {}; applyRemoteEnvelope(d.new); const o = [], n = new Date(); for (const w of S.workers) for (let k = 1; k <= 12; k++) { const t = new Date(n.getFullYear(), n.getMonth() - k, 1), m = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0"); if (w.et && w.et.slice(0, 7) > m) continue; const c = calcBul(w, { ym: m, j: 22 }), h = calcBul(w, { ym: m, j: 11 }); o.push([w.id + "|" + m, m + "-28", "كشف أجر " + m, { "الراتب": c.base }, { "الصافي": c.net, "الضريبة": c.irg, "نصف شهر": h.net }, { "الصافي": [c.net, Math.round((c.totG - c.totR) * 100) / 100] }]); } return o; },
+  compta: (d) => { const c = d.new.compta || d.new; INV = c.invoices || {}; const o = [], r2 = (x) => Math.round(x * 100) / 100, seen = {}; for (const [i, x] of Object.entries(INV)) { if (!x || x.deleted) continue; const s = r2((+x.ht || 0) + (+x.tva || 0) + (+x.timbre || 0)), k = [x.type, String(x.num || "").trim(), String(x.party || "").trim(), +x.ttc || 0].join("|"), n = (x.type === "vente" ? "فاتورة بيع " : "فاتورة مورد ") + (x.num || "؟") + " بتاريخ " + (x.date || "؟"); o.push(["inv|" + i, x.date || "", n, { "المجموع": +x.ttc || 0 }, { "المجموع": +x.ttc || s }, Object.assign(x.ttc ? { "المجموع": [+x.ttc, s] } : {}, x.num && seen[k] ? { "مسجلة مرتين": [1, 2] } : {})]); seen[k] = 1; }
+    const M = {}; for (const e of entries()) { const m = (e.d || "").slice(0, 7), D = e.lines.reduce((s, l) => s + l[1], 0), C = e.lines.reduce((s, l) => s + l[2], 0), v = e.lines.filter((l) => l[0] === "4457" || l[0] === "4456").reduce((s, l) => s + l[2] - l[1], 0); const q = (M[m] = M[m] || [0, 0, 0]); q[0] += D; q[1] += C; q[2] += v; } for (const m in M) o.push(["mois|" + m, m && m + "-28", "محاسبة شهر " + m, {}, { "المدين": r2(M[m][0]), "الدائن": r2(M[m][1]), "الرسم": r2(M[m][2]) }, { "توازن القيود": [r2(M[m][0]), r2(M[m][1])] }]);
+    return o; },
+  service: (d) => { DB = d.new; if (!Array.isArray(DB.machines)) DB.machines = Object.values(DB.machines || {}); if (!DB.settings) DB.settings = {}; try { save = () => {}; } catch (e) {} migrate(); const o = [], C = { "st-late": 1, "st-soon": 2, "st-ok": 3, "st-none": 4, "st-manual": 5 }; for (const m of DB.machines) { if (!m) continue; let L = []; try { L = itemsFor(m); } catch (e) { continue; } const v = { "العداد": +currentReading(m) || 0 }; for (const it of L) { const s = statusOf(m, it); v[it.ar || it.id] = (C[s.cls] || 0) * 1e6 + (+s.rem || 0); } o.push([m.id, "", "آلة «" + (m.name || "") + "»", {}, v]); } return o; }
 };
-const ID = { Semaine: "semaine" }, js = (f) => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), "utf8")); } catch (e) { return null; } };
+const ID = { Semaine: "semaine", "egtph-rh": "rh" }, js = (f) => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), "utf8")); } catch (e) { return null; } };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ["--no-sandbox"] } : {}), srv = { new: await serve(NEW), old: await serve(OLD) };
 async function read(app, code, data) {
   const H = "localhost:" + srv[code].address().port, c = await b.newContext({ serviceWorkers: "block", timezoneId: "Africa/Algiers" }); await c.route((u) => u.host !== H, (r) => r.abort());
@@ -27,13 +39,14 @@ async function read(app, code, data) {
     return new Map((await p.evaluate(READ[app], data)).map((x) => [x[0], x])); } finally { await c.close(); }
 }
 const near = (x, y) => Math.abs((x || 0) - (y || 0)) < 0.51, F = (x) => (Math.round((x || 0) * 100) / 100).toFixed(2).replace(".", ","), D = (s) => String(s || "").slice(0, 10).split("-").reverse().join("/");
-const res = { code: [], edit: [], cross: [], checked: {}, errors: [] }, limit = new Date(new Date(NOW) - 35 * 864e5).toISOString().slice(0, 10), month = NOW.slice(0, 7) + "-01"; let G = null;
-for (const app of ["Semaine", "lapayeparmois", "gestion", "facture"]) {
+const res = { code: [], edit: [], cross: [], self: [], checked: {}, errors: [] }, limit = new Date(new Date(NOW) - 35 * 864e5).toISOString().slice(0, 10), month = NOW.slice(0, 7) + "-01"; let G = null;
+for (const app of Object.keys(READ)) {
   const id = ID[app] || app, n = js(id + ".new.json"), o = js(id + ".old.json"); if (!n) { res.errors.push(id + ": لا توجد نسخة احتياطية مقروءة"); continue; }
   try {
     const g = app === "facture" ? js("gestion.new.json") : null, cur = await read(app, "new", { new: n, gestion: g }), prev = await read(app, "old", { new: n, gestion: g }), was = o ? await read(app, "new", { new: o }) : new Map();
     if (!cur.size) res.errors.push(id + ": لم يُقرأ أي حساب"); res.checked[id] = cur.size;
     for (const [k, x] of cur) {
+      for (const f in x[5] || {}) if (Math.abs((+x[5][f][0] || 0) - (+x[5][f][1] || 0)) > 0.011) { res.self.push({ app: id, text: f === "مسجلة مرتين" ? `${x[2]}: مسجلة مرتين` : `${x[2]}: ${f} محفوظ ${F(x[5][f][0])} والصحيح من الأسطر ${F(x[5][f][1])}` }); break; }
       const p = prev.get(k), w = was.get(k);
       if (p && (!x[1] || x[1] < month)) for (const s of [3, 4]) for (const f in x[s]) if (f in (p[s] || {}) && !near(x[s][f], p[s][f])) { res.code.push({ app: id, text: `${x[2].replace(/(\d{4}-\d\d-\d\d)/, D)}: ${f} كان ${F(p[s][f])} وصار ${F(x[s][f])}` }); break; }
       if (w && x[1] && x[1] < limit) for (const f in x[3]) if (f in w[3] && !near(x[3][f], w[3][f])) res.edit.push({ app: id, text: `${x[2].replace(/(\d{4}-\d\d-\d\d)/, D)}: ${f} كان ${F(w[3][f])} وصار ${F(x[3][f])}` });
@@ -43,4 +56,4 @@ for (const app of ["Semaine", "lapayeparmois", "gestion", "facture"]) {
   } catch (e) { res.errors.push(id + ": " + e.message.split("\n")[0].slice(0, 160)); }
 }
 await b.close(); srv.new.close(); srv.old.close(); fs.writeFileSync("findings-history.json", JSON.stringify(res));
-console.log("حسابات حقيقية فُحصت:", JSON.stringify(res.checked), `| غيّرها الكود: ${res.code.length} | عُدّلت في الماضي: ${res.edit.length} | اختلاف بين برنامجين: ${res.cross.length} | تعذّر: ${res.errors.length}`); res.errors.forEach((e) => console.log("::warning::" + e));
+console.log("حسابات حقيقية فُحصت:", JSON.stringify(res.checked), `| غيّرها الكود: ${res.code.length} | عُدّلت في الماضي: ${res.edit.length} | اختلاف بين برنامجين: ${res.cross.length} | وثيقة لا تساوي أسطرها: ${res.self.length} (${Object.entries(res.self.reduce((o, x) => ((o[x.app] = (o[x.app] || 0) + 1), o), {})).map((x) => x.join(" ")).join("، ")}) | تعذّر: ${res.errors.length}`); res.errors.forEach((e) => console.log("::warning::" + e));

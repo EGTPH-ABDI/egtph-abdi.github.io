@@ -23,11 +23,13 @@ if (process.env.EGTPH_PUSH) try {
     for (const [a, L] of Object.entries(G(H.code))) await alert(`hist_code_${a}_${day}`, a, "critical", `المفتش: تعديل برمجي غيّر ${L.length} حساب قديم في ${NAME[a]}`, few(L) + " — أرسل هذا إلى Claude قبل أي دفع.");
     for (const [a, L] of Object.entries(G(H.edit))) await alert(`hist_edit_${a}_${day}`, a, "warning", `المفتش: ${L.length} مبلغ قديم تغيّر منذ أمس في ${NAME[a]}`, few(L) + " — إن كنت أنت من عدّله فلا تفعل شيئاً.");
     for (const [a, L] of Object.entries(G(H.cross))) await alert(`hist_cross_${a}`, a, "critical", `المفتش: ${L.length} سجل لا يتساوى بين التسيير والفواتير`, few(L));
+    for (const [a, L] of Object.entries(G(H.self || []))) await alert(`hist_self_${a}`, a, "warning", `المفتش: ${L.length} وثيقة محفوظة لا تساوي أسطرها في ${NAME[a]}`, few(L));
+    for (const a in H.checked) { const c = cur["hist_self_" + a]; if (c && c.status !== "resolved" && !(H.self || []).some((x) => x.app === a)) await put(`${AL}/hist_self_${a}`, Object.assign({}, c, { status: "resolved", updatedAt: t })); }
     if (H.checked.cross && !H.cross.length && cur.hist_cross_facture && cur.hist_cross_facture.status !== "resolved") await put(`${AL}/hist_cross_facture`, Object.assign({}, cur.hist_cross_facture, { status: "resolved", updatedAt: t })); }
   // صفحة المفتش
   const old = (await get("_inspector")) || {}, T = {}; for (const r of LR) (T[r.app] = T[r.app] || []).push({ n: r.name.slice(0, 200), ok: r.ok });
-  const run = { at: t, bad: sure.length, tests: LR.length, real: H ? H.code.length + H.edit.length + H.cross.length : -1 };
-  await put("_inspector", { at: t, tests: T, pages: PR || null, findings: sure.map(([a, m]) => ({ app: a, text: m.slice(0, 400) })), history: H ? { at: t, checked: H.checked, code: H.code.slice(0, 40), edit: H.edit.slice(0, 40), cross: H.cross.slice(0, 40), errors: H.errors } : old.history || null, exam: X ? { at: t, list: X } : old.exam || null, scan: SC.slice(0, 30), runs: [run].concat(Object.values(old.runs || {})).slice(0, 30) });
+  const run = { at: t, bad: sure.length, tests: LR.length, real: H ? H.code.length + H.edit.length + H.cross.length + (H.self || []).length : -1 };
+  await put("_inspector", { at: t, tests: T, pages: PR || null, findings: sure.map(([a, m]) => ({ app: a, text: m.slice(0, 400) })), history: H ? { at: t, checked: H.checked, code: H.code.slice(0, 40), edit: H.edit.slice(0, 40), cross: H.cross.slice(0, 40), self: (H.self || []).slice(0, 60), errors: H.errors } : old.history || null, exam: X ? { at: t, list: X } : old.exam || null, scan: SC.slice(0, 30), runs: [run].concat(Object.values(old.runs || {})).slice(0, 30) });
   console.log(`لوحة البرامج: كُتبت صفحة المفتش — تنبيهات الكود: ${Object.keys(by).length}`);
 } catch (e) { console.log("::error::تعذّر التبليغ في لوحة البرامج: " + e.message); process.exit(1); }
 if (process.env.NO_ISSUE) { console.log(`مؤكد: ${sure.length}`); process.exit(0); }

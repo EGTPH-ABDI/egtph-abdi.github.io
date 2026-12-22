@@ -1095,9 +1095,10 @@ function dz(t){return new Date(t+36e5)}/* توقيت الجزائر */
 function p2(n){return String(n).padStart(2,"0")}
 function when(t){if(!t)return"—";var d=dz(t),n=dz(Date.now()),k=Math.round((Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())-Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))/864e5),h=p2(d.getUTCHours())+":"+p2(d.getUTCMinutes());return(k===0?"اليوم":k===1?"أمس":p2(d.getUTCDate())+"/"+p2(d.getUTCMonth()+1)+"/"+d.getUTCFullYear())+" "+h}
 function next(){var n=dz(Date.now()),m=n.getUTCHours()*60+n.getUTCMinutes();for(var i=0;i<RUN.length;i++)if(m<RUN[i][0]*60+RUN[i][1])return"اليوم حوالي "+p2(RUN[i][0])+":"+p2(RUN[i][1]);return"غداً حوالي "+p2(RUN[0][0])+":"+p2(RUN[0][1])}
-function state(){var f=A(I.findings).length,h=I.history||{},c=A(h.code).length+A(h.cross).length,e=A(h.edit).length,late=Date.now()-I.at>36*36e5;
+function state(){var f=A(I.findings).length,h=I.history||{},c=A(h.code).length+A(h.cross).length,w=A(h.self).length,e=A(h.edit).length,late=Date.now()-I.at>36*36e5;
  if(late)return["old","لم يعمل منذ "+when(I.at)+" — أخبر Claude"];
  if(f+c)return["bad",(f+c===1?"مشكلة واحدة":(f+c)+" مشاكل")+" — آخر فحص "+when(I.at)];
+ if(w)return["old",(w===1?"وثيقة محفوظة لا تساوي أسطرها":w+" وثائق محفوظة لا تساوي أسطرها")+" — آخر فحص "+when(I.at)];
  if(e)return["old",(e===1?"مبلغ قديم تغيّر":e+" مبالغ قديمة تغيّرت")+" — آخر فحص "+when(I.at)];
  return["","كل شيء سليم — آخر فحص "+when(I.at)]}
 function bar(){var s=g("inspSection");if(!s)return;s.hidden=!I;if(s.hidden)return;var x=state();g("inspDot").className=x[0];g("inspLine").textContent=x[1]}
@@ -1107,10 +1108,11 @@ function show(){if(!I)return;var x=state(),h=I.history||{},T=I.tests||{},o="",ck
  o+="<p><b>"+esc(x[1])+"</b></p><p class='mu'>الفحص القادم: "+esc(next())+" (GitHub يتأخر أحياناً بضع ساعات). يعمل أيضاً بعد كل تعديل يُنشر.</p>";
  var F=A(I.findings);if(F.length)o+="<h4>أخطاء مؤكدة</h4><ul>"+F.map(function(f){return li("bad",nm(f.app)+": "+f.text)}).join("")+"</ul>";
  o+="<h4>حساباتك الحقيقية القديمة</h4>";
- if(!h.at)o+="<p class='mu'>لم تُفحص بعد.</p>";else{var C=A(h.code),E=A(h.edit),R=A(h.cross),Z=A(h.errors);
+ if(!h.at)o+="<p class='mu'>لم تُفحص بعد.</p>";else{var C=A(h.code),E=A(h.edit),R=A(h.cross),W=A(h.self),Z=A(h.errors);
   o+="<ul>"+li(C.length?"bad":"",C.length?"تعديل برمجي غيّر "+C.length+" حساب قديم":"لم يغيّر أي تعديل برمجي حساباً قديماً ("+n+" حساب)")+C.map(function(f){return li("bad",nm(f.app)+" — "+f.text)}).join("")
   +li(E.length?"old":"",E.length?"مبالغ قديمة تغيّرت منذ النسخة السابقة. إن كنت أنت من عدّلها فلا تفعل شيئاً:":"لم يتغيّر أي مبلغ أقدم من 35 يوماً")+E.map(function(f){return li("old",nm(f.app)+" — "+f.text)}).join("")
-  +li(R.length?"bad":"",R.length?"سجلات لا تتساوى بين التسيير والفواتير:":"التسيير والفواتير متساويان ("+(+ck.cross||0)+" سجل)")+R.map(function(f){return li("bad",f.text)}).join("")+Z.map(function(e){return li("old","لم يكتمل: "+e)}).join("")+"</ul><p class='mu'>فُحصت "+esc(when(h.at))+"</p>"}
+  +li(R.length?"bad":"",R.length?"سجلات لا تتساوى بين التسيير والفواتير:":"التسيير والفواتير متساويان ("+(+ck.cross||0)+" سجل)")+R.map(function(f){return li("bad",f.text)}).join("")
+  +(h.self?li(W.length?"old":"",W.length?"وثائق محفوظة لا تساوي أسطرها. افتحها وصحّحها، أو اتركها إن كنت كتبت المجموع عمداً:":"كل طلبية وفاتورة محاسبة تساوي أسطرها")+W.map(function(f){return li("old",nm(f.app)+" — "+f.text)}).join(""):"")+Z.map(function(e){return li("old","لم يكتمل: "+e)}).join("")+"</ul><p class='mu'>فُحصت "+esc(when(h.at))+"</p>"}
  var K=Object.keys(T);if(K.length){o+="<h4>اختبارات الحساب</h4>";K.forEach(function(k){var L=A(T[k]),b=L.filter(function(t){return!t.ok}).length;o+="<details"+(b?" open":"")+"><summary><i class='"+(b?"bad":"")+"'></i>"+esc(nm(k))+"<u>"+(L.length-b)+" من "+L.length+"</u></summary><ul>"+L.map(function(t){return li(t.ok?"":"bad",t.n)}).join("")+"</ul></details>"})}
  if(I.pages)o+="<ul>"+li(I.pages.bad?"bad":"",I.pages.bad?"صفحات فيها أخطاء: "+I.pages.bad:"كل الصفحات تُفتح دون أخطاء ("+I.pages.pages+")")+"</ul>";
  if(I.exam){var X=A(I.exam.list),ok=X.filter(function(q){return q.result==="اكتشفه"}).length;o+="<h4>امتحان المفتش</h4><p class='mu'>كل جمعة نزرع أخطاء معروفة في نسخة مؤقتة ونرى هل يكتشفها. آخر امتحان "+esc(when(I.exam.at))+".</p><details><summary><i class='"+(ok<X.length?"old":"")+"'></i>النتيجة<u>"+ok+" من "+X.length+"</u></summary><ul>"+X.map(function(q){return li(q.result==="اكتشفه"?"":"old",nm(({Semaine:"semaine","egtph-rh":"rh"})[q.app]||q.app)+": "+q.name+" — "+q.result)}).join("")+"</ul></details>"}
