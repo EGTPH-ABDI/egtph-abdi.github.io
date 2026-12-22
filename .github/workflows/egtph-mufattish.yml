@@ -1,0 +1,56 @@
+name: مفتش EGTPH
+# يراجع البرامج عند كل تغيير وكل جمعة: اختبارات الحساب ببيانات وهمية + فتح كل الصفحات + مراجعة بالذكاء المجاني.
+# يبلّغ المسير (رقم على أيقونة البرنامج، إشعار الهاتف، بريد GitHub) ولا يغيّر أي كود. طلبه المسير 22/12/2026.
+on:
+  push:
+    branches: [main]
+    paths: ["**/index.html", "*.html", "egtph-*.js", ".github/mufattish/**", ".github/workflows/egtph-mufattish.yml"]
+  schedule:
+    - cron: "17 19 * * 5"   # كل جمعة 20:17 بتوقيت الجزائر
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "مجلد البرنامج الذي يراجعه الذكاء (فارغ = بالتناوب)"
+        default: ""
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: egtph-mufattish
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --prefix .github/mufattish playwright@1.49
+      - name: اختبارات الحساب (الماضي لا يتغير)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: CHROME=$(which google-chrome) node .github/mufattish/logic.mjs
+      - name: فتح كل الصفحات
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        run: CHROME=$(which google-chrome) node .github/mufattish/pages.mjs
+      - name: مراجعة بالذكاء المجاني
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 7
+        run: node .github/mufattish/review.mjs
+        env:
+          EGTPH_PUSH: ${{ secrets.EGTPH_PUSH }}
+          BEFORE: ${{ github.event.before }}
+          APP_NAME: ${{ inputs.app }}
+      - name: إبلاغ المسير
+        if: always()
+        run: node .github/mufattish/notify.mjs
+        env:
+          EGTPH_PUSH: ${{ secrets.EGTPH_PUSH }}
+          GITHUB_TOKEN: ${{ github.token }}

@@ -141,3 +141,14 @@
 
   global.EGTPHLock = { check: check, relock: relock, enabled: enabled };
 })(window);
+/* مفتش EGTPH: خطأ برمجي أثناء العمل ← تنبيه في لوحة البرامج (الجرس ورقم على أيقونة البرنامج). لا يرسل أي معطيات من الحسابات ولا يغيّر شيئاً. */
+(function(){try{
+  if(window.__egInspector||window.parent===window)return;window.__egInspector=true;
+  var F=(location.pathname.split("/").filter(Boolean).slice(-1)[0]||"");if(/\.html$/.test(F))F=location.pathname.split("/").filter(Boolean).slice(-2)[0]||"";
+  var A={"egtph-rh":"rh","Semaine":"semaine"}[F]||F,seen={},n=0,NET=/^Script error|Failed to fetch|NetworkError|Load failed|ResizeObserver|AbortError|aborted|timeout|firebase|auth|permission|offline|quota|network/i;
+  function send(m,where){m=String(m||"").replace(/\s+/g," ").replace(/\d{5,}/g,"#").slice(0,160);if(!m||NET.test(m)||seen[m]||n>=5)return;seen[m]=1;n++;
+    var h=0;for(var i=0;i<m.length;i++)h=(h*31+m.charCodeAt(i))|0;
+    window.parent.postMessage({type:"egtph-dashboard-alerts",alerts:[{id:"err_"+A+"_"+(h>>>0).toString(36),source:"المفتش",app:A,severity:"warning",title:"حدث خطأ في البرنامج أثناء العمل",message:m+(where?" ("+where+")":"")+" — تأكد من آخر عملية، ثم أرسل هذا النص إلى Claude",updatedAt:Date.now()}]},location.origin)}
+  window.addEventListener("error",function(e){if(e&&e.error)send(e.message,e.lineno?"سطر "+e.lineno:"")});
+  window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;if(r instanceof TypeError||r instanceof ReferenceError||r instanceof RangeError||r instanceof SyntaxError)send(r.message,"")});
+}catch(e){}})();
