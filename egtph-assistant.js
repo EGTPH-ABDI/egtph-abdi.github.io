@@ -3,6 +3,8 @@
    • المكان: يرتفع وحده فوق أزرار البرنامج الثابتة (شريط التنقل، زر +)، وتُسحب بالإصبع إلى أي مكان (تلتصق بأقرب حافة ويُحفظ مكانها)،
      وسحبها إلى × أسفل الشاشة يخفيها حتى فتح البرنامج من جديد.
    • اللون: لون البرنامج نفسه (يُقرأ من متغيراته، فيتبع تغيير المظهر)، ونافذة داكنة في البرامج الداكنة.
+   • الأرقام: يحسبها البرنامج نفسه (egtph-facts.js) ويجيب بها فوراً دون ذكاء ولا إنترنت. وعند سؤال الذكاء تُرسل إليه جاهزة،
+     ثم يُفحص جوابه: كل رقم غير موجود في البيانات يُكتب تحته تنبيه.
    • قراءة فقط: لا يغيّر أي بيانات في البرنامج، يقترح فقط.
    • السرية: الطلبات تمر بخادم «المستشار» بوضع private (ذكاء Cloudflare وحده، لا Gemini ولا غيره)،
      والخادم يحجب البريد وأرقام الحسابات والهواتف قبل الإرسال. لا مفتاح هنا.
@@ -39,8 +41,28 @@
     return aiP;
   }
 
+  // دفتر الحقائق: أرقام محسوبة بدوال البرنامج نفسه
+  var ftP = null;
+  function loadFacts() {
+    if (window.EGTPHFacts) return Promise.resolve(window.EGTPHFacts);
+    if (!ftP) ftP = new Promise(function (res) {
+      var s = document.createElement("script"); s.src = BASE + "egtph-facts.js?v=20261222a";
+      s.onload = function () { res(window.EGTPHFacts || null); }; s.onerror = function () { ftP = null; res(null); };
+      document.head.appendChild(s);
+    });
+    return ftP;
+  }
+  // ما يُرسل إلى الذكاء من الدفتر: الأسطر العامة، ثم المذكورون في السؤال، ثم البقية حتى يمتلئ الحد
+  function factText(f, hit) {
+    if (!f) return "";
+    var one = function (x) { return x.k + " «" + x.n + "»: " + x.t; }, out = f.sum.concat(hit.slice(0, 12).map(one)), n = out.join("\n").length, cut = 0;
+    f.items.forEach(function (x) { if (hit.indexOf(x) >= 0) return; var l = one(x); if (n + l.length > 6000) { cut++; return; } out.push(l); n += l.length + 1; });
+    return out.join("\n").slice(0, 8000) + (cut ? "\n[لم يُذكر هنا " + cut + " عنصراً آخر لطول القائمة: لا تقل إن القائمة كاملة]" : "");
+  }
+
   // نص الصفحة كما يراه المستخدم + قيم الحقول الظاهرة (دون كلمات السر)
-  function pageText(host) {
+  function pageText(host, lim) {
+    lim = lim || 12000;
     var t = (document.body.innerText || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
     var f = [], els = document.querySelectorAll("input,textarea,select");
     for (var i = 0; i < els.length && f.length < 400; i++) {
@@ -52,7 +74,7 @@
       f.push(lb + ": " + v);
     }
     var out = t + (f.length ? "\n\n[قيم الحقول]\n" + f.join("\n") : "");
-    return out.length > 12000 ? out.slice(0, 12000) + "\n…[بقية الصفحة مقطوعة]" : out;
+    return out.length > lim ? out.slice(0, lim) + "\n…[بقية الصفحة مقطوعة]" : out;
   }
 
   function appName() {
@@ -64,7 +86,8 @@
     return "أنت «مساعد EGTPH» داخل برنامج «" + appName() + "» لمؤسسة EGTPH ABDI YOUSSOUF ISLAM (أشغال عمومية وري، الشلف).\n" +
       "- أجب بالعربية، باختصار ووضوح، والدارجة الجزائرية مقبولة إن كتب بها المستخدم.\n" +
       "- إذا كانت الرسالة تحية أو كلاما عاديا، رد بجملة ودية قصيرة واعرض المساعدة، دون تلخيص الصفحة.\n" +
-      "- في أي سؤال عن معطيات البرنامج اعتمد فقط على «بيانات الصفحة» المرفقة. إذا لم تجد المعلومة فيها قل ذلك صراحة. لا تخترع أرقاما ولا أسماء.\n" +
+      "- في أي سؤال عن معطيات البرنامج اعتمد فقط على «حقائق البرنامج» و«بيانات الصفحة» المرفقة. إذا لم تجد المعلومة فيها قل ذلك صراحة. لا تخترع أرقاما ولا أسماء.\n" +
+      "- «حقائق البرنامج» أرقام محسوبة بدقة: انسخها كما هي، ولا تجمع ولا تطرح ولا تقرّب بنفسك. إذا احتاج الجواب حسابا غير موجود فيها فقل ذلك بدل أن تحسبه.\n" +
       "- اكتب المبالغ بصيغة 1.234.567,00 دون مسافات بين الأرقام.\n" +
       "- استعمل جملا أو قوائم قصيرة، ولا تستعمل الجداول.\n" +
       "- أنت تقترح فقط: لا تقل إنك عدّلت شيئا، فالتعديل يقوم به صاحب البرنامج بنفسه.";
@@ -109,7 +132,7 @@
 
   // ── لون كل برنامج: [متغير CSS في البرنامج، لون احتياطي] ──
   var TINT = { gestion: ["--gold", "#d4a843"], facture: ["", "#0f766e"], caution: ["--gold", "#b08d4f"], commande: ["--blue", "#1a3a5c"], "egtph-rh": ["", "#c8960c"],
-    lapayeparmois: ["--v213-petrol2", "#0b5f56"], Semaine: ["--primary", "#0e7a6e"], parc_document: ["--gold", "#b08d4f"], service: ["", "#0f3d3e"], dossier: ["", "#0f766e"], compta: ["--gd", "#111111"], qanun: ["--gd", "#111111"] };
+    lapayeparmois: ["--v213-petrol2", "#0b5f56"], Semaine: ["--primary", "#0e7a6e"], parc_document: ["--gold", "#b08d4f"], apps: ["", "#f5a623"], service: ["", "#0f3d3e"], dossier: ["", "#0f766e"], compta: ["--gd", "#111111"], qanun: ["--gd", "#111111"] };
   function rgb(v) { // أي صيغة لون → [r,g,b]
     var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v = String(v || "").trim());
     if (m) { var h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1]; return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
@@ -119,7 +142,7 @@
   function con(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
   function tone(c, bg, to) { for (var i = 0; i < 24 && con(c, bg) < 4.6; i++) c = c.map(function (x, j) { return Math.round(x + (to[j] - x) * .07); }); return c; } // حتى يصبح النص مقروءاً
   function palette() {
-    var cs = getComputedStyle(document.body), t = TINT[location.pathname.split("/").filter(function (x) { return x && !/\.html$/.test(x); }).pop()] || ["", "#1560d4"];
+    var cs = getComputedStyle(document.body), t = TINT[/\/apps\.html$/.test(location.pathname) ? "apps" : location.pathname.split("/").filter(function (x) { return x && !/\.html$/.test(x); }).pop()] || ["", "#1560d4"];
     var c = t[0] && rgb(cs.getPropertyValue(t[0])) || rgb(t[1]), W = [255, 255, 255], K = [20, 18, 12], dk = lum(rgb(cs.color) || K) > .5, bg = dk ? [23, 26, 36] : W;
     var ink = con(c, W) < 3, ac = ink ? c : tone(c, W, [0, 0, 0]), tx = tone(c, dk ? [38, 43, 58] : [240, 241, 243], dk ? W : [0, 0, 0]);
     var f = function (x, a) { return a ? "rgba(" + x + "," + a + ")" : "rgb(" + x + ")"; };
@@ -181,12 +204,12 @@
       '<button class="ib nw" type="button" title="محادثة جديدة" aria-label="محادثة جديدة" hidden>' + IC.neu + "</button>" +
       '<button class="ib x" type="button" title="إغلاق" aria-label="إغلاق">' + IC.x + "</button></div>" +
       '<div class="th" aria-live="polite"></div>' +
-      '<div class="qs"><button type="button" data-a="sum">لخّص الصفحة</button><button type="button" data-a="err">اكتشف الأخطاء</button><button type="button" data-a="ocr">اقرأ وثيقة</button></div>' +
+      '<div class="qs"><button type="button" data-a="err">اكتشف الأخطاء</button><button type="button" data-a="sum">لخّص الصفحة</button><button type="button" data-a="ocr">اقرأ وثيقة</button></div>' +
       '<div class="cm"><div class="bx"><button class="ib dc" type="button" title="اقرأ وثيقة من صورة" aria-label="اقرأ وثيقة من صورة">' + IC.doc + "</button>" +
       '<textarea rows="1" aria-label="اكتب سؤالك" placeholder="اكتب رسالة…" enterkeyhint="send"></textarea>' +
       '<button class="ib go" type="button" title="إرسال" aria-label="إرسال" disabled>' + IC.up + "</button></div>" +
-      '<p class="nt">يقترح فقط ولا يغيّر بياناتك. الإرسال سري عبر Cloudflare.</p></div>' +
-      '<input type="file" accept="image/*" hidden></div></div>';
+      '<p class="nt">يقترح فقط ولا يغيّر بياناتك. الأزرار تُحسب في هاتفك دون إرسال، وأسئلة الذكاء تمر سرياً عبر Cloudflare.</p></div>' +
+      '<input type="file" accept="image/*,application/pdf" hidden></div></div>';
     document.body.appendChild(host);
 
     var $ = function (s) { return root.querySelector(s); };
@@ -197,13 +220,13 @@
     var log = [], LK = "egtph_assist_log:" + location.pathname;
     function add(cls, html) { var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; th.appendChild(d); return d; }
     function bot(cls, html) { var d = add("row", '<span class="av">' + IC.bot + '</span><div class="' + cls + '">' + html + "</div>"); d.b = d.lastChild; return d; } // رسالة من المساعد: صورة صغيرة + فقاعة
-    function hello() { bot("ai", "<p>مرحباً 👋 اسألني عن أي شيء في هذه الصفحة، أو اختر من الأزرار في الأسفل.</p>"); }
+    function hello() { bot("ai", "<p>مرحباً 👋 اكتب اسم عامل أو عميل أو رقم وثيقة لترى حسابه، أو اختر من الأزرار، أو اسأل ما تريد.</p>"); }
     function keep(x) { log.push(x); log = log.slice(-30); nw.hidden = false; try { sessionStorage.setItem(LK, JSON.stringify(log)); } catch (e) {} } // تبقى المحادثة حتى إغلاق التطبيق، على هذا الهاتف فقط
     function bottom(el) { th.scrollTop = el ? Math.max(0, el.offsetTop - th.offsetTop - 12) : th.scrollHeight; }
     function badge(v) { $(".bd").hidden = !v; }
     function state() { go.disabled = busy || !ta.value.trim(); root.querySelectorAll(".qs button,.dc").forEach(function (b) { b.disabled = busy; }); }
     function grow() { ta.style.height = "44px"; ta.style.height = Math.min(116, Math.max(44, ta.scrollHeight)) + "px"; }
-    function answer(text, note, raw) {
+    function answer(text, note, raw, more) { // more: زر «اسأل الذكاء» تحت جواب محسوب من البرنامج
       var t = money(text), d = bot(raw ? "ai pre" : "ai", raw ? esc(t) : md(t));
       var f = add("ft", '<button type="button">نسخ</button>' + (note ? "<span>" + esc(note) + "</span>" : "")), b = f.querySelector("button");
       b.onclick = function () {
@@ -211,14 +234,20 @@
         (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(function () { b.textContent = "نُسخ ✓"; }, function () { b.textContent = "تعذّر النسخ"; })
           .then(function () { setTimeout(function () { b.textContent = "نسخ"; }, 1500); });
       };
+      if (more) { var q = document.createElement("button"); q.type = "button"; q.textContent = "اسأل الذكاء أيضاً"; q.onclick = function () { if (!busy) { q.remove(); more(); } }; f.appendChild(q); }
       return d;
+    }
+    var OK = "✓ محسوب من البرنامج";
+    function local(shown, text, more) { // جواب من الكود وحده: فوري، بلا إنترنت
+      var mine = add("me", esc(shown)); answer(text, OK, false, more); bottom(mine);
+      hist.push([1, shown], [0, text, 1]); keep(["me", shown]); keep(["ai", text, OK]);
     }
     function fail(e, retry) {
       var m = String(e && e.message || e), auth = m === "auth";
       var t = auth ? "انتهت جلسة المساعد. ادخل مرة واحدة ويُرسل طلبك وحده."
         : m === "load" || (e && (e.name === "AbortError" || e.name === "TypeError")) || /Failed to fetch|Load failed|NetworkError|abort/i.test(m) ? "تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة."
-        : m === "pdf" ? "ملف PDF غير مقبول هنا، صوّر الوثيقة أو اختر صورة." : m;
-      var d = bot("ai er", "<p>" + esc(t) + "</p>" + (m === "pdf" ? "" : '<button type="button">' + (auth ? "دخول" : "إعادة المحاولة") + "</button>")), b = d.querySelector("button");
+: m;
+      var d = bot("ai er", "<p>" + esc(t) + "</p>" + '<button type="button">' + (auth ? "دخول" : "إعادة المحاولة") + "</button>"), b = d.querySelector("button");
       if (b) b.onclick = function () {
         if (busy) return;
         if (!auth) { d.remove(); return retry(); }
@@ -243,22 +272,44 @@
         .then(function () { if (my === gen) state(); });
     }
     function ask(shown, prompt, again) {
-      prompt = prompt || shown;
+      var free = !prompt && !again; prompt = prompt || shown;
       if (busy || !prompt) return;
-      var mine = again || add("me", esc(shown));
+      var F = window.EGTPHFacts, f = F && F.get(), hit = f ? F.find(prompt, f) : [];
+      if (free && f) { var lo = F.answer(prompt, f, hit); if (lo) return local(shown, lo, function () { ask(shown, prompt); }); }
+      var mine = again || add("me", esc(shown)), ref = "";
       work("يفكّر…", function (A) {
-        var h = hist.slice(-6).map(function (x) { return (x[0] ? "المستخدم: " : "المساعد: ") + x[1].slice(0, 800); }).join("\n");
-        return A.ask("بيانات الصفحة:\n" + pageText(host) + (h ? "\n\nالمحادثة السابقة:\n" + h : "") + "\n\nالطلب:\n" + prompt, { system: SYS(), max: 2048, timeout: 90000 });
+        var fx = factText(f, hit), h = hist.slice(-6).map(function (x) { return (x[0] ? "المستخدم: " : "المساعد: ") + x[1].slice(0, 800); }).join("\n");
+        ref = (fx ? "حقائق البرنامج (محسوبة):\n" + fx + "\n\n" : "") + "بيانات الصفحة:\n" + pageText(host, fx ? Math.max(4000, 12000 - fx.length) : 12000);
+        return A.ask(ref + (h ? "\n\nالمحادثة السابقة:\n" + h : "") + "\n\nالطلب:\n" + prompt, { system: SYS(), max: 2048, timeout: 90000 });
       }, function (r) {
         var t = (r.text || "").trim();
-        answer(t || "لم يصل جواب."); bottom(mine);
-        if (t) { hist.push([1, shown], [0, t]); keep(["me", shown]); keep(["ai", t]); }
+        var bad = t && F ? F.unknown(t, ref + "\n" + prompt + "\n" + hist.filter(function (x) { return x[0] || x[2]; }).map(function (x) { return x[1]; }).join("\n")) : []; // كل رقم في الجواب يجب أن يكون في البيانات
+        var note = bad.length ? "⚠️ تحقق من هذه الأرقام، لم أجدها في بيانات البرنامج: " + bad.slice(0, 5).join(" ، ") : t ? "جواب من الذكاء" : "";
+        answer(t || "لم يصل جواب.", note); bottom(mine);
+        if (t) { hist.push([1, shown], [0, t]); keep(["me", shown]); keep(["ai", t, note]); }
       }, function () { ask(shown, prompt, mine); });
+    }
+    function errors() { // أخطاء مؤكدة يجدها الكود، ثم فحص الذكاء لمن أراد
+      var F = window.EGTPHFacts, c = F && F.checks(), more = function () { ask(ACTIONS.err[0], ACTIONS.err[1]); };
+      if (!c) return more();
+      local("اكتشف الأخطاء", c.length ? "**وجدت " + (c.length === 1 ? "شيئاً واحداً يحتاج" : c.length + " أشياء تحتاج") + " مراجعة**\n" + c.slice(0, 40).map(function (x) { return "- " + x; }).join("\n") + (c.length > 40 ? "\nوبقي " + (c.length - 40) + " غيرها." : "") : "فحصت البيانات المحفوظة ولم أجد خطأ من الأخطاء التي أعرفها: تكرار، تاريخ في المستقبل، مبلغ أو معلومة ناقصة، مجموع لا يساوي أسطره.", more);
+    }
+    // PDF ← صور صفحاته (أول 5)
+    function pdfPages(f) {
+      var lib = window.pdfjsLib ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement("script"); s.src = BASE + "vendor/pdfjs/pdf.min.js"; s.onload = ok; s.onerror = function () { no(new Error("load")); }; document.head.appendChild(s); });
+      return lib.then(function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = BASE + "vendor/pdfjs/pdf.worker.min.js"; return f.arrayBuffer(); }).then(function (b) { return window.pdfjsLib.getDocument({ data: b }).promise; }).then(function (d) {
+        var out = [], n = Math.min(5, d.numPages), i = 0;
+        return (function next() { if (++i > n) return { pages: out, total: d.numPages }; return d.getPage(i).then(function (p) { var v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 2000 / Math.max(v0.width, v0.height) }), c = document.createElement("canvas"); c.width = v.width; c.height = v.height; return p.render({ canvasContext: c.getContext("2d"), viewport: v }).promise.then(function () { out.push(c); return next(); }); }); })();
+      }, function () { throw new Error("تعذّر فتح ملف PDF (قد يكون تالفاً أو بكلمة سر)."); });
+    }
+    function readFile(A, f) {
+      if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name || "")) return A.ocr(f, { timeout: 150000 });
+      return pdfPages(f).then(function (d) { var t = [], chk = "", poor = false, i = 0; return (function next() { if (i >= d.pages.length) return { text: t.join("\n\n"), check: [chk, d.total > d.pages.length ? "قُرئت أول " + d.pages.length + " صفحات من " + d.total : ""].filter(Boolean).join(" · "), poor: poor }; return A.ocr(d.pages[i], { timeout: 150000 }).then(function (r) { i++; t.push((d.pages.length > 1 ? "— صفحة " + i + " —\n" : "") + (r.text || "").trim()); chk = chk || r.check || ""; poor = poor || r.poor; return next(); }); })(); });
     }
     function readDoc(f, again) {
       if (busy || !f) return;
       var mine = again || add("me", "📄 " + esc(f.name || "صورة وثيقة"));
-      work("يقرأ الوثيقة…", function (A) { return A.ocr(f, { timeout: 150000 }); }, function (r) {
+      work("يقرأ الوثيقة…", function (A) { return readFile(A, f); }, function (r) {
         var t = (r.text || "").trim();
         var note = [r.check, r.poor ? "الصورة رديئة، يُستحسن إعادة التصوير" : ""].filter(Boolean).join(" · ");
         answer(t || "لم يُقرأ أي نص.", note, !!t); bottom(mine);
@@ -271,7 +322,7 @@
     function open(v) {
       w.classList.toggle("on", v); fab.setAttribute("aria-expanded", v ? "true" : "false");
       fab.classList.toggle("hid", v);
-      if (v) { badge(false); setTimeout(bottom, 0); $(".tt span").textContent = appName(); if (!TOUCH) ta.focus(); } // على الهاتف: لا تُفتح لوحة المفاتيح إلا بلمس الحقل
+      if (v) { badge(false); setTimeout(bottom, 0); chips(); $(".tt span").textContent = appName(); if (!TOUCH) ta.focus(); } // على الهاتف: لا تُفتح لوحة المفاتيح إلا بلمس الحقل
       else { ta.blur(); place(); }
     }
     $(".x").onclick = $(".bk").onclick = function () { open(false); };
@@ -281,8 +332,15 @@
     ta.onkeydown = function (e) { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } else if (e.key === "Escape") open(false); };
     pn.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); open(false); fab.focus(); } });
     root.querySelectorAll(".qs button").forEach(function (b) {
-      b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "ocr") file.click(); else ask(ACTIONS[a][0], ACTIONS[a][1]); };
+      b.onclick = function () { var a = b.getAttribute("data-a"); if (a === "ocr") file.click(); else if (a === "err") errors(); else ask(ACTIONS[a][0], ACTIONS[a][1]); };
     });
+    function chips() { // أزرار تخص هذا البرنامج، تُحسب لحظة الضغط
+      loadFacts().then(function (F) {
+        var qs = $(".qs"), f = F && F.get(); qs.querySelectorAll("[data-f]").forEach(function (b) { b.remove(); });
+        if (f) f.btn.slice().reverse().forEach(function (x) { var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-f", ""); b.textContent = x[0]; b.disabled = busy; b.onclick = function () { var g = F.get(), y = g && g.btn.filter(function (z) { return z[0] === x[0]; })[0]; if (!busy && y) local(x[0], y[1](), function () { ask(x[0], x[0]); }); }; qs.insertBefore(b, qs.firstChild); });
+        qs.scrollLeft = 0;
+      });
+    }
     $(".dc").onclick = function () { file.click(); };
     file.onchange = function () { var f = file.files && file.files[0]; file.value = ""; readDoc(f); };
     (function () { // سحب المقبض إلى الأسفل يغلق النافذة
@@ -352,7 +410,7 @@
     (function () { // استرجاع محادثة هذه الصفحة
       try { log = JSON.parse(sessionStorage.getItem(LK)) || []; } catch (e) { log = []; }
       if (!log.length) return hello();
-      log.forEach(function (x) { if (x[0] === "me") add("me", esc(x[1])); else answer(x[1], x[2], x[3]); hist.push([x[0] === "me" ? 1 : 0, x[1]]); }); nw.hidden = false;
+      log.forEach(function (x) { if (x[0] === "me") add("me", esc(x[1])); else answer(x[1], x[2], x[3]); hist.push([x[0] === "me" ? 1 : 0, x[1], x[2] === OK]); }); nw.hidden = false;
     })();
     var last = "";
     host.paint = function () { var p = palette(); if (p !== last) w.setAttribute("style", last = p); };
@@ -365,7 +423,8 @@
     var s = sess(), want = !off() && !isViewer() && !!(s && (s.idToken || s.refreshToken));
     if (want && !host) host = build();
     // بعد أول ظهور يبقى حتى لو انتهت الجلسة: زر «دخول» داخله يجددها
-    if (host) { host.style.display = gone || off() || isViewer() ? "none" : ""; if (!document.hidden) { host.paint(); host.place(); } }
+    var fp = document.getElementById("framePanel"), lp = document.getElementById("loadingPanel"), inApp = !!(fp && (!fp.hidden || lp && !lp.hidden)); // في اللوحة: البرنامج المفتوح له مساعده
+    if (host) { host.style.display = gone || off() || isViewer() || inApp ? "none" : ""; if (!document.hidden) { host.paint(); host.place(); } }
   }
   window.EGTPHAssistant = { sync: sync };
   function start() { sync(); setTimeout(sync, 1200); setInterval(sync, 3000); window.addEventListener("storage", sync); document.addEventListener("click", function () { if (host) setTimeout(host.place, 350); }, true); }

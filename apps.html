@@ -490,7 +490,7 @@ html,body{background:#0b0c1a!important}
 <div class="toast" id="toast"></div>
 
 <script src="egtph-clean.js"></script><script>(function(){try{if(window.top!==window.self){var same=false;try{same=window.top.location.origin===location.origin}catch(e){}if(!same){document.documentElement.style.visibility="hidden";try{window.top.location.replace(location.href)}catch(e){}}}}catch(e){}})();</script>
-<script src="egtph-company.js"></script>
+<script src="egtph-company.js"></script><script src="egtph-assistant.js?v=20261222a" defer></script>
 <script src="vendor/firebase/firebase-app-compat.js"></script>
 <script src="vendor/firebase/firebase-auth-compat.js"></script>
 <script src="vendor/firebase/firebase-database-compat.js"></script>
@@ -952,6 +952,11 @@ function edit(id){var p=id&&P[id]?P[id]:{unit:"m"},v=function(k){return esc(p[k]
   var prov=g("pjProv").value,o={name:n,owner:g("pjOwner").value.trim(),ref:g("pjRef").value.trim(),ods:g("pjOds").value,stops:ss,stop:g("pjStopN")?Number(g("pjStopN").value)||0:0,ext:Number(g("pjExt").value)||0,dur:Number(g("pjDur").value)||0,unit:g("pjUnit").value==="d"?"d":"m",fin:g("pjFin").value,note:g("pjNote").value.trim(),commune:g("pjCommune").value.trim(),amount:Number(g("pjAmount").value)||0,prov:prov,done:!!prov,updatedAt:Date.now()};if(id&&P[id]&&P[id].cid)o.cid=P[id].cid;
   var k=id||("p"+Date.now().toString(36));P[k]=o;store();render();closeModal();if(REF)REF.child(k).set(o).then(function(){toast(prov?"✓ حُفظ — ينتقل إلى برنامج الكفالات":"✓ حُفظ")}).catch(function(e){toast("خطأ الحفظ: "+(e.code||e.message))})};
  if(id)g("pjDel").onclick=function(){if(!canEdit()){toast("👁️ العرض فقط");return}if(!confirm("حذف هذا المشروع من العدّاد؟"))return;var o=Object.assign({},P[id],{deleted:true,updatedAt:Date.now()});P[id]=o;store();render();closeModal();if(REF)REF.child(id).set(o)}}
+/* للمساعد الذكي (قراءة فقط): حالة كل مشروع بنفس حساب البطاقة */
+window.EGPROJ={alerts:function(){return rawAlertList().map(function(a){return Object.assign({},a,{src:alertSourceName(alertSourceKey(a))})})},list:function(){var t=Date.now();return order(t).map(function(p){var s=status(p,t),c=s.c,du=durX(p,c),T=total(p.id),cum=r2(sitsOf(X[p.id]||{}).reduce(function(a,x){return a+(Number(x.ttc)||0)},0)),n=c.e?Math.floor(Math.abs(c.r)/DAY):0;
+ var st=s.k==="miss"?(c.s?"تنقصه مدة الإنجاز":"ينقصه تاريخ أمر الخدمة"+(durT(p)?"":" ومدة الإنجاز")):s.k==="late"?"متأخر "+nD(n):s.k==="stop"?"متوقف منذ "+fd(c.open)+"، باقي "+nD(n):s.k==="wait"?"لم ينطلق بعد، يبدأ "+fd(c.s):"باقي "+nD(n);
+ var sh=st+(c.e?"، نهاية الأجل "+fd(c.e):"")+(durT(p)?"، المدة "+du.b+(du.x?" "+du.x:""):"");
+ return {name:p.name||"مشروع",k:s.k,s:sh,ttc:T,cum:cum,odsFuture:!!(c.s&&c.s.getTime()>t),t:sh+(c.s?"، أمر الخدمة "+fd(c.s):"")+(p.commune?"، بلدية "+p.commune:"")+(T?"، مبلغ الصفقة بكل الرسوم "+mny(T)+" دج، مجموع الوضعيات "+mny(cum)+" دج، الباقي "+mny(T-cum)+" دج":"")}})}};
 /* صفحة المشروع: الكشف الكمي والوضعيات. البيانات في egtph-apps/_projets_data/<id> (منفصلة عن _projets حتى لا يمسّها حفظ الآجال) */
 var DK="egtph_projets_data_v1",X={},DREF=null,pd=null,V={id:null,tab:"boq",sit:null,form:null};
 try{X=JSON.parse(localStorage.getItem(DK))||{}}catch(e){X={}}
