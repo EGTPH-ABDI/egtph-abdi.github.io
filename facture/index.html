@@ -2163,6 +2163,9 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
           d.gLink.lastQty=r.q;d.gLink.lastDate=r.last;d.updatedAt=new Date().toISOString();d._mod=nextMod();n++;
         }
       });
+      // وثيقة مرتبطة فيها سعر واحد وسجلها بأسعار مختلفة: ننبّه فقط، ولا نغيّر سعر فاتورة وحدنا
+      try{const mix=docs.filter(d=>{const rg=rangeOf(g,d.gLink);return rg&&window.egMatsOf&&new Set(egMatsOf(g,rg.rec,rg).map(m=>m.price)).size>1;}).map(d=>egNL(d.num));
+        const key=mix.join('،');if(mix.length&&(manual||window.__egMixSeen!==key)){window.__egMixSeen=key;toast('⚠️ '+key+' : السجل في التسيير فيه أسعار مختلفة والوثيقة بسعر واحد — راجع المبلغ','error',8000);}}catch(e){}
       if(n){saveDB();try{if(db.currentDocId&&docs.some(d=>d.id===db.currentDocId))loadDocById(db.currentDocId);}catch(e){}
         toast('🔗 تم تحديث الكميات من برنامج التسيير ('+n+')','success');}
       else if(manual)toast('✅ الكميات مطابقة لبرنامج التسيير');
@@ -2812,8 +2815,8 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
   function matsOf(g,rec,rg){
     const pr=A(g.prices).filter(p=>p&&p.recordId===rec.id&&(p.type==='mat_def'||p.type==='unit_def'));const by={};let first='',last='';
     A(g.entries).forEach(e=>{if(!e||e.recordId!==rec.id||e.deleted||e._deleted)return;if(rg.from&&e.date<rg.from)return;if(rg.to&&e.date>rg.to)return;
-      const k=e.materialId||e.unitId||'?';let q=e.type==='machine'?(parseFloat(e.hours)||0):Object.values(e.cols||{}).reduce((s,v)=>s+(parseFloat(v)||0),0);if(!q)return;
-      const p=pr.find(x=>x.id===k);by[k]=by[k]||{name:p?p.name:'—',price:e.unitPrice!=null&&e.unitPrice!==''?+e.unitPrice:(p?+p.price||0:0),unit:p&&p.priceUnit?p.priceUnit:(e.type==='machine'?'Heure':'Voyage'),q:0};by[k].q+=q;
+      const id=e.materialId||e.unitId||'?';let q=e.type==='machine'?(parseFloat(e.hours)||0):Object.values(e.cols||{}).reduce((s,v)=>s+(parseFloat(v)||0),0);if(!q)return;
+      const p=pr.find(x=>x.id===id);const own=e.priceScope==='day_override'||e.dayPriceOverride===true,src=own?e:p;const price=!src||src.priceStatus==='pending'?0:(parseFloat(own?e.unitPrice:p.price)||0);const k=id+'|'+price;by[k]=by[k]||{name:p?p.name:'—',price,unit:p&&p.priceUnit?p.priceUnit:(e.type==='machine'?'Heure':'Voyage'),q:0};by[k].q+=q;
       if(!first||e.date<first)first=e.date;if(!last||e.date>last)last=e.date;});
     const out=Object.values(by);out.first=first;out.last=last;return out;
   }

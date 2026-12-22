@@ -7209,8 +7209,9 @@ function exportAllCSV() {
           var h=parseFloat(e.hours)||0;
           const cv=calcE(e); tripRows.push([e.date,cl?cl.name:'—',rec.name,'آلات',u?u.name:'—',h,u?u.priceUnit||'h':'h',cv.price||0,cv.amount||0]);
         } else if (e.type==='invoice') {
-          var qty2=parseFloat(e.qty)||0, pu2=parseFloat(e.unitPrice)||0;
-          tripRows.push([e.date||'',cl?cl.name:'—',rec.name,'فاتورة',e.designation||'—',qty2,e.unit||'U',pu2,qty2*pu2]);
+          const cv=calcE(e); tripRows.push([e.date||'',cl?cl.name:'—',rec.name,'فاتورة',e.designation||'—',cv.qty||0,e.unit||'U',cv.price||0,cv.amount||0]);
+        } else if (e.type==='stock') {
+          const cv=calcE(e); tripRows.push([e.date||'',cl?cl.name:'—',rec.name,'مخزون',e.itemName||'—',cv.qty||0,e.unit||'وحدة',cv.price||0,cv.amount||0]);
         }
       });
     });
@@ -7263,12 +7264,14 @@ function exportClientExcel(cid) {
     entries.filter(function(e){return e.recordId===rec.id;}).forEach(function(e) {
       if (e.type==='truck') {
         var m=rm.find(function(x){return x.id===e.materialId;}); var q=Object.values(e.cols||{}).reduce(function(s,v){return s+(parseFloat(v)||0);},0);
-        recRows.push([e.date,rec.name,'شاحنات',m?m.name:'—',q,m?m.priceUnit||'رحلة':'رحلة',parseFloat(m?m.price:0)||0,q*(parseFloat(m?m.price:0)||0)]);
+        const cv=calcE(e); recRows.push([e.date,rec.name,'شاحنات',m?m.name:'—',q,m?m.priceUnit||'رحلة':'رحلة',cv.price||0,cv.amount||0]);
       } else if (e.type==='machine') {
         var u=ru.find(function(x){return x.id===e.unitId;}); var h=parseFloat(e.hours)||0;
         const cv=calcE(e); recRows.push([e.date,rec.name,'آلات',u?u.name:'—',h,u?u.priceUnit||'h':'h',cv.price||0,cv.amount||0]);
       } else if (e.type==='invoice') {
-        recRows.push([e.date||'',rec.name,'فاتورة',e.designation||'—',parseFloat(e.qty)||0,e.unit||'U',parseFloat(e.unitPrice)||0,(parseFloat(e.qty)||0)*(parseFloat(e.unitPrice)||0)]);
+        const cv=calcE(e); recRows.push([e.date||'',rec.name,'فاتورة',e.designation||'—',cv.qty||0,e.unit||'U',cv.price||0,cv.amount||0]);
+      } else if (e.type==='stock') {
+        const cv=calcE(e); recRows.push([e.date||'',rec.name,'مخزون',e.itemName||'—',cv.qty||0,e.unit||'وحدة',cv.price||0,cv.amount||0]);
       }
     });
   });
@@ -20037,12 +20040,16 @@ body.light-mode .tst{box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
   function esc2(v){ return (typeof esc==='function') ? esc(v) : String(v==null?'':v); }
   function lockedDaysFor(recId, def){
     var isMach = def.type === 'unit_def', typ = isMach ? 'machine' : 'truck';
+    var rec = (typeof records!=='undefined' ? records : []).find(function(r){ return r && r.id === recId; });
+    var st = rec && rec.settlementStages; st = (Array.isArray(st) ? st : (st ? Object.values(st) : [])).filter(function(x){ return x && x.startDate && x.endDate; });
+    function inStage(d){ return st.some(function(x){ return d >= x.startDate && d <= x.endDate; }); }   // مرحلة معتمدة = محفوظة أيضاً
     return (typeof entries!=='undefined' ? entries : []).filter(function(e){
       if (!e || e.recordId !== recId || e.type !== typ) return false;
       if (isMach ? e.unitId !== def.id : e.materialId !== def.id) return false;
       if (e.priceScope === 'day_override' || e.dayPriceOverride) return false;      // له سعر خاص أصلاً
       var q = isMach ? num(e.hours) : Object.keys(e.cols||{}).reduce(function(t,k){ return t + num(e.cols[k]); }, 0);
       if (!(q > 0)) return false;
+      if (inStage(e.date)) return true;
       try { return isDayLocked(recId, e.date, typ); } catch(_) { return false; }
     });
   }
@@ -20063,7 +20070,7 @@ body.light-mode .tst{box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
     var newTxt = newPending ? 'غير متفق عليه' : money(newPrice);
     OM('🔒 أيام محفوظة بالسعر القديم',
       '<div style="font-size:13px;line-height:1.9">«<b>'+esc2(def.name||'')+'</b>»: '+oldTxt+' ← <b>'+newTxt+'</b><br>'
-      + 'في هذا السجل <b>'+dates.length+'</b> يوم محفوظ 🔒 بهذه المادة'
+      + 'في هذا السجل <b>'+dates.length+'</b> يوم محفوظ 🔒 أو داخل مرحلة معتمدة بهذه المادة'
       + (dates.length<=6 ? ' ('+dates.map(function(d){ return (typeof fD==='function')?fD(d):d; }).join('، ')+')' : '') + '.</div>'
       + '<div class="fg" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer">'
       + '<input type="radio" name="eg-lp" value="keep" checked style="margin-top:4px"> <span><b>الأيام المحفوظة تبقى بالسعر القديم ('+oldTxt+')</b><br><small style="color:var(--tx3)">السعر الجديد للأيام غير المحفوظة فقط</small></span></label></div>'

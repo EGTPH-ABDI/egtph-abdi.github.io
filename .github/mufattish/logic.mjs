@@ -51,4 +51,29 @@ await test("gestion", "2026-12-22T10:00:00+01:00", D, async (d) => {
   return { total, xls, asked, stageDay: calcE(entries[1]).amount };
 }, (r) => { eq("الزبائن: مجموع السجل", r.total, 2800); eq("الزبائن: ملف Excel يساوي مجموع السجل", r.xls, 2800); eq("الزبائن: تغيير السعر يسأل قبل المساس بمرحلة معتمدة", r.asked, true); eq("الزبائن: يوم المرحلة المعتمدة بقي بسعره", r.stageDay, 1000); });
 await test("facture", "2026-12-22T10:00:00+01:00", D, (d) => egMatsOf(d, d.records[0], { from: "", to: "" }).reduce((t, x) => t + x.q * x.price, 0), (r) => eq("الفاتورة من السجل تساوي مجموع السجل", r, 2800));
+// ── اختبارات 22/12/2026: ما يحدث بعد الاختيار، وتبديل عامل، وتسديد الساعات، والمخزون
+for (const [pick, total, stage] of [["keep", 3300, 1000], ["all", 3800, 1500]]) await test("gestion", "2026-12-22T10:00:00+01:00", { d: D, pick }, async ({ d, pick }) => {
+  clients = d.clients; records = d.records; prices = d.prices; entries = d.entries; payments = []; try { egtphIdxBump(); } catch (e) {}
+  await updateRecMat("R1", "M1", "price", "150", "C1"); await new Promise((r) => setTimeout(r, 300));
+  const el = document.querySelector('input[name="eg-lp"][value="' + pick + '"]'); if (!el) return { total: "لا سؤال" }; el.checked = true; document.getElementById("mok").click(); await new Promise((r) => setTimeout(r, 1200));
+  return { total: getCT("C1").tot, stage: calcE(entries[1]).amount, price: prices[0].price };
+}, (r) => eq("الزبائن: بعد اختيار «" + (pick === "keep" ? "السعر القديم للأيام المحفوظة" : "السعر الجديد للكل") + "»", r, { total, stage, price: 150 }));
+await test("gestion", "2026-12-22T10:00:00+01:00", D, async (d) => {
+  clients = d.clients; records = d.records; prices = d.prices; payments = []; entries = d.entries.concat([{ id: "s1", recordId: "R1", type: "stock", date: "2026-10-04", itemName: "أنبوب", qty: 2, unitPrice: 500, priceStatus: "confirmed" }, { id: "s2", recordId: "R1", type: "stock", date: "2026-10-04", itemName: "حلقة", qty: 3, unitPrice: 70, priceStatus: "pending" }]); try { egtphIdxBump(); } catch (e) {}
+  const cap = [], old = window.downloadCSV; window.downloadCSV = (r) => cap.push(...r); exportClientExcel("C1"); await new Promise((r) => setTimeout(r, 2500)); window.downloadCSV = old;
+  return { tot: getCT("C1").tot, xls: cap.filter((r) => r.length === 8 && typeof r[7] === "number").reduce((s, r) => s + r[7], 0) };
+}, (r) => eq("الزبائن: ملف Excel مع مبيعات المخزون والسعر المعلّق", r, { tot: 3800, xls: 3800 }));
+await test("lapayeparmois", "2027-01-10T10:00:00+01:00", null, () => {
+  _ensureCollections(); DB.workers = [{ id: "T1", name: "تجربة", startDate: "2025-01-01", day: 1, payday: 1, salary: 45000 }];
+  const h = (id, date) => ({ id, date, month: 0, hours: 1, paid: false, total: 100, hourly: 100, mult: 1 }); DB.hours = { T1: [h("a", "05/01/2026"), h("b", "05/01/2027")] };
+  window.saveDB = () => {}; S.hw = "T1"; S.hm = 0; S.hyr = 2027; markAllHrsPaidToday(0); const paid = DB.hours.T1.filter((x) => x.paid).map((x) => x.id); S.hyr = 2026; renderHrsContent(); const old = document.querySelectorAll("#hrsContent tbody tr").length; delHrs("T1", 0);
+  return { paid, old, left: DB.hours.T1.map((x) => x.id) };
+}, (r) => eq("الأجور: تسديد وحذف ساعات سنة لا يمسّ سنة أخرى", r, { paid: ["b"], old: 1, left: ["b"] }));
+await test("Semaine", "2026-12-22T10:00:00+01:00", null, () => {
+  const W = (id, n, x) => ({ id, number: n, name: "تجربة" + n, type: "يومي", dailyWage: x, payMode: "base", active: true }), E = (id, w) => ({ id, workerId: w, days: 6, extraHours: 0, services: [], note: "", debtDeduction: 0, bonus: 0, manualHourlyRate: null, paidNow: null, pendingAmount: 0, settlePending: 0 });
+  DB.workers = [W("W1", 1, 2000), W("W2", 2, 2500)]; DB.debts = []; DB.pendingWages = []; DB.weeks = []; DB.currentWeek = { startDate: "2026-10-03", endDate: "2026-10-08", entries: [E("E1", "W1")], expenses: [], projectId: null, overtimeRate: 1.5, manualHourlyRate: null, status: "open" };
+  updateWeekEntry("E1", "workerId", "W2"); updateWeekEntry("E1", "days", 4); saveWeek(); const swap = DB.weeks[0].entries[0].total;
+  DB.workers[1].dailyWage = 3000; DB.currentWeek = { startDate: "2026-12-19", endDate: "2026-12-24", entries: [E("E9", "W2")], expenses: [], projectId: null, overtimeRate: 1.5, manualHourlyRate: null, status: "open" }; editingWeekId = null; saveWeek();
+  return { swap, fresh: DB.weeks.flatMap((w) => w.entries).find((e) => e.id === "E9").total };
+}, (r) => eq("الأسبوع: تبديل العامل يأخذ أجره هو، والأسبوع الجديد بالأجر الجديد", r, { swap: 10000, fresh: 18000 }));
 await b.close(); srv.close(); fs.writeFileSync("findings-logic.txt", out.map((x) => x + "\n").join("")); console.log(bad ? `\n${bad} مشكلة` : "\nكل اختبارات المنطق سليمة"); process.exit(bad ? 1 : 0);
