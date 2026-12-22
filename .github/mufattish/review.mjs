@@ -5,14 +5,15 @@ import fs from "node:fs"; import { execSync } from "node:child_process";
 const done = (o, m) => { fs.writeFileSync("findings-ai.txt", o.map((x) => x + "\n").join("")); console.log(m); process.exit(0); };
 // الذكاء: GitHub Models المجاني برمز المهمة نفسه (models: read) — لا مفتاح ولا حساب. خادم «المستشار» يبقى للمالك وحده.
 const TK = process.env.GITHUB_TOKEN; if (!TK) done([], "لا يوجد رمز GitHub — تخطّي مراجعة الذكاء");
-const MODELS = ["openai/gpt-4.1", "openai/gpt-4o", "openai/gpt-4.1-mini"]; let aiErr = "", used = "";
+const MODELS = ["openai/gpt-4.1", "openai/gpt-4o", "openai/gpt-4.1-mini"]; let used = ""; const errs = new Set();
 const ask = async (prompt, system) => {
   for (const model of MODELS) try {
     const r = await fetch("https://models.github.ai/inference/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TK }, body: JSON.stringify({ model, temperature: 0, max_tokens: 2000, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] }), signal: AbortSignal.timeout(90000) });
-    const t = await r.text(); if (!r.ok) { aiErr = model + " HTTP " + r.status + " " + t.slice(0, 160).replace(/\s+/g, " "); continue; }
-    used = model; aiErr = ""; await new Promise((k) => setTimeout(k, 6500)); // حدّ الطلبات في الدقيقة
-    return JSON.parse(JSON.parse(t).choices[0].message.content);
-  } catch (e) { aiErr = model + " " + e.message; }
+    const t = await r.text(); if (!r.ok) { errs.add(model + " HTTP " + r.status + " " + t.slice(0, 160).replace(/\s+/g, " ")); continue; }
+    let x; try { x = JSON.parse(JSON.parse(t).choices[0].message.content); } catch (e) { errs.add(model + " جواب غير مفهوم: " + t.slice(0, 160).replace(/\s+/g, " ")); continue; }
+    used = model; await new Promise((k) => setTimeout(k, 6500)); // حدّ الطلبات في الدقيقة
+    return x;
+  } catch (e) { errs.add(model + " " + e.message); }
   return null;
 };
 const RULES = fs.readFileSync(".github/mufattish/RULES.md", "utf8"), ID = { Semaine: "semaine", "egtph-rh": "rh" };
@@ -40,4 +41,4 @@ for (const j of jobs) {
     if (v && v.real === true) out.push(`${ID[j.app] || j.app}\t${String(f.problem).replace(/\s+/g, " ").slice(0, 300)}${f.example ? " — مثال: " + String(f.example).replace(/\s+/g, " ").slice(0, 200) : ""} — \`${String(f.quote).replace(/[\s`]+/g, " ").slice(0, 140)}\``);
   }
 }
-done(out, (jobs.length ? `${used ? "راجع الذكاء (" + used + ")" : "لم يعمل الذكاء على"} ${jobs.length} جزء، احتمالات: ${out.length}` : "لا يوجد تغيير في كود البرامج للمراجعة") + (aiErr ? `\n::warning::الذكاء لم يجب: ${aiErr}` : "") + (out.length ? "\n" + out.join("\n") : ""));
+done(out, (jobs.length ? `${used ? "راجع الذكاء (" + used + ")" : "لم يعمل الذكاء على"} ${jobs.length} جزء، احتمالات: ${out.length}` : "لا يوجد تغيير في كود البرامج للمراجعة") + [...errs].map((e) => `\n::warning::الذكاء لم يجب: ${e}`).join("") + (out.length ? "\n" + out.join("\n") : ""));
