@@ -5,7 +5,7 @@
 import fs from "node:fs"; import path from "node:path"; import http from "node:http";
 import { chromium } from "playwright";
 const ROOT = process.cwd();
-const PAGES = ["index.html", "apps.html", ...fs.readdirSync(ROOT).filter((d) => fs.existsSync(path.join(ROOT, d, "index.html"))).map((d) => d + "/index.html")];
+const PAGES = ["index.html", "apps.html", ...fs.readdirSync(ROOT).filter((d) => !d.startsWith(".") && fs.existsSync(path.join(ROOT, d, "index.html"))).map((d) => d + "/index.html")];
 const AI = /api\.openai\.com|api\.groq\.com|openrouter\.ai\/api|generativelanguage\.googleapis\.com|api\.anthropic\.com|api-inference\.huggingface\.co|api\.mistral\.ai|api\.deepseek\.com/;
 const NET = /Failed to fetch|NetworkError|net::ERR|Load failed|firebase|firestore|permission|auth\/|ChunkLoadError|ResizeObserver loop/i;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
@@ -45,6 +45,6 @@ for (const pg of PAGES) {
   await ctx.close();
 }
 await browser.close(); srv.close();
-fs.writeFileSync("findings-pages.txt", out.join("\n") + (out.length ? "\n" : ""));
+fs.writeFileSync("results-pages.json", JSON.stringify({ pages: PAGES.length, bad: out.length })); fs.writeFileSync("findings-pages.txt", out.join("\n") + (out.length ? "\n" : ""));
 console.log(out.length ? out.join("\n") : "فحص الأسبوع: كل البرامج سليمة (" + PAGES.length + " صفحة)");
 process.exit(out.length ? 1 : 0);

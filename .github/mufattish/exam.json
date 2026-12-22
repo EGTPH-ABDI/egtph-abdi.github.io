@@ -1,0 +1,74 @@
+[
+ {
+  "app": "lapayeparmois",
+  "name": "خطأ المسير: تغيير الراتب يغيّر الدورات القديمة",
+  "find": "function salaryAt(w,d){",
+  "put": "function salaryAt(w,d){return +(w.salary)||0;"
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "ساعات الشهر دون السنة",
+  "find": "return!d||d.getFullYear()===+(yr||S.hyr||(new Date).getFullYear())}",
+  "put": "return true}"
+ },
+ {
+  "app": "Semaine",
+  "name": "أسبوع قديم يأخذ الأجر الجديد عند تعديله",
+  "find": "num(e.dailyWageSnapshot??w?.dailyWage),missionWageSnapshot",
+  "put": "num(w?.dailyWage),missionWageSnapshot"
+ },
+ {
+  "app": "Semaine",
+  "name": "تبديل عامل صف قديم مسموح",
+  "find": "if(isArchivedEdit()&&f==='workerId'&&isOriginalArchivedEntryId(id)){",
+  "put": "if(false){"
+ },
+ {
+  "app": "gestion",
+  "name": "تغيير السعر يمس مرحلة معتمدة دون سؤال",
+  "find": "if (inStage(e.date)) return true;",
+  "put": ""
+ },
+ {
+  "app": "gestion",
+  "name": "ملف Excel يتجاهل سعر اليوم الخاص",
+  "find": "const cv=calcE(e); recRows.push([e.date,rec.name,'شاحنات',m?m.name:'—',q,m?m.priceUnit||'رحلة':'رحلة',cv.price||0,cv.amount||0]);",
+  "put": "recRows.push([e.date,rec.name,'شاحنات',m?m.name:'—',q,m?m.priceUnit||'رحلة':'رحلة',parseFloat(m?m.price:0)||0,q*(parseFloat(m?m.price:0)||0)]);"
+ },
+ {
+  "app": "facture",
+  "name": "فاتورة بسعر واحد لسجل فيه سعران",
+  "find": "const k=id+'|'+price;by[k]=by[k]||",
+  "put": "const k=id;by[k]=by[k]||"
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "نتائج البحث بسنة خاطئة",
+  "find": "return d.getFullYear()+(+m===11&&k===0?-1:+m===0&&k===11?1:0)",
+  "put": "return (new Date).getFullYear()"
+ },
+ {
+  "app": "egtph-rh",
+  "name": "كشف شهر قديم بالراتب الحالي",
+  "find": "base=salAt(w,o.ym);",
+  "put": "base=+w.sl||s.salBase;"
+ },
+ {
+  "app": "egtph-rh",
+  "name": "الزيادة تمحو الراتب القديم",
+  "find": "  w.slh=slResult(w.sl);",
+  "put": "  w.slh=[];"
+ },
+ {
+  "app": "facture",
+  "name": "تغيير سعر سابق دون موافقة",
+  "find": "if(!pus.some(p=>p>0&&!P.has(p)))return",
+  "put": "if(true)return"
+ },
+ {
+  "app": "facture",
+  "name": "ساعات العتاد لا تُحسب",
+  "find": "if(!n&&e.type==='machine')n=parseFloat(e.hours)||0;",
+  "put": ""
+ }
+]

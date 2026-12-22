@@ -464,6 +464,8 @@ html,body{background:#0b0c1a!important}
           </div>
         </section>
 
+        <section id="inspSection" class="insp" hidden><button type="button" id="inspBar" aria-label="مفتش EGTPH"><i id="inspDot"></i><span><b>مفتش EGTPH</b><small id="inspLine">—</small></span><em>التفاصيل ‹</em></button></section>
+
         <section id="projSection" class="proj-section" hidden>
           <div class="section-head"><h2>⏱ آجال المشاريع</h2><div class="section-actions"><button class="chip" id="projAdd" type="button">＋ مشروع</button></div></div>
           <div class="proj-list" id="projList"></div>
@@ -1072,5 +1074,54 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)tick
 /* تحميل كل البرامج على الهاتف مرة في اليوم (للعمل دون إنترنت) */
 setTimeout(function(){try{var k="egtph_warm_at",last=Number(localStorage.getItem(k)||0);if(!navigator.onLine||Date.now()-last<20*3600*1000)return;navigator.serviceWorker.ready.then(function(r){if(r.active){r.active.postMessage({type:"egtph-warm"});localStorage.setItem(k,String(Date.now()))}})}catch(e){}},12000);
 navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.type!=="egtph-new-version"||!/\/apps\.html$|\/$/.test(e.data.path||""))return;var busy=document.querySelector(".modal-backdrop.show,.pd.show")||!document.getElementById("framePanel").hidden;if(document.getElementById("lockGate").classList.contains("show")||document.getElementById("authGate").classList.contains("show")||(!busy&&performance.now()<8000)){location.reload();return}var b=document.getElementById("egtphUpd");if(b)return;b=document.createElement("button");b.id="egtphUpd";b.type="button";b.textContent=(document.documentElement.lang==="fr"?"⟳ Nouvelle version — actualiser":"⟳ نسخة جديدة — تحديث");b.style.cssText="position:fixed;z-index:1003;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 16px;border-radius:999px;background:#f4aa21;color:#211300;font-weight:800;border:0;box-shadow:0 10px 30px rgba(0,0,0,.5)";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>
+<style id="insp-css">
+.insp{margin:10px 0 14px}.insp[hidden],html.viewer .insp{display:none}
+.insp>button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.insp i,.insp-m i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--green)}.insp i.bad,.insp-m i.bad{background:var(--red)}.insp i.old,.insp-m i.old{background:var(--gold)}
+.insp span{flex:1;min-width:0}.insp b{display:block;font-size:14px}.insp small{display:block;color:var(--muted);font-size:12.5px;line-height:1.6}.insp em{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.insp-m{font-size:14px;line-height:1.75}.insp-m h4{margin:18px 0 6px;font-size:14.5px}.insp-m p{margin:0 0 6px}.insp-m .mu{color:var(--muted);font-size:13px}
+.insp-m ul{list-style:none;margin:0;padding:0}.insp-m li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.insp-m li i{position:relative;top:-1px}
+.insp-m details{border-bottom:1px solid var(--line)}.insp-m summary{display:flex;gap:10px;align-items:center;padding:9px 0;cursor:pointer;list-style:none}.insp-m summary::-webkit-details-marker{display:none}.insp-m summary u{margin-inline-start:auto;text-decoration:none;color:var(--muted);font-size:13px}.insp-m details ul{padding-inline-start:20px}
+.insp-m a{display:inline-block;margin-top:14px;padding:10px 14px;border:1px solid var(--line2);border-radius:10px;color:var(--text);text-decoration:none}
+</style>
+<script id="egtph-inspector">
+/* مفتش EGTPH: متى عمل وماذا فحص وماذا وجد. يقرأ egtph-apps/_inspector الذي يكتبه المستودع الخاص، ولا يغيّر شيئاً. */
+(function(){
+var I=null,ref=null,g=function(i){return document.getElementById(i)},A=function(x){return Array.isArray(x)?x.filter(Boolean):x?Object.values(x):[]};
+var NM={gestion:"التسيير",facture:"الفواتير",caution:"الكفالات والاستلام",commande:"أوامر الشراء",rh:"الموارد البشرية",lapayeparmois:"سجل الأجور",semaine:"الأسبوع",parc_document:"العتاد والمناقصات",dossier:"ملف المؤسسة",service:"صيانة الأسطول",compta:"المحاسبة والجباية",qanun:"المستشار القانوني",dashboard:"لوحة البرامج"};
+function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function modal(t,h){g("modalTitle").textContent=t;g("modalContent").innerHTML=h;g("modalBackdrop").classList.add("show")}
+var RUN=[[6,41],[18,41]],PAGE="https://github.com/EGTPH-ABDI/egtph-archive-2026/actions/workflows/egtph-mufattish.yml";
+function dz(t){return new Date(t+36e5)}/* توقيت الجزائر */
+function p2(n){return String(n).padStart(2,"0")}
+function when(t){if(!t)return"—";var d=dz(t),n=dz(Date.now()),k=Math.round((Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate())-Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))/864e5),h=p2(d.getUTCHours())+":"+p2(d.getUTCMinutes());return(k===0?"اليوم":k===1?"أمس":p2(d.getUTCDate())+"/"+p2(d.getUTCMonth()+1)+"/"+d.getUTCFullYear())+" "+h}
+function next(){var n=dz(Date.now()),m=n.getUTCHours()*60+n.getUTCMinutes();for(var i=0;i<RUN.length;i++)if(m<RUN[i][0]*60+RUN[i][1])return"اليوم حوالي "+p2(RUN[i][0])+":"+p2(RUN[i][1]);return"غداً حوالي "+p2(RUN[0][0])+":"+p2(RUN[0][1])}
+function state(){var f=A(I.findings).length,h=I.history||{},c=A(h.code).length+A(h.cross).length,e=A(h.edit).length,late=Date.now()-I.at>36*36e5;
+ if(late)return["old","لم يعمل منذ "+when(I.at)+" — أخبر Claude"];
+ if(f+c)return["bad",(f+c===1?"مشكلة واحدة":(f+c)+" مشاكل")+" — آخر فحص "+when(I.at)];
+ if(e)return["old",(e===1?"مبلغ قديم تغيّر":e+" مبالغ قديمة تغيّرت")+" — آخر فحص "+when(I.at)];
+ return["","كل شيء سليم — آخر فحص "+when(I.at)]}
+function bar(){var s=g("inspSection");if(!s)return;s.hidden=!I;if(s.hidden)return;var x=state();g("inspDot").className=x[0];g("inspLine").textContent=x[1]}
+function nm(id){return NM[id]||id}
+function li(c,t){return"<li><i class='"+c+"'></i><span>"+esc(t)+"</span></li>"}
+function show(){if(!I)return;var x=state(),h=I.history||{},T=I.tests||{},o="",ck=h.checked||{},n=Object.keys(ck).filter(function(k){return k!=="cross"}).reduce(function(s,k){return s+(+ck[k]||0)},0);
+ o+="<p><b>"+esc(x[1])+"</b></p><p class='mu'>الفحص القادم: "+esc(next())+" (GitHub يتأخر أحياناً بضع ساعات). يعمل أيضاً بعد كل تعديل يُنشر.</p>";
+ var F=A(I.findings);if(F.length)o+="<h4>أخطاء مؤكدة</h4><ul>"+F.map(function(f){return li("bad",nm(f.app)+": "+f.text)}).join("")+"</ul>";
+ o+="<h4>حساباتك الحقيقية القديمة</h4>";
+ if(!h.at)o+="<p class='mu'>لم تُفحص بعد.</p>";else{var C=A(h.code),E=A(h.edit),R=A(h.cross),Z=A(h.errors);
+  o+="<ul>"+li(C.length?"bad":"",C.length?"تعديل برمجي غيّر "+C.length+" حساب قديم":"لم يغيّر أي تعديل برمجي حساباً قديماً ("+n+" حساب)")+C.map(function(f){return li("bad",nm(f.app)+" — "+f.text)}).join("")
+  +li(E.length?"old":"",E.length?"مبالغ قديمة تغيّرت منذ النسخة السابقة. إن كنت أنت من عدّلها فلا تفعل شيئاً:":"لم يتغيّر أي مبلغ أقدم من 35 يوماً")+E.map(function(f){return li("old",nm(f.app)+" — "+f.text)}).join("")
+  +li(R.length?"bad":"",R.length?"سجلات لا تتساوى بين التسيير والفواتير:":"التسيير والفواتير متساويان ("+(+ck.cross||0)+" سجل)")+R.map(function(f){return li("bad",f.text)}).join("")+Z.map(function(e){return li("old","لم يكتمل: "+e)}).join("")+"</ul><p class='mu'>فُحصت "+esc(when(h.at))+"</p>"}
+ var K=Object.keys(T);if(K.length){o+="<h4>اختبارات الحساب</h4>";K.forEach(function(k){var L=A(T[k]),b=L.filter(function(t){return!t.ok}).length;o+="<details"+(b?" open":"")+"><summary><i class='"+(b?"bad":"")+"'></i>"+esc(nm(k))+"<u>"+(L.length-b)+" من "+L.length+"</u></summary><ul>"+L.map(function(t){return li(t.ok?"":"bad",t.n)}).join("")+"</ul></details>"})}
+ if(I.pages)o+="<ul>"+li(I.pages.bad?"bad":"",I.pages.bad?"صفحات فيها أخطاء: "+I.pages.bad:"كل الصفحات تُفتح دون أخطاء ("+I.pages.pages+")")+"</ul>";
+ if(I.exam){var X=A(I.exam.list),ok=X.filter(function(q){return q.result==="اكتشفه"}).length;o+="<h4>امتحان المفتش</h4><p class='mu'>كل جمعة نزرع أخطاء معروفة في نسخة مؤقتة ونرى هل يكتشفها. آخر امتحان "+esc(when(I.exam.at))+".</p><details><summary><i class='"+(ok<X.length?"old":"")+"'></i>النتيجة<u>"+ok+" من "+X.length+"</u></summary><ul>"+X.map(function(q){return li(q.result==="اكتشفه"?"":"old",nm(({Semaine:"semaine","egtph-rh":"rh"})[q.app]||q.app)+": "+q.name+" — "+q.result)}).join("")+"</ul></details>"}
+ var SC=A(I.scan);if(SC.length)o+="<h4>للمراجعة من طرف Claude</h4><p class='mu'>كود جديد يشبه أخطاء سابقة. ليس خطأً مؤكداً.</p><ul>"+SC.map(function(q){return li("old",nm(q.app)+": "+q.text)}).join("")+"</ul>";
+ var U=A(I.runs);if(U.length)o+="<h4>سجل العمل</h4><details><summary>آخر "+U.length+" فحص</summary><ul>"+U.map(function(r){return li(r.bad?"bad":r.real>0?"old":"",when(r.at)+" — "+r.tests+" اختبار"+(r.bad?"، أخطاء: "+r.bad:"، سليم")+(r.real>0?"، تنبيهات الحسابات: "+r.real:""))}).join("")+"</ul></details>";
+ o+="<a href='"+PAGE+"' target='_blank' rel='noopener'>شغّله الآن من GitHub (Run workflow)</a>";
+ modal("مفتش EGTPH","<div class='insp-m' dir='rtl'>"+o+"</div>")}
+function attach(){if(!window.firebase||!firebase.apps||!firebase.apps.length){return setTimeout(attach,1500)}firebase.auth().onAuthStateChanged(function(u){if(ref){try{ref.off()}catch(e){}ref=null}if(!u){I=null;bar();return}ref=firebase.database().ref("egtph-apps/_inspector");ref.on("value",function(s){I=s.val();bar()},function(){I=null;bar()})})}
+g("inspBar").onclick=show;window.egInspector={set:function(v){I=v;bar()},show:show};setInterval(bar,6e5);attach();
+})();
+</script>
 </body>
 </html>

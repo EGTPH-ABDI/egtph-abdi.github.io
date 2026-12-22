@@ -8,16 +8,17 @@ const ROOT = path.resolve(process.argv[2] || "."), TY = { ".html": "text/html", 
 const srv = http.createServer((q, r) => { let p = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, "index.html"); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "Content-Type": TY[path.extname(p)] || "application/octet-stream" }); fs.createReadStream(p).pipe(r); });
 await new Promise((ok) => srv.listen(0, ok)); const HOST = "localhost:" + srv.address().port;
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ["--no-sandbox"] } : {});
-let bad = 0; const out = []; let APP = "";
+let bad = 0; const out = [], RES = []; let APP = "";
 const ID = { Semaine: "semaine", "egtph-rh": "rh" };
 const fail = (m) => { bad++; out.push((ID[APP] || APP) + "\t" + m); };
-const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fail(name + " — الناتج " + JSON.stringify(got) + " والصحيح " + JSON.stringify(want)); console.log((ok ? "✅ " : "❌ ") + name + (ok ? "" : " — الناتج " + JSON.stringify(got) + " والصحيح " + JSON.stringify(want))); };
+const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); RES.push({ app: ID[APP] || APP, name, ok }); if (!ok) fail(name + " — الناتج " + JSON.stringify(got) + " والصحيح " + JSON.stringify(want)); console.log((ok ? "✅ " : "❌ ") + name + (ok ? "" : " — الناتج " + JSON.stringify(got) + " والصحيح " + JSON.stringify(want))); };
 async function test(app, now, arg, fn, check) {
+  if (process.env.ONLY && !process.env.ONLY.split(",").includes(app)) return;
   APP = app;
   const c = await b.newContext({ serviceWorkers: "block", timezoneId: "Africa/Algiers" }); await c.route((u) => u.host !== HOST, (r) => r.abort());
   const p = await c.newPage(); p.on("dialog", (d) => d.accept()); await p.clock.setFixedTime(new Date(now));
   try { await p.goto(`http://${HOST}/${app}/index.html`, { waitUntil: "load" }); await p.waitForTimeout(3000); check(await p.evaluate(fn, arg)); }
-  catch (e) { const m = "تعذّر فحص الحساب: " + e.message.split("\n")[0].slice(0, 200); fail(m); console.log("❌ " + app + " — " + m); }
+  catch (e) { const m = "تعذّر فحص الحساب: " + e.message.split("\n")[0].slice(0, 200); fail(m); RES.push({ app: ID[app] || app, name: m, ok: false }); console.log("❌ " + app + " — " + m); }
   await c.close();
 }
 await test("lapayeparmois", "2026-12-22T10:00:00+01:00", null, () => {
@@ -109,4 +110,18 @@ await test("facture", "2026-12-22T10:00:00+01:00", D, async (d) => {
   eq("الفاتورة المربوطة: تغيير سعر سابق ينتظر الموافقة", [r.waits, r.ask, r.kept], [["10x100 9x120", 2080], true, ["10x100 9x120", false]]); eq("الفاتورة المربوطة: بعد الموافقة تساوي التسيير", [r.yes, [...r.after[0].split(" ")].sort(), r.after[1], r.stable], [true, ["10x115", "9x120"], 2230, r.after]);
   eq("الفاتورة المربوطة: سطر واحد تغيّر سعره", r.single, ["10x115", true, ["10x130", 1300]]); eq("الفاتورة المربوطة: العتاد بالساعات", r.mach, "8x5000");
 });
-await b.close(); srv.close(); fs.writeFileSync("findings-logic.txt", out.map((x) => x + "\n").join("")); console.log(bad ? `\n${bad} مشكلة` : "\nكل اختبارات المنطق سليمة"); process.exit(bad ? 1 : 0);
+await test("Semaine", "2026-12-22T10:00:00+01:00", null, () => {
+  const W = (id, n, x) => ({ id, number: n, name: "تجربة" + n, type: "يومي", dailyWage: x, payMode: "base", active: true });
+  DB.workers = [W("W1", 1, 2000), W("W2", 2, 2500)]; DB.debts = []; DB.pendingWages = []; DB.weeks = []; DB.currentWeek = { startDate: "2026-10-03", endDate: "2026-10-08", entries: [{ id: "E1", workerId: "W1", days: 6, extraHours: 0, services: [], note: "", debtDeduction: 0, bonus: 0, manualHourlyRate: null, paidNow: null, pendingAmount: 0, settlePending: 0 }], expenses: [], projectId: null, overtimeRate: 1.5, manualHourlyRate: null, status: "open" };
+  saveWeek(); editWeek(DB.weeks[0].id); updateWeekEntry("E1", "workerId", "W2"); updateWeekEntry("E1", "days", 6); saveWeek(); const e = DB.weeks[0].entries[0]; return [e.workerId, e.total];
+}, (r) => eq("الأسبوع: صف قديم لا يُبدَّل عامله (مرتبط بحركات مالية)", r, ["W1", 12000]));
+// ── رأس السنة: عمليات جانفي 2026 لا تدخل في جانفي 2027، ونتائج البحث تحمل سنة العملية
+await test("lapayeparmois", "2027-01-20T10:00:00+01:00", null, () => {
+  _ensureCollections(); DB.workers = [{ id: "T1", name: "تجربة", startDate: "2025-01-01", day: 1, payday: 1, salary: 45000 }]; const clr = () => ["advances", "debts", "hours", "absences", "bonuses"].forEach((k) => (DB[k] = {}));
+  const at = (y) => JSON.stringify(Object.fromEntries(Object.entries(calcMonthStatus("T1", 0, y)).filter(([, v]) => typeof v === "number" || typeof v === "boolean"))); clr(); const e26 = at(2026), e27 = at(2027), mixed = [], seen = [];
+  const K = { advances: { T1: { 0: [{ id: "a", amount: 10000, date: "10/01/2026", month: 0 }] } }, absences: { T1: [{ id: "b", days: 2, from: "2026-01-06", to: "2026-01-07", date: "06/01/2026", month: 0, deduct: 3000, deductOpt: "now", year: 2026 }] }, bonuses: { T1: { 0: [{ id: "c", amount: 5000, net: 5000, date: "12/01/2026", month: 0 }] } }, hours: { T1: [{ id: "d", date: "08/01/2026", month: 0, hours: 4, total: 800, paid: false, hourly: 200, mult: 1 }] } };
+  for (const k in K) { clr(); DB[k] = K[k]; if (at(2027) !== e27) mixed.push(k); if (at(2026) !== e26) seen.push(k); }
+  clr(); DB.absences = { T1: [{ id: "x", days: 1, from: "2026-12-06", to: "2026-12-06", date: "06/12/2026", month: 11, deduct: 1500, deductOpt: "now", year: 2026 }] }; document.getElementById("globalSearch").value = ""; runSearch(); const T = document.getElementById("searchResults").textContent;
+  return { mixed, counted: seen.includes("advances") && seen.includes("absences"), tag: [T.includes("ديسمبر 2026"), T.includes("ديسمبر 2027")] };
+}, (r) => { eq("الأجور: تسبيق وغياب ومكافأة وساعات جانفي 2026 لا تدخل في جانفي 2027", [r.mixed, r.counted], [[], true]); eq("الأجور: نتائج البحث تكتب سنة العملية لا السنة الحالية", r.tag, [true, false]); });
+await b.close(); srv.close(); fs.writeFileSync("findings-logic.txt", out.map((x) => x + "\n").join("")); fs.writeFileSync("results-logic.json", JSON.stringify(RES)); console.log(bad ? `\n${bad} مشكلة` : "\nكل اختبارات المنطق سليمة"); process.exit(bad ? 1 : 0);

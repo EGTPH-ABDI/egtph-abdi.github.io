@@ -1,6 +1,6 @@
 name: مفتش EGTPH
-# عند كل تغيير وكل جمعة: اختبارات الحساب ببيانات وهمية + فتح كل الصفحات، ثم بلاغ (Issue) يصل بالبريد. لا يغيّر أي كود. طلبه المسير 22/12/2026.
-# التنبيه على الأيقونة والهاتف: مهمة «مفتش EGTPH» اليومية في المستودع الخاص egtph-archive-2026 (المفتاح هناك).
+# بعد كل نشر وكل جمعة: اختبارات الحساب ببيانات وهمية + فتح كل الصفحات + الكاشف، وامتحان المفتش كل جمعة أو عند تغييره. ثم بلاغ (Issue) يصل بالبريد. لا يغيّر أي كود.
+# الحسابات الحقيقية والتنبيه وصفحة «المفتش» في اللوحة: المستودع الخاص egtph-archive-2026 (المفتاح هناك). طلبه المسير 22/12/2026.
 on:
   push:
     branches: [main]
@@ -35,8 +35,24 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: CHROME=$(which google-chrome) node .github/mufattish/pages.mjs
+      - name: الكاشف (كود جديد يشبه أخطاء سابقة)
+        if: always()
+        continue-on-error: true
+        run: node .github/mufattish/scan.mjs
       - name: إبلاغ المسير
         if: always()
         run: node .github/mufattish/notify.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+  exam:
+    # هل ما زال المفتش يكتشف الأخطاء المعروفة؟
+    if: github.event_name != 'push' || contains(join(github.event.commits.*.message, ' '), 'المفتش')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --prefix .github/mufattish playwright@1.49
+      - run: CHROME=$(which google-chrome) node .github/mufattish/exam.mjs && ! grep -qE "لم يكتشفه|يحتاج" findings-exam.json

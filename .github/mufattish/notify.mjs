@@ -1,38 +1,46 @@
-// مفتش EGTPH — يبلّغ المسير بما حدث:
-//  • تنبيه في لوحة البرامج: رقم أحمر على أيقونة البرنامج + الجرس، وإشعار على الهاتف (يرسله egtph-push خلال 20 دقيقة) إن كان الخطأ مؤكداً — من المستودع الخاص egtph-archive-2026 لأن المفتاح EGTPH_PUSH هناك
-//  • Issue واحدة في GitHub مسندة إلى المسير (تصل بالبريد). عندما يُصلح الخطأ: يُغلق التنبيه والـ Issue وحدهما.
+// مفتش EGTPH — التبليغ. لا يغيّر أي كود ولا أي حساب.
+//  المستودع العام (بلا مفتاح): Issue واحدة في GitHub تصل بالبريد، وتُغلق وحدها بعد الإصلاح. لا يصلها أي شيء من الحسابات الحقيقية.
+//  المستودع الخاص (EGTPH_PUSH وNO_ISSUE=1): تنبيه على أيقونة البرنامج والهاتف، وصفحة «المفتش» في لوحة البرامج (egtph-apps/_inspector).
 import fs from "node:fs";
-const rd = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean) : null);
-const parts = [rd("findings-logic.txt"), rd("findings-pages.txt")], sure = [], maybe = (rd("findings-ai.txt") || []).map((l) => l.split("\t"));
-parts.forEach((p, i) => { if (p === null) sure.push(["dashboard", "المفتش نفسه لم يكمل " + (i ? "فتح الصفحات" : "اختبارات الحساب") + " — يحتاج مراجعة"]); else p.forEach((l) => sure.push(l.split("\t"))); });
+const rd = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean) : null), rj = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
 const NAME = { gestion: "التسيير", facture: "الفواتير", caution: "الكفالات والاستلام", commande: "أوامر الشراء", rh: "الموارد البشرية", lapayeparmois: "سجل الأجور", semaine: "الأسبوع", parc_document: "العتاد والمناقصات", dossier: "ملف المؤسسة", service: "صيانة الأسطول", compta: "المحاسبة والجباية", qanun: "المستشار القانوني", dashboard: "لوحة البرامج" };
-const by = {}; for (const [k, L] of [["sure", sure], ["maybe", maybe]]) for (const [a, m] of L) { by[a] = by[a] || { sure: [], maybe: [] }; if (!by[a][k].includes(m)) by[a][k].push(m); }
-// ── التنبيه داخل البرامج والهاتف
+const by = {}, sure = []; const add = (a, m) => { by[a] = by[a] || []; if (!by[a].includes(m)) { by[a].push(m); sure.push([a, m]); } };
+[["findings-logic.txt", "اختبارات الحساب"], ["findings-pages.txt", "فتح الصفحات"]].forEach(([f, n]) => { const p = rd(f); if (p === null) add("dashboard", `المفتش نفسه لم يكمل ${n} — يحتاج مراجعة`); else p.forEach((l) => add(...l.split("\t"))); });
+const H = rj("findings-history.json"), X = rj("findings-exam.json"), SC = rj("findings-scan.json") || [], LR = rj("results-logic.json") || [], PR = rj("results-pages.json");
 if (process.env.EGTPH_PUSH) try {
-  const S = JSON.parse(process.env.EGTPH_PUSH), KEY = "AIzaSyC-jLXkEWlwjQpeg1Yk4TMraXeWYOe6PBA", DB = "https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app/egtph-apps/apps_v1_GCLD9MRi4O6r2pYcyw5K6DR2tqb4tsH5WvmjvUdz/alerts";
+  const S = JSON.parse(process.env.EGTPH_PUSH), KEY = "AIzaSyC-jLXkEWlwjQpeg1Yk4TMraXeWYOe6PBA", R = "https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app/egtph-apps/", AL = "apps_v1_GCLD9MRi4O6r2pYcyw5K6DR2tqb4tsH5WvmjvUdz/alerts";
   const lg = await (await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: S.email, password: S.password, returnSecureToken: true }) })).json();
   if (!lg.idToken) throw new Error("فشل الدخول");
-  const u = (id) => `${DB}${id ? "/" + id : ""}.json?auth=${lg.idToken}`, cur = (await (await fetch(u(""))).json()) || {}, t = Date.now(), put = (id, v) => fetch(u(id), { method: "PUT", body: JSON.stringify(v) }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); });
-  for (const [a, f] of Object.entries(by)) { const id = "insp_" + a, c = cur[id], n = f.sure.length, first = (f.sure[0] || f.maybe[0]).replace(/`[^`]*`/g, "").replace(/ — $/, "");
-    const title = n ? `المفتش: ${n === 1 ? "خطأ" : n + " أخطاء"} في ${NAME[a] || a}` : `المفتش: احتمال خطأ في ${NAME[a] || a}`, message = first.slice(0, 260) + (n > 1 ? ` (+${n - 1})` : "");
-    if (c && c.status !== "resolved" && c.title === title && c.message === message) continue;
-    await put(id, { id, source: "المفتش", app: a === "dashboard" ? "" : a, severity: n ? "critical" : "warning", title, message, dueAt: "", createdAt: (c && c.status !== "resolved" && c.createdAt) || t, updatedAt: t, read: false, status: "open" }); }
-  // ما أُصلح يُغلق. الاحتمالات تبقى حتى يراجعها Claude (لأن مراجعة الذكاء لا تعيد فحص كل البرامج كل مرة)
-  for (const [id, c] of Object.entries(cur)) if (id.startsWith("insp_") && !by[id.slice(5)] && c && c.status !== "resolved" && c.severity === "critical") await put(id, Object.assign({}, c, { status: "resolved", updatedAt: t }));
-  console.log("تنبيهات البرامج:", Object.keys(by).length);
-} catch (e) { console.log("::warning::تعذّر إرسال التنبيه إلى البرامج: " + e.message); if (process.env.NO_ISSUE) process.exit(1); }
-if (process.env.NO_ISSUE) { console.log(`مؤكد: ${sure.length} — احتمال: ${maybe.length}`); process.exit(0); } // المستودع الخاص: التنبيه فقط، والبلاغ يفتحه المستودع العام
+  const u = (p) => `${R}${p}.json?auth=${lg.idToken}`, get = async (p) => { const r = await fetch(u(p)); if (!r.ok) throw new Error("قراءة " + p.split("/").pop() + " HTTP " + r.status); return r.json(); };
+  // لا كتابة إلا في مكانين: تنبيهات المفتش (insp_* / hist_*) وصفحته
+  const put = async (p, v) => { if (p !== "_inspector" && !new RegExp("^" + AL + "/(insp|hist)_").test(p)) throw new Error("كتابة ممنوعة"); const r = await fetch(u(p), { method: "PUT", body: JSON.stringify(v) }); if (!r.ok) throw new Error("كتابة HTTP " + r.status); };
+  const cur = (await get(AL)) || {}, t = Date.now(), day = new Date(t + 36e5).toISOString().slice(0, 10);
+  const alert = (id, a, severity, title, message) => { const c = cur[id]; if (c && c.status !== "resolved" && c.title === title && c.message === message) return; return put(`${AL}/${id}`, { id, source: "المفتش", app: a === "dashboard" ? "" : a, severity, title, message: message.slice(0, 420), dueAt: "", createdAt: (c && c.status !== "resolved" && c.createdAt) || t, updatedAt: t, read: false, status: "open" }); };
+  for (const [a, f] of Object.entries(by)) await alert("insp_" + a, a, "critical", `المفتش: ${f.length === 1 ? "خطأ" : f.length + " أخطاء"} في ${NAME[a] || a}`, f[0].slice(0, 300) + (f.length > 1 ? ` (+${f.length - 1})` : ""));
+  for (const [id, c] of Object.entries(cur)) if (id.startsWith("insp_") && !by[id.slice(5)] && c && c.status !== "resolved" && c.severity === "critical") await put(`${AL}/${id}`, Object.assign({}, c, { status: "resolved", updatedAt: t }));
+  // الحسابات الحقيقية: هذه التنبيهات لا تُغلق وحدها، تبقى حتى يقرأها المسير
+  if (H) { const G = (L) => L.reduce((o, x) => ((o[x.app] = o[x.app] || []).push(x.text), o), {}), few = (L) => L.slice(0, 4).join(" · ") + (L.length > 4 ? ` · و${L.length - 4} أخرى` : "");
+    for (const [a, L] of Object.entries(G(H.code))) await alert(`hist_code_${a}_${day}`, a, "critical", `المفتش: تعديل برمجي غيّر ${L.length} حساب قديم في ${NAME[a]}`, few(L) + " — أرسل هذا إلى Claude قبل أي دفع.");
+    for (const [a, L] of Object.entries(G(H.edit))) await alert(`hist_edit_${a}_${day}`, a, "warning", `المفتش: ${L.length} مبلغ قديم تغيّر منذ أمس في ${NAME[a]}`, few(L) + " — إن كنت أنت من عدّله فلا تفعل شيئاً.");
+    for (const [a, L] of Object.entries(G(H.cross))) await alert(`hist_cross_${a}`, a, "critical", `المفتش: ${L.length} سجل لا يتساوى بين التسيير والفواتير`, few(L));
+    if (H.checked.cross && !H.cross.length && cur.hist_cross_facture && cur.hist_cross_facture.status !== "resolved") await put(`${AL}/hist_cross_facture`, Object.assign({}, cur.hist_cross_facture, { status: "resolved", updatedAt: t })); }
+  // صفحة المفتش
+  const old = (await get("_inspector")) || {}, T = {}; for (const r of LR) (T[r.app] = T[r.app] || []).push({ n: r.name.slice(0, 200), ok: r.ok });
+  const run = { at: t, bad: sure.length, tests: LR.length, real: H ? H.code.length + H.edit.length + H.cross.length : -1 };
+  await put("_inspector", { at: t, tests: T, pages: PR || null, findings: sure.map(([a, m]) => ({ app: a, text: m.slice(0, 400) })), history: H ? { at: t, checked: H.checked, code: H.code.slice(0, 40), edit: H.edit.slice(0, 40), cross: H.cross.slice(0, 40), errors: H.errors } : old.history || null, exam: X ? { at: t, list: X } : old.exam || null, scan: SC.slice(0, 30), runs: [run].concat(Object.values(old.runs || {})).slice(0, 30) });
+  console.log(`لوحة البرامج: كُتبت صفحة المفتش — تنبيهات الكود: ${Object.keys(by).length}`);
+} catch (e) { console.log("::error::تعذّر التبليغ في لوحة البرامج: " + e.message); process.exit(1); }
+if (process.env.NO_ISSUE) { console.log(`مؤكد: ${sure.length}`); process.exit(0); }
 // ── GitHub Issue (بريد)
-const T = process.env.GITHUB_TOKEN, R = process.env.GITHUB_REPOSITORY, own = R.split("/")[0], run = `${process.env.GITHUB_SERVER_URL}/${R}/actions/runs/${process.env.GITHUB_RUN_ID}`;
-const api = async (p, o) => { const r = await fetch(`https://api.github.com/repos/${R}${p}`, { ...o, headers: { Authorization: "Bearer " + T, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }); if (!r.ok && r.status !== 422) console.log("::warning::GitHub " + p + " " + r.status); return r.json().catch(() => ({})); };
+const TK = process.env.GITHUB_TOKEN, R = process.env.GITHUB_REPOSITORY, own = R.split("/")[0], run = `${process.env.GITHUB_SERVER_URL}/${R}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+const api = async (p, o) => { const r = await fetch(`https://api.github.com/repos/${R}${p}`, { ...o, headers: { Authorization: "Bearer " + TK, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }); if (!r.ok && r.status !== 422) console.log("::warning::GitHub " + p + " " + r.status); return r.json().catch(() => ({})); };
 const js = (method, b) => ({ method, body: JSON.stringify(b) });
 await api("/labels", js("POST", { name: "mufattish", color: "b60205", description: "مفتش EGTPH" }));
 const open = (await api("/issues?state=open&labels=mufattish&per_page=1"))[0];
-if (Object.keys(by).length) {
-  const txt = Object.entries(by).map(([a, f]) => `### ${NAME[a] || a}\n` + f.sure.map((x) => "- ❌ **مؤكد:** " + x).concat(f.maybe.map((x) => "- ❓ احتمال (رأي الذكاء، يحتاج تأكيداً): " + x)).join("\n")).join("\n\n");
+if (sure.length) {
+  const txt = Object.entries(by).map(([a, f]) => `### ${NAME[a] || a}\n` + f.map((x) => "- ❌ " + x).join("\n")).join("\n\n"), title = `المفتش: ${sure.length} خطأ مؤكد`;
   const body = `@${own}\n\n${txt}\n\nالتفاصيل: ${run}\n\n> المفتش لا يغيّر أي كود. لإصلاحها اكتب لـ Claude: «أصلح ما وجده المفتش».`;
-  const title = `المفتش: ${sure.length ? sure.length + " خطأ مؤكد" : ""}${sure.length && maybe.length ? " و" : ""}${maybe.length ? maybe.length + " احتمال" : ""}`;
   if (!open) { const i = await api("/issues", js("POST", { title, body, labels: ["mufattish"], assignees: [own] })); console.log("Issue #" + i.number); }
   else if (open.body.split("التفاصيل:")[0] !== body.split("التفاصيل:")[0]) { await api("/issues/" + open.number, js("PATCH", { title, body })); await api(`/issues/${open.number}/comments`, js("POST", { body: `@${own} تغيّرت النتيجة: ${title}. القائمة في الأعلى محدّثة.` })); }
-} else if (open && !/❓/.test(open.body)) { await api(`/issues/${open.number}/comments`, js("POST", { body: "✅ أُصلحت كل الأخطاء، والاختبارات سليمة." })); await api("/issues/" + open.number, js("PATCH", { state: "closed" })); }
-console.log(`مؤكد: ${sure.length} — احتمال: ${maybe.length}`); process.exit(sure.length ? 1 : 0);
+} else if (open) { await api(`/issues/${open.number}/comments`, js("POST", { body: "✅ أُصلحت كل الأخطاء، والاختبارات سليمة." })); await api("/issues/" + open.number, js("PATCH", { state: "closed" })); }
+console.log(`مؤكد: ${sure.length}`); process.exit(sure.length ? 1 : 0);
