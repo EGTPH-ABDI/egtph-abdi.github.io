@@ -3,7 +3,7 @@
 <head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="../egtph-clean.js"></script><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
-<script src="../egtph-assistant.js?v=20261222a" defer></script>
+<script src="../egtph-assistant.js?v=20261222b" defer></script>
 <meta charset="UTF-8">
 <script>
 /* Module autonome Firebase Authentication : génère un vrai ID token compatible avec les règles Realtime Database. */
@@ -331,6 +331,7 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <label style="margin-left:8px;font-size:.85rem;white-space:nowrap"><input type="checkbox" id="optCachet" checked onchange="syncPrint()"> Cachet automatique</label>
 <label style="margin-left:8px;font-size:.85rem;white-space:nowrap"><input type="checkbox" id="optCompact" onchange="syncPrint()"> Compacter (facture sur 1 page)</label>
 <label style="margin-left:8px;font-size:.85rem;white-space:nowrap"><input type="checkbox" id="optHideFisc" onchange="try{localStorage.setItem('egtph_legal',this.checked?'':'1')}catch(e){};syncPrint()"> Masquer infos fiscales (nom seul)</label>
+<label id="optResteW" style="display:none;margin-left:8px;font-size:.85rem;white-space:nowrap"><input type="checkbox" id="optReste" checked onchange="syncPrint()"> Imprimer versements et reste</label>
 
 <h3 style="margin:20px 0 8px;color:var(--primary)">💰 Acomptes / Déductions</h3>
 <div class="table-wrap" aria-label="Table des acomptes"><table><thead><tr><th style="width:100px">Date</th><th>Désignation / Mode</th><th style="width:100px">Montant (DA)</th><th style="width:35px"></th></tr></thead><tbody id="deductionsBody"></tbody></table></div>
@@ -342,6 +343,7 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <div class="total-row" id="garRow" style="display:none"><span>Ret. Garantie (<span id="tGarLbl">0</span>%)</span><span id="tGar" style="color:var(--danger)">- 0,00</span></div>
 <div class="total-row"><span>Total Acomptes</span><span id="tAcc">- 0,00</span></div>
 <div class="total-row"><span>NET À PAYER</span><span id="tNet">0,00</span></div>
+<div id="tReste" style="display:none"><div class="total-row" style="font-weight:600;font-size:.92em"><span>Versements et avances reçus</span><span id="tVerse"></span></div><div class="total-row"><span>RESTE À PAYER</span><span id="tRest"></span></div><div id="tResteW" dir="rtl" style="display:none;font-size:.85rem;color:#8a4b00;padding-top:6px"></div></div>
 </div>
 <div style="margin-top:10px;font-size:0.85rem;color:#555;">
 <label>Arrêté à la somme de :</label>
@@ -479,6 +481,7 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <div class="ivx-net">NET À PAYER (DA)</div><div class="ivx-net" id="pNet">0,00</div>
 </div>
 <div class="amount-words">Arrêté le présent document à la somme de : <span id="pAmtWords">ZÉRO DINARS ALGÉRIENS</span></div>
+<div id="pReste" class="totals-grid ivx-reste" style="display:none"><div>VERSEMENTS ET AVANCES REÇUS</div><div id="pVerse"></div><div class="ivx-net" id="pRestL">RESTE À PAYER (DA)</div><div class="ivx-net" id="pRest"></div></div>
 <div id="pNotesBlock" class="print-notes" style="display:none"><strong>Observations :</strong> <span id="pNotes"></span></div>
 <div id="pSign" class="print-sign"><div class="sig-lbl">Signature et cachet</div><img id="pCachet" data-eg-cachet alt=""></div>
 <div class="print-footer ivx-foot"><span>EGTPH ABDI YOUSSOUF ISLAM · Tél : 0775322921 · abdiyoussoufislam@gmail.com</span><span>Document généré le <span id="pGenDate"></span></span></div>
@@ -1016,6 +1019,9 @@ function syncPrint(){
     document.getElementById('pTotalGar').style.display='none';
   }
   document.getElementById('pAmtWords').textContent=amountWords(net);
+  {const $=i=>document.getElementById(i);let r=null;try{r=window.egDocReste?egDocReste(db.currentDocId,net):null;}catch(e){}const on=!!(r&&r.paid>0);
+   $('tReste').style.display=on?'':'none';$('optResteW').style.display=on?'inline':'none';$('pReste').style.display=on&&$('optReste').checked?'grid':'none';
+   if(on){$('tVerse').textContent=$('pVerse').textContent='- '+fmt(r.paid);$('tRest').textContent=$('pRest').textContent=fmt(r.rest);$('pRestL').textContent=r.rest>0?'RESTE À PAYER (DA)':'SOLDÉ';$('tResteW').style.display=r.free.length?'':'none';$('tResteW').textContent=r.free.length?'⚠️ لهذا العميل سجلات في التسيير غير مربوطة هنا ('+r.free.slice(0,4).join('، ')+')، ودفعاته العامة تُنقص من المربوط وحده. اربطها قبل الاعتماد على الباقي.':'';}}
   const hf=document.getElementById('optHideFisc');if(hf&&!hf.dataset.i){hf.dataset.i=1;hf.checked=!(function(){try{return localStorage.getItem('egtph_legal')==='1'}catch(e){return false}})();}
   if(hf&&hf.dataset.init!=='1'){hf.dataset.init='1';try{hf.checked=localStorage.getItem('egtp_hide_fisc')==='1';}catch(e){}}
   ['pCoIds','pCoSub','pCoAddr'].forEach(id=>{const e=document.getElementById(id);if(!e)return;if((hf&&hf.checked)||gv('docType')==='PROFORMA'){if(e.dataset.fd===undefined)e.dataset.fd=e.style.display;e.style.display='none';}else if(e.dataset.fd!==undefined){e.style.display=e.dataset.fd;delete e.dataset.fd;}});
@@ -2028,7 +2034,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const d=await r.json();if(!d||!d.gz)return null;
     const bin=Uint8Array.from(atob(d.gz),c=>c.charCodeAt(0));
     const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-    gCache=JSON.parse(txt);gAt=Date.now();window.__egG=gCache;window.__egRange=rangeOf;try{if(window.egHome&&document.getElementById('sec-home').classList.contains('active'))egHome();}catch(e){}return gCache;
+    gCache=JSON.parse(txt);gAt=Date.now();window.__egG=gCache;window.__egRange=rangeOf;try{if(db.currentDocId)syncPrint();}catch(e){}try{if(window.egHome&&document.getElementById('sec-home').classList.contains('active'))egHome();}catch(e){}return gCache;
   }
   const arr=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
   function addDay(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
@@ -2322,6 +2328,34 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
   const A=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
   const E=v=>escHtml(v);const F=n=>fmt(Math.round((+n||0)*100)/100);
   const fr=d=>d?String(d).split('-').reverse().join('/'):'';
+  // كل ما دفعه العميل في التسيير: دفعات وتسبيقات (غير ملغاة)، المخصّص لسجل والموزّع على عدة سجلات والعام، مثل حساب التسيير نفسه.
+  // عملية مكتوبة أيضاً هنا (règlement أو acompte في وثيقة) بنفس التاريخ ونفس المبلغ = عملية واحدة، تُنقص مرة واحدة.
+  // العام يُنقص لعميل واحد فقط: إذا ارتبط عميلان هنا بنفس عميل التسيير لا يُوزَّع وحده، بل يُنبَّه إليه.
+  const recsOf=cl=>new Set([...clientDocs(cl.id).filter(d=>d.gLink&&d.gLink.rec&&!d.deleted).map(d=>d.gLink.rec),...A(cl.gRecs)]);
+  function gestionOps(cl){
+    const G=window.__egG,out={ops:[],same:[],near:[],split:0,free:[]};if(!G)return out;
+    const recs=recsOf(cl),live=x=>x&&!x.deleted&&!x._deleted,R=new Map(A(G.records).filter(live).map(r=>[r.id,r]));const gc=new Set([...recs].map(i=>R.get(i)&&R.get(i).clientId).filter(Boolean));if(!gc.size)return out;
+    const shared=new Set();db.clients.forEach(c=>{if(c&&c.id!==cl.id&&!c.deleted)recsOf(c).forEach(i=>{const r=R.get(i);if(r&&gc.has(r.clientId))shared.add(r.clientId);});});
+    const manual=A(cl.reglements).filter(live).map(r=>({d:r.date,a:+r.amount||0})).concat(...clientDocs(cl.id).filter(d=>!d.deleted).map(d=>A(d.deductions).map(x=>({d:x&&x.date,a:+(x&&x.amount)||0})))).filter(x=>x.a>0);
+    const all=A(G.payments).map(x=>[x,'Paiement']).concat(A(G.advances).filter(x=>x&&x.status!=='X').map(x=>[x,x.type==='دفعة'?'Paiement':'Avance']));
+    all.forEach(([p0,kind])=>{if(!live(p0))return;const p=p0.clientId?p0:Object.assign({},p0,{clientId:(R.get(p0.recordId)||{}).clientId});if(!gc.has(p.clientId))return;const amt=+p.amount||0;if(!(amt>0))return;const seen=new Set();let left=r2c(amt);const part=[];
+      (Array.isArray(p.allocations)?p.allocations:p.recordId?[{recordId:p.recordId,amount:amt}]:[]).forEach(a=>{const r=a&&R.get(a.recordId),v=r2c(a&&a.amount);if(!r||r.clientId!==p.clientId||!(v>0)||seen.has(r.id))return;seen.add(r.id);left=r2c(left-v);if(recs.has(r.id))part.push([r.id,v]);});
+      if(left>0.009){if(shared.has(p.clientId))out.split=r2c(out.split+left);else part.push(['',left]);}
+      if(!part.length)return;
+      const mine=r2c(part.reduce((s,x)=>s+x[1],0)),hit=manual.find(x=>!x.used&&x.d===p.date&&Math.abs(x.a-amt)<0.01);if(hit){hit.used=true;out.same.push({date:p.date,amount:mine});return;}
+      const nr=manual.find(x=>!x.used&&!x.near&&Math.abs(x.a-amt)<0.01&&Math.abs(Date.parse(x.d)-Date.parse(p.date))<=31*864e5);if(nr){nr.near=true;out.near.push({date:p.date,amount:amt,d2:nr.d});}
+      part.forEach(x=>out.ops.push({date:p.date,kind,method:p.method||'',note:p.note||'',rec:x[0],amount:x[1]}));});
+    if(out.ops.some(o=>!o.rec))R.forEach(r=>{if(gc.has(r.clientId)&&!recs.has(r.id)&&A(G.entries).some(e=>live(e)&&e.recordId===r.id))out.free.push(r.name||'');});
+    return out;
+  }
+  window.egGestionOps=gestionOps;
+  // الباقي على وثيقة مربوطة بالتسيير = نفس رقم كشف العميل. لا يُكتب إلا إذا كانت الوثيقة المعروضة هي المحفوظة نفسها
+  window.egDocReste=function(id,net){
+    const d=(db.documents||[]).find(x=>x&&x.id===id);if(!window.__egG||!d||!d.gLink||!d.gLink.rec||/DEVIS|AVOIR/i.test(d.type||''))return null;
+    const n=r2c(docTotal(d,'net'));if(net!=null&&Math.abs(r2c(net)-n)>0.009)return null;
+    const cl=db.clients.find(c=>c&&clientDocs(c.id).some(x=>x.id===id));if(!cl)return null;const l=calc(cl).L.find(x=>x.doc===id&&x.deb);
+    if(!l||Math.abs(r2c(l.deb)-n)>0.009)return null;const paid=r2c(l.paid);let free=[];try{free=gestionOps(cl).free;}catch(e){}return {net:n,paid,rest:r2c(n-paid),free};
+  };
   function lines(cl){
     const L=[];
     clientDocs(cl.id).forEach(d=>{
@@ -2340,9 +2374,8 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     try{if(window.__egG&&window.egMatsOf){A(cl.gRecs).forEach(rid=>{if(viaDoc.has(rid))return;const rec=A(__egG.records).find(r=>r&&r.id===rid&&!r.deleted&&!r._deleted);if(!rec)return;
       const ms=egMatsOf(__egG,rec,{from:'',to:''});ms.forEach(m=>{const v=Math.round(m.q*m.price*100)/100;if(!v)return;
         L.push({date:ms.first||rec.startDate||'',des:'Registre Gestion — '+(rec.name||'')+' : '+m.name+' ('+m.q+' '+m.unit+' × '+F(m.price)+')',ch:rec.name||'',deb:v,cre:0,obs:'Programme de gestion',grec:rid});});});}}catch(e){}
-    try{if(window.__egG){const recs=new Set([...viaDoc,...A(cl.gRecs)]);
-      A(__egG.payments).forEach(p=>{if(p&&recs.has(p.recordId)&&!p.deleted&&!p._deleted){const rec=A(__egG.records).find(r=>r&&r.id===p.recordId);
-        L.push({date:p.date,des:'Paiement '+(p.method||'')+(p.note?' — '+p.note:''),ch:(clientDocs(cl.id).find(d=>d.gLink&&d.gLink.rec===p.recordId)||{}).refInt||(rec&&rec.name)||'',deb:0,cre:+p.amount||0,obs:'Programme de gestion'});}});}}catch(e){}
+    try{if(window.__egG)gestionOps(cl).ops.forEach(o=>{const rec=o.rec&&A(__egG.records).find(r=>r&&r.id===o.rec);
+        L.push({date:o.date,des:o.kind+' '+o.method+(o.note?' — '+o.note:''),ch:o.rec?((clientDocs(cl.id).find(d=>d.gLink&&d.gLink.rec===o.rec)||{}).refInt||(rec&&rec.name)||''):'',deb:0,cre:o.amount,obs:'Programme de gestion'+(o.rec?'':' — paiement général')});});}catch(e){console.error('gestionOps',e);}
     A(cl.reglements).forEach(r=>{if(r&&!r.deleted)L.push({date:r.date,des:r.des||'Règlement',ch:r.ch||'',deb:0,cre:+r.amount||0,obs:r.obs||'',reg:r.id});});
     return L.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   }
@@ -2448,6 +2481,10 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     if(C.buckets.c+C.buckets.d>0)tips.push(['wa','⚠️ +60 jours : '+F(C.buckets.c+C.buckets.d)+' DA à relancer']);
     const npf=C.open.filter(l=>/^Note N°/.test(l.des)).length;if(npf)tips.push(['','📝 '+npf+' note(s) non réglée(s)']);
     if(solde<0)tips.push(['ok','✅ Avance du client : '+F(-solde)+' DA']);
+    try{const g=gestionOps(cl);if(g.same.length)tips.push(['','🔁 '+g.same.length+' règlement(s) saisi(s) ici et dans la Gestion : comptés une seule fois']);
+      g.near.forEach(x=>tips.push(['wa','⚠️ Doublon possible : '+F(x.amount)+' DA le '+fr(x.date)+' (Gestion) et le '+fr(x.d2)+' (ici)']));
+      if(g.split)tips.push(['wa','⚠️ '+F(g.split)+' DA de paiements généraux non déduits : deux clients d’ici sont liés au même client de la Gestion']);
+      if(g.free.length)tips.push(['wa','⚠️ Registre(s) de la Gestion non lié(s) : '+E(g.free.slice(0,4).join('، '))+' — les paiements généraux sont pourtant déduits ici']);}catch(e){}
     if(solde<=0.01&&solde>=-0.01&&L.length)tips.push(['ok','✅ Compte soldé']);
     const tb=C.buckets,tt=tb.a+tb.b+tb.c+tb.d||1,cols=['#3a3a38','#8a8a86','#d08a1e','#b3261e'];
     const age=`<div class="egr-age">${['a','b','c','d'].map((k,j)=>`<i style="width:${tb[k]/tt*100}%;background:${cols[j]}"></i>`).join('')}</div>
