@@ -175,4 +175,8 @@ if (!process.env.ONLY || process.env.ONLY.split(",").includes("dashboard")) { AP
   const B = [{ k: "i1", q: 100, p: 1250.5 }, { k: "i2", q: 12.345, p: 3333.33 }], S = [{ no: 1, q: { i1: 40 } }, { no: 2, q: { i1: 10, i2: 12.345 } }];
   eq("الوضعيات: مبلغ الكشف والوضعية والرسم", [F.boqHT(B), F.ttcOf(F.boqHT(B), 19), F.sitHT(S[1], B), F.ttcOf(F.sitHT(S[1], B), 19)], [166199.96, 197777.95, 53654.96, 63849.4]); eq("الوضعيات: السابق والمتراكم", [F.qSum(S, "i1", 2), F.qSum(S, "i1")], [40, 50]); eq("الوضعيات: قراءة الأرقام", ["1.250,50", "1 250,5", "12,345", "1.250.000", "٣٥"].map(F.num), [1250.5, 1250.5, 12.345, 1250000, 35]);
 } catch (e) { fail("تعذّر فحص الحساب: " + e.message); console.log("❌ اللوحة — " + e.message); } }
+if (!process.env.ONLY) { // مدة الإنجاز في بطاقة المشروع (كانت تُحفظ ولا تُكتب)
+  APP = "dashboard"; const s = fs.readFileSync(path.join(ROOT, "apps.html"), "utf8"), a = s.indexOf("function cnt(n,o,t,p,m)"), z = s.indexOf("function durX(", a), f = new Function(s.slice(a, z) + ";return durT")();
+  eq("اللوحة: مدة الإنجاز مكتوبة", [[1, "m"], [2, "m"], [4, "m"], [12, "m"], [45, "d"], [0, "m"]].map(([dur, unit]) => f({ dur, unit })).concat(s.includes("<small>مدة الإنجاز</small>")), ["شهر واحد", "شهران", "4 أشهر", "12 شهراً", "45 يوماً", "", true]);
+}
 await b.close(); srv.close(); fs.writeFileSync("findings-logic.txt", out.map((x) => x + "\n").join("")); fs.writeFileSync("results-logic.json", JSON.stringify(RES)); console.log(bad ? `\n${bad} مشكلة` : "\nكل اختبارات المنطق سليمة"); process.exit(bad ? 1 : 0);

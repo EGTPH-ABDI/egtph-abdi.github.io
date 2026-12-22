@@ -327,6 +327,7 @@ html,body{background:#0b0c1a!important}
 .pr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pr-tiles div{background:#171a20;border-radius:10px;padding:8px 11px}
 .pr-tiles b{display:block;font-size:.9rem;font-weight:500;color:#e8eaed;font-variant-numeric:tabular-nums}
+.pr-tiles .pr-dur{grid-column:1/-1}.pr-dur i{font-style:normal;font-size:.76rem;color:#868c96}
 .proj-card.warn{border-color:rgba(226,103,106,.35)}.proj-card.warn .pr-cd i,.proj-card.warn .pr-state{color:#ef8a8c}
 .proj-card.late{border-color:rgba(226,103,106,.45)}.proj-card.late .pr-cd i,.proj-card.late .pr-state{color:#ef8a8c}
 .proj-card.stop .pr-cd i,.proj-card.stop .pr-state{color:#a9bdf0}
@@ -903,19 +904,24 @@ function calc(p,t){var s=ps(p.ods),f=ps(p.fin),dur=Number(p.dur)||0,st=stops(p),
 function isDone(p){return !!(p.done||p.prov)}
 function items(){return Object.keys(P).map(function(k){var p=P[k];p.id=k;return p}).filter(function(p){return p&&!p.deleted&&!isDone(p)})}
 function status(p,t){var c=calc(p,t);if(!c.e)return {k:"miss",c:c};if(c.open&&t>=c.open.getTime())return {k:"stop",c:c};if(c.s&&t<c.s.getTime())return {k:"wait",c:c};if(c.r<0)return {k:"late",c:c};return {k:c.r<=17*DAY?"warn":"run",c:c}}
+/* مدة الإنجاز كما في الصفقة: «4 أشهر»، ومعها أيام التوقف والتمديد إن وُجدت */
+function cnt(n,o,t,p,m){return n===1?o:n===2?t:(n%100>=3&&n%100<=10?n+" "+p:n+" "+m)}
+function nD(n){return cnt(n,"يوم واحد","يومان","أيام","يوماً")}
+function durT(p){var n=Number(p.dur)||0;return !(n>0)?"":p.unit==="d"?nD(n):n%1?n+" شهر":cnt(n,"شهر واحد","شهران","أشهر","شهراً")}
+function durX(p,c){var d=durT(p);if(!d)return c.s&&c.e?{b:nD(dd(c.s,c.e)),x:"محسوبة من التاريخين، لم تُكتب مدة الصفقة"}:{b:"غير مكتوبة",x:""};if(p.fin)return {b:d,x:"نهاية الأجل مكتوبة يدوياً"};var a=[];if(c.sd)a.push("توقف "+nD(c.sd));if(c.ext)a.push("تمديد "+nD(c.ext));return {b:d,x:a.length?"+ "+a.join(" + "):""}}
 function two(n){return (n<10?"0":"")+n}
 function parts(ms){ms=Math.abs(ms);var s=Math.floor(ms/1000);return [Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60]}
 function ring(pc,col,lbl){var C=238.76,off=C*(1-Math.max(0,Math.min(1,pc/100)));return '<svg class="pr-ring" width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="38" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/><circle cx="46" cy="46" r="38" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 46 46)"/><text x="46" y="45" text-anchor="middle" fill="#e8eaed" font-size="19" font-weight="600">'+Math.round(pc)+'%</text><text x="46" y="61" text-anchor="middle" fill="#868c96" font-size="10.5">'+lbl+'</text></svg>'}
 var COL={run:"#1d9e75",warn:"#e2676a",late:"#e2676a",stop:"#7f9ce6",wait:"#868c96"};
 function body(p,t){var st=status(p,t),c=st.c,days=function(ms){return Math.floor(ms/DAY)};
- if(st.k==="miss")return {cls:"miss",h:'<div class="pr-top"><div class="pr-main"><b class="proj-name">'+esc(p.name||"مشروع")+'</b><small>ينقص تاريخ أمر الخدمة أو مدة الإنجاز — اضغط للإكمال</small></div></div>'};
+ if(st.k==="miss")return {cls:"miss",h:'<div class="pr-top"><div class="pr-main"><b class="proj-name">'+esc(p.name||"مشروع")+'</b><small>'+(c.s?"ينقص مدة الإنجاز":durT(p)?"مدة الإنجاز "+durT(p)+"، وينقص تاريخ أمر الخدمة":"ينقص تاريخ أمر الخدمة ومدة الإنجاز")+' — اضغط للإكمال</small></div></div>'};
  var total=c.s?c.e.getTime()-c.s.getTime():0,now=st.k==="stop"?c.open.getTime():t,el=c.s?Math.max(0,now-c.s.getTime()):0,pc=total>0?Math.min(100,el/total*100):0;
  var ms=st.k==="wait"?c.s.getTime()-t:st.k==="late"?t-c.e.getTime():c.r,a=parts(ms);
  var lbl=st.k==="late"?"يوم تأخر":st.k==="wait"?"يوم للانطلاق":"يوم متبقٍ",state=st.k==="stop"?"الأشغال متوقفة منذ "+fd(c.open):st.k==="wait"?"لم ينطلق بعد":st.k==="warn"?"الأجل قريب":"";
- var sub=[];if(p.commune)sub.push("بلدية "+p.commune);var add=c.sd+c.ext;if(add&&!p.fin)sub.push("تمديد +"+add+" يوماً");
+ var sub=[];if(p.commune)sub.push("بلدية "+p.commune);var du=durX(p,c);
  var h='<div class="pr-top">'+ring(pc,COL[st.k]||COL.run,"من المدة")+'<div class="pr-main"><b class="proj-name">'+esc(p.name||"مشروع")+'</b>'+(sub.length?'<small>'+esc(sub.join("، "))+'</small>':'')+
  '<div class="pr-cd"><i>'+a[0]+'</i><em>'+lbl+'</em><span dir="ltr">'+two(a[1])+':'+two(a[2])+':'+two(a[3])+'</span></div>'+(state?'<span class="pr-state">'+state+'</span>':'')+'</div></div>'+
- '<div class="pr-tiles"><div><small>أمر الخدمة</small><b>'+(c.s?fd(c.s):"—")+'</b></div><div><small>نهاية الأجل</small><b>'+fd(c.e)+'</b></div></div>';
+ '<div class="pr-tiles"><div class="pr-dur"><small>مدة الإنجاز</small><b>'+esc(du.b)+(du.x?' <i>'+esc(du.x)+'</i>':'')+'</b></div><div><small>أمر الخدمة</small><b>'+(c.s?fd(c.s):"—")+'</b></div><div><small>نهاية الأجل</small><b>'+fd(c.e)+'</b></div></div>';
  return {cls:st.k,h:h}}
 function order(t){var rk={late:0,stop:1,warn:2,run:3,wait:4,miss:5};return items().sort(function(a,b){var x=status(a,t),y=status(b,t);if(rk[x.k]!==rk[y.k])return rk[x.k]-rk[y.k];return (x.c.e?x.c.e.getTime():0)-(y.c.e?y.c.e.getTime():0)})}
 function render(){var t=Date.now(),ls=order(t);sec.hidden=!ls.length&&!REF;
@@ -978,7 +984,8 @@ function draw(){if(!V.id||!pd)return;var p=P[V.id];if(!p||p.deleted){closeP();re
  var d=X[V.id]||{},b=boqOf(d),ss=sitsOf(d),T=total(V.id),cum=r2(ss.reduce(function(a,s){return a+(Number(s.ttc)||0)},0)),pc=T?cum/T*100:0,E=canEdit(),h=[];
  h.push(head("المشروع",'<button type="button" class="pd-ib" data-a="dates">الآجال</button>'));
  h.push('<div class="pd-body"><div class="pd-t"><h2>'+esc(p.name||"مشروع")+'</h2><p>'+esc([p.commune?"بلدية "+p.commune:"",p.ref].filter(Boolean).join(" — "))+'</p></div>');
- h.push('<div class="pd-sum">'+kv("مبلغ الصفقة بكل الرسوم",T?N(mny(T))+" دج":"—")+kv("مجموع الوضعيات",N(mny(cum))+" دج")+(T?'<div class="pd-bar'+(cum>T+.01?" over":"")+'"><i style="width:'+Math.min(100,pc).toFixed(1)+'%"></i></div>'+kv("الباقي من الصفقة ("+N((100-pc).toFixed(2).replace(".",",")+"%")+")",N(mny(T-cum))+" دج"):"")+'</div>');
+ var du=durX(p,calc(p,Date.now()));
+ h.push('<div class="pd-sum">'+kv("مدة الإنجاز",esc(du.b)+(du.x?" ("+esc(du.x)+")":""))+kv("مبلغ الصفقة بكل الرسوم",T?N(mny(T))+" دج":"—")+kv("مجموع الوضعيات",N(mny(cum))+" دج")+(T?'<div class="pd-bar'+(cum>T+.01?" over":"")+'"><i style="width:'+Math.min(100,pc).toFixed(1)+'%"></i></div>'+kv("الباقي من الصفقة ("+N((100-pc).toFixed(2).replace(".",",")+"%")+")",N(mny(T-cum))+" دج"):"")+'</div>');
  h.push('<div class="pd-tabs"><button type="button" data-a="tab" data-t="boq" class="'+(V.tab==="boq"?"on":"")+'">الكشف الكمي'+(b.length?" ("+b.length+")":"")+'</button><button type="button" data-a="tab" data-t="sit" class="'+(V.tab==="sit"?"on":"")+'">الوضعيات'+(ss.length?" ("+ss.length+")":"")+'</button></div>');
  if(V.tab==="boq"){
   if(!b.length)h.push('<div class="pd-empty">الكشف الكمي لهذا المشروع غير مسجّل بعد.</div>');
