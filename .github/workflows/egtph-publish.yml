@@ -31,6 +31,7 @@ jobs:
           t() { node "$1" || { echo "::warning::إعادة $1"; node "$1"; }; }
           node .github/guard/guard.mjs
           t .github/mufattish/logic.mjs
+          t .github/mufattish/twin.mjs
           t .github/mufattish/pages.mjs
           rm -f findings-* results-*
       - name: نشر على الموقع

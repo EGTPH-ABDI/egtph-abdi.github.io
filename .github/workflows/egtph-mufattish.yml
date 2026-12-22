@@ -30,6 +30,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: CHROME=$(which google-chrome) node .github/mufattish/logic.mjs
+      - name: الحاسبة الثانية (حالات عشوائية جديدة كل يوم)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 6
+        run: CHROME=$(which google-chrome) node .github/mufattish/twin.mjs
       - name: فتح كل الصفحات
         if: always()
         continue-on-error: true
