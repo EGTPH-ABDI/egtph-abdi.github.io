@@ -100,5 +100,47 @@
   "name": "رسم التحصيل يُحسب بتاريخ الفاتورة",
   "find": "var d=mode===\"enc\"?(x.paid==1?(x.pdate||x.date):\"\"):x.date;",
   "put": "var d=x.date;"
+ },
+ {
+  "app": "facture",
+  "twin": "facture",
+  "name": "الحاسبة الثانية: خانة نسبة إنجاز فارغة تُحفظ 100%",
+  "find": "return Math.max(0,Math.min(100,Number.isFinite(n)?n:0))/100;}",
+  "put": "return Number.isFinite(n)?Math.min(100,n)/100:1;}"
+ },
+ {
+  "app": "facture",
+  "twin": "facture",
+  "name": "الحاسبة الثانية: «مليون» بالفرنسية دون de",
+  "find": "return n>=1e6&&n%1e6===0?' DE':'';",
+  "put": "return '';"
+ },
+ {
+  "app": "egtph-rh",
+  "twin": "rh",
+  "name": "الحاسبة الثانية: سنتيم ضائع في الضمان الاجتماعي",
+  "find": "const cnas=r2c(cotisable*((s.cotis||9)/100));",
+  "put": "const cnas=parseFloat((cotisable*((s.cotis||9)/100)).toFixed(2));"
+ },
+ {
+  "app": "Semaine",
+  "twin": "semaine",
+  "name": "الحاسبة الثانية: أسطر كشف الأسبوع لا تساوي الصافي",
+  "find": "const net=gross-R(deduction);",
+  "put": "const net=Math.round(base+piece+bonus+overtime-deduction);"
+ },
+ {
+  "app": "gestion",
+  "twin": "gestion",
+  "name": "الحاسبة الثانية: سعر الوحدة بالرسم يُقرَّب قبل الضرب في الكمية",
+  "find": "unitPrice:Number((num(r.unitPrice)*1.19).toFixed(6))}",
+  "put": "unitPrice:Math.round(num(r.unitPrice)*1.19*100)/100}"
+ },
+ {
+  "app": "lapayeparmois",
+  "twin": "lapayeparmois",
+  "name": "الحاسبة الثانية: الجمعة تُحسب غياباً",
+  "find": "if(d.getDay()!==5)days++;d.setDate(d.getDate()+1)}return days}",
+  "put": "days++;d.setDate(d.getDate()+1)}return days}"
  }
 ]

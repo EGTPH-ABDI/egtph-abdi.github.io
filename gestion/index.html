@@ -1,4 +1,4 @@
-<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="../egtph-clean.js"></script><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -1070,6 +1070,8 @@ const today = () => { const d=new Date(); const p=n=>String(n).padStart(2,'0'); 
 const fD    = d => { if (!d) return '—'; const loc=(typeof getAppLanguage==='function'&&getAppLanguage()==='fr')?'fr-DZ':'ar-DZ'; return new Date(d+'T00:00:00').toLocaleDateString(loc,{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/[\u200e\u200f\u061c]/g,''); }; // ar-DZ يضع علامات اتجاه RLM تقلب 29/10/2026 إلى 292026/10/
 // وقت الإدخال الفعلي للعملية (من createdAt) — يُستعمل في قوائم المدفوعات/التسبيقات
 const fEntryT = iso => { if(!iso) return ''; try{ const d=new Date(iso); if(isNaN(d.getTime()))return ''; const loc=(typeof getAppLanguage==='function'&&getAppLanguage()==='fr')?'fr-DZ':'ar-DZ'; return d.toLocaleDateString(loc,{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/[\u200e\u200f\u061c]/g,'')+' '+formatTime(d); }catch(e){ return ''; } };
+// تقريب واحد لكل البرنامج: أقرب سنتيم، والنصف إلى الأعلى (1,005 ← 1,01)
+function egR2(x){ x = Number(x)||0; return Math.sign(x)*Math.round(Number((Math.abs(x)*100).toPrecision(15)))/100; }
 const fDA   = n => { const v = parseFloat(n)||0; const a = Math.abs(v); /* نصف السنتيم يُقرَّب للأعلى رغم ضجيج الفاصلة العائمة (…,434999 → …,44) */ const c = (v<0?-1:1) * Math.round(Number((a*100).toPrecision(15)))/100; return (c===0?0:c).toLocaleString('fr-DZ',{minimumFractionDigits:2,maximumFractionDigits:2}); };
 const fN    = n => (parseFloat(n)||0).toLocaleString('fr-DZ',{maximumFractionDigits:2});
 // وحدة الوزن: kg / tonne — تُعرض منفصلة عن عدد الرحلات
@@ -3807,9 +3809,9 @@ function renderIR(rec, cid) {
   const es = entries.filter(e=>e.recordId===rec.id && e.type==='invoice')
     .sort((a,b)=>(a.order||0)-(b.order||0));
   const info = rec.invoiceInfo||{};
-  const total = es.reduce((s,e)=>s+(parseFloat(e.qty)||0)*(parseFloat(e.unitPrice)||0),0);
+  const total = egR2(es.reduce((s,e)=>s+egR2((parseFloat(e.qty)||0)*(parseFloat(e.unitPrice)||0)),0));
   const tvaRate = parseFloat(info.tvaRate)||0;
-  const tva = total*tvaRate/100;
+  const tva = egR2(total*tvaRate/100);
   const acomptes = payments.filter(p=>p.clientId===cid).reduce((s,p)=>s+(parseFloat(p.amount)||0),0)
                  + advances.filter(a=>a.clientId===cid&&a.status!=='X').reduce((s,a)=>s+(parseFloat(a.amount)||0),0);
   const net = Math.max(0, total+tva-acomptes);
@@ -7966,9 +7968,9 @@ tr:nth-child(even) td{background:#f7fafd}
 function printInvoiceRecord(rec, c, inclSigns) {
   var info = rec.invoiceInfo||{};
   var es   = entries.filter(function(e){return e.recordId===rec.id&&e.type==='invoice';});
-  var total   = es.reduce(function(s,e){return s+(parseFloat(e.qty)||0)*(parseFloat(e.unitPrice)||0);},0);
+  var total   = egR2(es.reduce(function(s,e){return s+egR2((parseFloat(e.qty)||0)*(parseFloat(e.unitPrice)||0));},0));
   var tvaRate = parseFloat(info.tvaRate)||0;
-  var tva     = total*tvaRate/100;
+  var tva     = egR2(total*tvaRate/100);
   var recSettlement = window.getRecordSettlement ? window.getRecordSettlement(rec.id) : {paid:0};
   var acomptes = parseFloat(recSettlement.paid)||0;
   var net = Math.max(0, total+tva-acomptes);
@@ -8054,7 +8056,7 @@ function printInvoiceRecord(rec, c, inclSigns) {
 function printInvoiceStatement(c, recs, o) {
   o = o || {};
   const n = v => parseFloat(v) || 0;
-  const r2 = v => Math.round(n(v) * 100) / 100;
+  const r2 = v => egR2(v);
   const now = new Date();
   const dOf = r => String((r.invoiceInfo || {}).date || r.startDate || '');
   const sorted = recs.slice().sort((a, b) => dOf(a).localeCompare(dOf(b)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
@@ -9495,7 +9497,7 @@ if (document.readyState === 'loading') {
   window.toggleLanguage=function(){window.setAppLanguage(getAppLanguage()==='fr'?'ar':'fr');};
   window.amountToFrenchWords=function(v){
     let n=Math.round(Number(v)||0); if(n===0)return 'zéro dinar algérien';
-    return egtphFrWords(n)+' dinars algériens';
+    return egtphFrWords(n)+(n>=1e6&&n%1e6===0?' de':'')+' dinars algériens';
   };
   // تحويل صحيح للأرقام إلى حروف بالفرنسية (القواعد التقليدية): يُستعمل في الفواتير والطلبيات والتسيير
   function egtphFrWords(n){
@@ -10211,9 +10213,9 @@ if (document.readyState === 'loading') {
       const lines = stages.map(st=>({name:st.name,from:st.startDate,to:st.endDate,ht:stageStats(rec,st).amount}));
       if (current) lines.push({name:'المرحلة '+(['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'][stages.length]||(stages.length+1))+' (جارية)',from:current.startDate,to:current.endDate,ht:stageStats(rec,current).amount});
       else lines.push({name:'المرحلة '+(['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة'][stages.length]||(stages.length+1))+' (جارية)',from:'',to:'',ht:0});
-      let tHT=0; const td='padding:5px 7px;border:1px solid var(--bdr)';
-      const trs = lines.map(l=>{ const t=l.ht*tvaR/100; tHT+=l.ht; return `<tr><td style="${td};font-weight:800">${escH(l.name)}<div style="font-size:9px;color:var(--tx3);font-weight:400">${l.from?dateText(l.from)+' ← إلى ← '+dateText(l.to):'لا توجد إدخالات بعد'}</div></td><td class="num" style="${td}">${fDA(l.ht)}</td><td class="num" style="${td}">${fDA(t)}</td><td class="num" style="${td};font-weight:900;color:var(--green)">${fDA(l.ht+t)}</td></tr>`; }).join('');
-      const tT=tHT*tvaR/100;
+      let tHT=0,tTV=0; const td='padding:5px 7px;border:1px solid var(--bdr)';
+      const trs = lines.map(l=>{ l.ht=egR2(l.ht); const t=egR2(l.ht*tvaR/100); tHT=egR2(tHT+l.ht); tTV=egR2(tTV+t); return `<tr><td style="${td};font-weight:800">${escH(l.name)}<div style="font-size:9px;color:var(--tx3);font-weight:400">${l.from?dateText(l.from)+' ← إلى ← '+dateText(l.to):'لا توجد إدخالات بعد'}</div></td><td class="num" style="${td}">${fDA(l.ht)}</td><td class="num" style="${td}">${fDA(t)}</td><td class="num" style="${td};font-weight:900;color:var(--green)">${fDA(l.ht+t)}</td></tr>`; }).join('');
+      const tT=tTV;
       return `<div style="padding:9px 12px;border-top:1px solid var(--bdr)"><div style="font-size:11px;font-weight:900;color:var(--gold2);margin-bottom:6px">🧾 ملخص المراحل بالرسم (TVA ${tvaR}%)</div><table style="width:100%;border-collapse:collapse;font-size:10.5px"><thead><tr><th style="${td}">المرحلة</th><th style="${td}">HT</th><th style="${td}">TVA</th><th style="${td}">TTC</th></tr></thead><tbody>${trs}<tr style="background:rgba(212,168,67,.12)"><td style="${td};font-weight:900">مجموع المراحل</td><td class="num" style="${td};font-weight:900">${fDA(tHT)}</td><td class="num" style="${td};font-weight:900">${fDA(tT)}</td><td class="num" style="${td};font-weight:900;color:var(--green);font-size:12px">${fDA(tHT+tT)}</td></tr></tbody></table></div>`;
     })() : '';
     return `<div class="cp egtph-stage-panel" data-stage-panel="${escH(rec.id)}" style="margin:0 13px 12px;overflow:hidden">
@@ -10796,11 +10798,11 @@ if (document.readyState === 'loading') {
       +   '</div>'
       +   '<div style="display:'+(inv.ttc?'flex':'none')+';justify-content:space-between;align-items:center;margin-top:4px" id="inv-tva-row">'
       +     '<span style="font-size:12px;font-weight:700;color:var(--tx2)">TVA 19%</span>'
-      +     '<span class="num" id="inv-tva-val" style="font-size:13px;font-weight:800;color:var(--tx2)">'+fmtDA(total*0.19)+'</span>'
+      +     '<span class="num" id="inv-tva-val" style="font-size:13px;font-weight:800;color:var(--tx2)">'+fmtDA(egR2(total*0.19))+'</span>'
       +   '</div>'
       +   '<div style="display:'+(inv.ttc?'flex':'none')+';justify-content:space-between;align-items:center;margin-top:4px;border-top:1px solid var(--bdr);padding-top:4px" id="inv-ttc-row">'
       +     '<span style="font-size:12px;font-weight:900;color:var(--tx)">الإجمالي TTC</span>'
-      +     '<span class="num" id="inv-grand-ttc" style="font-size:16px;font-weight:900;color:var(--green)">'+fmtDA(total*1.19)+'</span>'
+      +     '<span class="num" id="inv-grand-ttc" style="font-size:16px;font-weight:900;color:var(--green)">'+fmtDA(egR2(total)+egR2(total*0.19))+'</span>'
       +   '</div>'
       + '</div>'
       + '<div class="fg"><label>ملاحظة</label><input type="text" id="inv-note" value="'+safe(inv.note || '')+'" placeholder="..." oninput="window._inv.note=this.value"></div>';
@@ -10811,8 +10813,8 @@ if (document.readyState === 'loading') {
     const inv = window._inv; if (!inv) return;
     const ht = inv.rows.reduce((s,x) => s + (isPending(x) ? 0 : n(x.qty) * n(x.unitPrice)), 0);
     const htEl = document.getElementById('inv-grand-ht'); if (htEl) htEl.textContent = fmtDA(ht);
-    const tvaEl = document.getElementById('inv-tva-val'); if (tvaEl) tvaEl.textContent = fmtDA(ht*0.19);
-    const ttcEl = document.getElementById('inv-grand-ttc'); if (ttcEl) ttcEl.textContent = fmtDA(ht*1.19);
+    const tvaEl = document.getElementById('inv-tva-val'); if (tvaEl) tvaEl.textContent = fmtDA(egR2(ht*0.19));
+    const ttcEl = document.getElementById('inv-grand-ttc'); if (ttcEl) ttcEl.textContent = fmtDA(egR2(ht)+egR2(ht*0.19));
     const tvaRow = document.getElementById('inv-tva-row'); if (tvaRow) tvaRow.style.display = inv.ttc ? 'flex' : 'none';
     const ttcRow = document.getElementById('inv-ttc-row'); if (ttcRow) ttcRow.style.display = inv.ttc ? 'flex' : 'none';
     const lbl = document.getElementById('inv-grand-label'); if (lbl) lbl.textContent = inv.ttc ? 'الإجمالي (HT)' : 'إجمالي الفاتورة';
@@ -10982,8 +10984,8 @@ if (document.readyState === 'loading') {
     if (!rec || rec.type !== 'invoice') return baseRenderRecSec ? baseRenderRecSec.apply(this, arguments) : '';
     const es = entries.filter(e => e.recordId === rec.id && e.type === 'invoice').sort((a,b) => (a.order||0) - (b.order||0));
     const info = rec.invoiceInfo || {};
-    const total = es.reduce((s,e) => s + (window.calcE ? n(calcE(e).amount) : n(e.qty) * n(e.unitPrice)), 0);
-    const tvaRate = n(info.tvaRate), tva = total * tvaRate / 100;
+    const total = egR2(es.reduce((s,e) => s + egR2(window.calcE ? n(calcE(e).amount) : n(e.qty) * n(e.unitPrice)), 0));
+    const tvaRate = n(info.tvaRate), tva = egR2(total * tvaRate / 100);
     const acomptes = payments.filter(p=>p.clientId===cid).reduce((s,p)=>s+n(p.amount),0)
                    + advances.filter(a=>a.clientId===cid && activeAdvance(a)).reduce((s,a)=>s+n(a.amount),0);
     const net = Math.max(0, total + tva - acomptes);
@@ -11598,7 +11600,7 @@ if (document.readyState === 'loading') {
     // تعديل فاتورة TTC دون تغيير أسعارها: تبقى TTC ولا يُنقل سعرها إلى القائمة
     const keepTtc=!!(_exInv&&_exInv.ttcApplied&&!inv.ttc&&validRows.every(r=>(_exInv.items||[]).some(i=>num(i.unitPrice)===r.unitPrice)));
     const ttcApplied=!!inv.ttc||keepTtc;
-    if(inv.ttc) validRows=validRows.map(r=>isPending(r)?r:{...r,unitPrice:Math.round(num(r.unitPrice)*1.19*100)/100});
+    if(inv.ttc) validRows=validRows.map(r=>isPending(r)?r:{...r,unitPrice:Number((num(r.unitPrice)*1.19).toFixed(6))});
     const projectName=(document.getElementById('inv-project-name')?.value||inv.projectName||'').trim();
     const total=validRows.reduce((s,r)=>s+(isPending(r)?0:num(r.qty)*num(r.unitPrice)),0);
     const meta={
@@ -13973,7 +13975,7 @@ body[data-eg-skin="C"] .rtab.on{border-color:var(--gold);box-shadow:0 0 0 1px rg
         var ref = (document.getElementById('sq-ref').value||'').trim();
         var up = num((document.getElementById('sq-p')||{}).value);
         if (!(up > 0)) up = num(r.price);
-        var total = Math.round(q * up * 100) / 100;
+        var total = egR2(q * up);
         var inv = { id:(typeof uid==='function'?uid():'inv_'+Date.now()), supplierId:spId,
           date:d, ref:ref, invoiceNo:ref, blNo:'', note:'', supRecId:r.id, account:r.name,
           items:[{ name:r.name, unit:r.priceUnit||'وحدة', qty:q, unitPrice:up, priceStatus:'confirmed' }],
@@ -14310,7 +14312,7 @@ body[data-eg-skin="C"] .rtab.on{border-color:var(--gold);box-shadow:0 0 0 1px rg
   window.__egtphCostGuard = true;
 
   function num(v){ return parseFloat(v)||0; }
-  function r2(v){ return Math.round((num(v) + Number.EPSILON) * 100) / 100; }
+  function r2(v){ return egR2(num(v)); }
   function e(s){ return (typeof esc==='function') ? esc(String(s==null?'':s)) : String(s==null?'':s); }
   function isAuto(v){ return !!(v && v.autoFrom); }
   window.egtphIsAutoInvoice = isAuto;
@@ -14642,7 +14644,7 @@ body[data-eg-skin="C"] .rtab.on{border-color:var(--gold);box-shadow:0 0 0 1px rg
     var looseAmt = loose.reduce(function(s,r){ return s + num(r.credit); }, 0);
     var looseTxt = loose.map(function(r){ return '«'+e(r.name)+'» '+money(r.credit); }).join(' · ');
     var fullDue = due, netDue = Math.max(0, Math.min(due, supBal));
-    var r2 = function(v){ return Math.round((v+Number.EPSILON)*100)/100; };
+    var r2 = function(v){ return egR2(v); };
     if (loose.length) due = netDue;
     var td = (typeof today==='function') ? today() : '';
     OM('✅ تسديد سجل «'+e(row.name)+'»',
@@ -14740,7 +14742,7 @@ body[data-eg-skin="C"] .rtab.on{border-color:var(--gold);box-shadow:0 0 0 1px rg
   function e(s){ return (typeof esc==='function') ? esc(String(s==null?'':s)) : String(s==null?'':s); }
   function num(v){ return parseFloat(v)||0; }
   function money(v){ return (typeof fDA==='function') ? fDA(num(v)) : String(v); }
-  function r2(v){ return Math.round((num(v)+Number.EPSILON)*100)/100; }
+  function r2(v){ return egR2(num(v)); }
   function arr(x){ return Array.isArray(x) ? x : []; }
 
   // ── سجل الأخطاء (يبقى داخل الجهاز) ──
@@ -15742,7 +15744,7 @@ body[data-eg-skin="C"] .rtab.on{border-color:var(--gold);box-shadow:0 0 0 1px rg
   function e(s){ return (typeof esc==='function') ? esc(String(s==null?'':s)) : String(s==null?'':s); }
   function num(v){ return parseFloat(v)||0; }
   function fn(v){ return (typeof fN==='function') ? fN(num(v)) : String(v); }
-  function r2(v){ return Math.round((num(v)+Number.EPSILON)*100)/100; }
+  function r2(v){ return egR2(num(v)); }
 
   // كميات سجل العميل حسب المادة (للشاحنات المربوطة فقط)
   function clientQty(recId, trucks){

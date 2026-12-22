@@ -5,7 +5,7 @@ import fs from "node:fs";
 const rd = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean) : null), rj = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
 const NAME = { gestion: "التسيير", facture: "الفواتير", caution: "الكفالات والاستلام", commande: "أوامر الشراء", rh: "الموارد البشرية", lapayeparmois: "سجل الأجور", semaine: "الأسبوع", parc_document: "العتاد والمناقصات", dossier: "ملف المؤسسة", service: "صيانة الأسطول", compta: "المحاسبة والجباية", qanun: "المستشار القانوني", dashboard: "لوحة البرامج" };
 const by = {}, sure = []; const add = (a, m) => { by[a] = by[a] || []; if (!by[a].includes(m)) { by[a].push(m); sure.push([a, m]); } };
-[["findings-logic.txt", "اختبارات الحساب"], ["findings-pages.txt", "فتح الصفحات"]].forEach(([f, n]) => { const p = rd(f); if (p === null) add("dashboard", `المفتش نفسه لم يكمل ${n} — يحتاج مراجعة`); else p.forEach((l) => add(...l.split("\t"))); });
+[["findings-logic.txt", "اختبارات الحساب"], ["findings-twin.txt", "الحاسبة الثانية"], ["findings-pages.txt", "فتح الصفحات"]].forEach(([f, n]) => { const p = rd(f); if (p === null) add("dashboard", `المفتش نفسه لم يكمل ${n} — يحتاج مراجعة`); else p.forEach((l) => add(...l.split("\t"))); });
 const H = rj("findings-history.json"), X = rj("findings-exam.json"), SC = rj("findings-scan.json") || [], LR = rj("results-logic.json") || [], PR = rj("results-pages.json");
 if (process.env.EGTPH_PUSH) try {
   const S = JSON.parse(process.env.EGTPH_PUSH), KEY = "AIzaSyC-jLXkEWlwjQpeg1Yk4TMraXeWYOe6PBA", R = "https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app/egtph-apps/", AL = "apps_v1_GCLD9MRi4O6r2pYcyw5K6DR2tqb4tsH5WvmjvUdz/alerts";

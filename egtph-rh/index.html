@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
 <head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/ https://*.firebasedatabase.app https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob: https://*.firebaseapp.com https://accounts.google.com https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
+<script src="../egtph-clean.js"></script><script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
 <script src="../egtph-scan.js"></script>
@@ -1229,9 +1229,11 @@ function fd(d){
   const x=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(d);
   return isNaN(x)?d:x.toLocaleDateString('fr-DZ');
 }
+// أقرب سنتيم، والنصف إلى الأعلى (toFixed وحدها كانت تُنقص سنتيماً أحياناً)
+function r2c(x){x=Number(x)||0;return Math.sign(x)*Math.round(Number((Math.abs(x)*100).toPrecision(15)))/100;}
 function fn2(n){
   const v=Number(n||0);if(!Number.isFinite(v))return'0.00';
-  const sign=v<0?'-':'',parts=Math.abs(v).toFixed(2).split('.');
+  const sign=v<0?'-':'',parts=Math.abs(r2c(v)).toFixed(2).split('.');
   return sign+parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+parts[1];
 }
 function fm(n){return fn2(n)+' DA';}
@@ -1758,27 +1760,29 @@ function calcIRG(imp,profile='standard'){
   let gross=0,prev=0;
   for(const[cap,rate]of T){if(imp>prev){gross+=(Math.min(imp,cap)-prev)*rate;prev=cap;}else break;}
   let irg=gross-Math.min(1500,Math.max(1000,gross*0.40));
-  if(profile==='handicap_or_retired'&&imp<=42500)irg=irg*(93/61)-(81213/41);
-  else if(imp<=35000)irg=irg*(137/51)-(27925/8);
-  return parseFloat(Math.max(0,irg).toFixed(2));
+  // المادة 104 من قانون الضرائب المباشرة (طبعة 2026): التخفيض الثاني لأكثر من 30000 وأقل من 35000 (أقل من 42500 للمعاق والمتقاعد)
+  irg=r2c(irg); // بكسر واحد: القسمة في الأخير حتى لا يضيع سنتيم (93/61 و81213/41، ثم 137/51 و27925/8)
+  if(profile==='handicap_or_retired'&&imp<42500)irg=(irg*3813-4953993)/2501;
+  else if(imp<35000)irg=(irg*1096-1424175)/408;
+  return r2c(Math.max(0,irg));
 }
 function calcBul(w,o){
   o=o||{};
   const s=S.settings, REF=s.jref||22, base=salAt(w,o.ym); // راتب الشهر المطلوب، لا الراتب الحالي
   const j=Math.max(0,o.j||0), prime=+o.prime||0, iep=+o.iep||0, ifsp=+o.ifsp||0, panJ=Math.max(0,+o.panJ||0), avance=+o.avance||0, enf=o.enf!=null?o.enf:(w.en||0);
-  const salB=j>=REF?base:parseFloat((base/REF*j).toFixed(2));
+  const salB=j>=REF?base:r2c(base*j/REF);
   const panCap=Math.max(0,Number(s.panierExoCap==null?160:s.panierExoCap));
-  const pan=parseFloat((panJ*j).toFixed(2));
-  const panExo=parseFloat((Math.min(panJ,panCap)*j).toFixed(2));
-  const panSujet=parseFloat((Math.max(0,panJ-panCap)*j).toFixed(2));
-  const cotisable=parseFloat((salB+prime+iep+ifsp+panSujet).toFixed(2));
-  const cnas=parseFloat((cotisable*((s.cotis||9)/100)).toFixed(2));
-  const imp=parseFloat((cotisable-cnas).toFixed(2));
+  const pan=r2c(panJ*j);
+  const panExo=r2c(Math.min(panJ,panCap)*j);
+  const panSujet=r2c(Math.max(0,panJ-panCap)*j);
+  const cotisable=r2c(salB+prime+iep+ifsp+panSujet);
+  const cnas=r2c(cotisable*((s.cotis||9)/100));
+  const imp=r2c(cotisable-cnas);
   const irg=calcIRG(imp);
-  const alloc=parseFloat(((s.allocEnfant||0)*enf).toFixed(2));
-  const totG=parseFloat((salB+prime+iep+ifsp+pan+alloc).toFixed(2));
-  const totR=parseFloat((cnas+irg+avance).toFixed(2));
-  const net=parseFloat((totG-totR).toFixed(2));
+  const alloc=r2c((s.allocEnfant||0)*enf);
+  const totG=r2c(salB+prime+iep+ifsp+pan+alloc);
+  const totR=r2c(cnas+irg+avance);
+  const net=r2c(totG-totR);
   return{base,salB,prime,iep,ifsp,cotisable,cnas,pan,panJ,panCap,panExo,panSujet,alloc,imp,irg,totG,totR,net,avance,j,REF,enf,snmgWarn:base<(s.snmg||20000)};
 }
 function buildPostePay(reset){

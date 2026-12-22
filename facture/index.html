@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
+<head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="../egtph-clean.js"></script><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -859,7 +859,7 @@ function toggleAvan(){
 function addItem(data=null){
   const tbody=document.getElementById('itemsBody');
   const tr=document.createElement('tr');
-  const av=data?.avancement!==undefined?data.avancement:100;
+  const av=data?.avancement??100;
   const clr=av>=100?'var(--success)':av>=50?'var(--accent)':'var(--danger)';
   tr.innerHTML=`<td>${tbody.children.length+1}</td>
     <td><textarea class="tbl desig" rows="2" oninput="calc();syncPrint();">${escHtml(data?.desig||'')}</textarea></td>
@@ -903,13 +903,15 @@ function renumber(){document.querySelectorAll('#itemsBody tr').forEach((r,i)=>r.
 // NET       = max(0, HT + TVA - Garantie - Acomptes)
 // كل سطر يُقرَّب إلى السنتيم مثل ما يُطبع، فيكون المجموع مساوياً لمجموع الأسطر المطبوعة
 function r2c(x){x=Number(x)||0;return Math.sign(x)*Math.round(Number((Math.abs(x)*100).toPrecision(15)))/100;}
+// نسبة الإنجاز: قاعدة واحدة للشاشة والطباعة والحفظ. خانة فارغة = 0، وأقصاها 100. وثيقة قديمة بلا نسبة = 100
+function avF(v){if(v===undefined||v===null)return 1;const n=parseFloat(v);return Math.max(0,Math.min(100,Number.isFinite(n)?n:0))/100;}
 function calc(){
   let ht=0;
   document.querySelectorAll('#itemsBody tr').forEach(r=>{
     const q=parseFloat(r.querySelector('.qty').value)||0;
     const p=parseFloat(r.querySelector('.pu').value)||0;
     const aInp=r.querySelector('.avan');
-    const av=showAvan&&aInp?(parseFloat(aInp.value)||0)/100:1;
+    const av=showAvan&&aInp?avF(aInp.value):1;
     const t=r2c(q*p*av);
     r.querySelector('.row-total').textContent=fmt(t);ht=r2c(ht+t);
   });
@@ -933,7 +935,8 @@ function calc(){
   document.getElementById('amtWords').textContent=amountWords(net);
 }
 
-function amountWords(v){const c=Math.round((Number(v)||0)*100);const dz=Math.floor(c/100),ct=c%100;return numToWords(dz)+' DINARS ALGÉRIENS'+(ct?' ET '+numToWords(ct)+' CENTIMES':'');}
+function deM(n){return n>=1e6&&n%1e6===0?' DE':'';} // «un million DE dinars»
+function amountWords(v){const c=Math.round(r2c(v)*100);const dz=Math.floor(c/100),ct=c%100;return numToWords(dz)+deM(dz)+' DINARS ALGÉRIENS'+(ct?' ET '+numToWords(ct)+' CENTIMES':'');}
 // تحويل صحيح للأرقام إلى حروف بالفرنسية (القواعد التقليدية): يُستعمل في الفواتير والطلبيات والتسيير
 function egtphFrWords(n){
   n=Math.floor(Math.abs(Number(n)||0));if(n===0)return 'zéro';
@@ -983,7 +986,7 @@ function syncPrint(){
     const u=row.querySelector('.unit').value;
     const p=row.querySelector('.pu').value;
     const aInp=row.querySelector('.avan');
-    const av=showAvan&&aInp?(parseFloat(aInp.value)||0)/100:1;
+    const av=showAvan&&aInp?avF(aInp.value):1;
     const t=r2c((parseFloat(q)||0)*(parseFloat(p)||0)*av);ht=r2c(ht+t);
     const ac=showAvan?`<td>${aInp?aInp.value:'100'}%</td>`:'';
     pI.innerHTML+=`<tr><td>${i+1}</td><td class="desig-cell">${escHtml(d)}</td><td>${escHtml(q)}</td><td>${escHtml(u)}</td><td>${fmt(parseFloat(p)||0)}</td>${ac}<td>${fmt(t)}</td></tr>`;
@@ -1124,7 +1127,7 @@ function scrapeForm(){
   const items=[];
   document.querySelectorAll('#itemsBody tr').forEach(r=>{
     const aInp=r.querySelector('.avan');
-    items.push({desig:r.querySelector('.desig').value,qty:r.querySelector('.qty').value,unit:r.querySelector('.unit').value,pu:r.querySelector('.pu').value,avancement:aInp?parseFloat(aInp.value):100});
+    items.push({desig:r.querySelector('.desig').value,qty:r.querySelector('.qty').value,unit:r.querySelector('.unit').value,pu:r.querySelector('.pu').value,avancement:aInp?(parseFloat(aInp.value)||0):100});
   });
   const deductions=[];
   document.querySelectorAll('#deductionsBody tr').forEach(r=>deductions.push({date:r.querySelector('.ded-date').value,desig:r.querySelector('.ded-desig').value,amount:r.querySelector('.ded-amount').value}));
@@ -1138,8 +1141,7 @@ function calcTotals(data){
   const useAvan=documentUsesAvancement(data);
   const items=_arr(data.items),deductions=_arr(data.deductions);
   let ht=items.reduce((s,i)=>{
-    const raw=parseFloat(i&&i.avancement);
-    const avan=useAvan?(Number.isFinite(raw)?Math.max(0,Math.min(100,raw))/100:1):1;
+    const avan=useAvan?avF(i?i.avancement:null):1;
     return r2c(s+r2c((parseFloat(i&&i.qty)||0)*(parseFloat(i&&i.pu)||0)*avan));
   },0);
   let acc=deductions.reduce((s,d)=>s+(parseFloat(d&&d.amount)||0),0);
@@ -1924,7 +1926,7 @@ function egtphCheckDoc(data){
   items.forEach((it,i)=>{const q=parseFloat(it.qty)||0,pu=parseFloat(it.pu)||0,ds=String(it.desig||'').trim(),L='Ligne '+(i+1)+' : ';
     if(!ds&&q*pu>0)W.push(L+'désignation vide ('+f2(q*pu)+').');
     if(ds&&(q<=0||pu<=0))W.push(L+(q<=0?'quantité':'prix unitaire')+' à zéro — « '+ds.slice(0,40)+' ».');
-    if(useAv){const a=parseFloat(it.avancement);if(Number.isFinite(a)&&(a<0||a>100))W.push(L+'avancement '+a+' % (doit être entre 0 et 100).');}});
+    if(useAv){const a=parseFloat(it.avancement);if(Number.isFinite(a)&&(a<0||a>100))W.push(L+'avancement '+a+' % (doit être entre 0 et 100).');else if(!a&&q*pu>0)W.push(L+'avancement 0 % : la ligne compte pour 0,00.');}});
   if(!items.length)W.push('Aucune ligne dans le document.');
   else if(tot.net<=0&&type!=='AVOIR')W.push('Net à payer = 0,00.');
   if(tot.acc>0&&tot.acc>tot.ht+tot.tva-tot.garantie+0.005)W.push('Les déductions ('+f2(tot.acc)+') dépassent le total : le net est ramené à 0.');
@@ -2403,14 +2405,14 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     if(mode==='recap'){
       V.forEach(l=>{const d=db.documents.find(x=>x.id===l.doc);const its=A(d&&d.items);const tva=parseFloat(d&&d.tvaRate)||0;const num=egNL(String(d&&d.num||'')).replace(/\/\d{4}$/,'');
         const lab=t=>`${E(num)} – ${E(l.ch||'')}${t?' – '+E(t):''}${l.ph?' ('+E(l.ph)+')':''} <b>(${l.tax||'HT'})</b>`;
-        if(its.length>1&&its.length<=3&&!o.unpaid&&!d.gProv){its.forEach(it=>{const ht=r2c((parseFloat(it.qty)||0)*(parseFloat(it.pu)||0)*((!documentUsesAvancement(d)||it.avancement==null?100:+it.avancement)/100));const v=r2c(ht*(l.tax==='HT'?1:1+tva));tot+=v;rows+=`<tr><td>${lab(String(it.desig||'').slice(0,120))}</td><td class="n">${F(v)}</td></tr>`;});}
+        if(its.length>1&&its.length<=3&&!o.unpaid&&!d.gProv){its.forEach(it=>{const ht=r2c((parseFloat(it.qty)||0)*(parseFloat(it.pu)||0)*(documentUsesAvancement(d)?avF(it.avancement):1));const v=r2c(ht*(l.tax==='HT'?1:1+tva));tot+=v;rows+=`<tr><td>${lab(String(it.desig||'').slice(0,120))}</td><td class="n">${F(v)}</td></tr>`;});}
         else{const v=o.unpaid?l.rest:l.deb;tot+=v;rows+=`<tr><td>${lab('')}</td><td class="n">${F(v)}</td></tr>`;}});
       sheet(`${egKitHead(co,'Récapitulatif','Montants'+(o.unpaid?' dus':''),'Arrêté au '+fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)),'')}<div class="sub">Récapitulatif des montants${o.unpaid?' restant dus':''} — Client : ${E(cl.name)}<br>${E(scope)} · arrêté au ${fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10))}</div>
         <table><thead><tr><th>Projet</th><th style="width:30%">Montant (DA)</th></tr></thead><tbody>${rows||'<tr><td colspan=2 style="text-align:center">Aucun élément</td></tr>'}<tr class="tot"><td>TOTAL GÉNÉRAL ${V.every(l=>l.tax==='TTC')?'TTC':(V.every(l=>(l.tax||'HT')==='HT')?'HT':'(HT + TTC)')}</td><td class="n">${F(tot)}</td></tr></tbody></table>`,fname);
       return;
     }
     V.forEach((l,k)=>{tot+=l.deb;paid+=l.paid||0;rows+=`<tr><td style="text-align:center">${k+1}</td><td>${fr(l.date)}</td><td>${E(l.des)} <b>(${l.tax||'HT'})</b>${l.ph?'<br><i>'+E(l.ph)+'</i>':''}</td><td>${E(l.ch)}</td><td class="n">${F(l.deb)}</td><td class="n" style="font-weight:400">${F(l.paid||0)}</td><td class="n">${F(l.rest)}</td><td>${etatTxt(l)}</td></tr>`;});
-    let words='';try{const ab=Math.round((tot-paid)*100);words=numToWords(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
+    let words='';try{const ab=Math.round((tot-paid)*100);words=numToWords(Math.floor(ab/100))+deM(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
     sheet(`${egKitHead(co,'Fiche client','Sélection','Arrêtée au '+fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10)),'')}
       <p style="font-size:14px"><b>Client :</b> ${E(cl.name)} &nbsp; · &nbsp; <b>Sélection :</b> ${E(scope)}${o.unpaid?' — non réglés uniquement':''}</p>
       <table style="font-size:12.5px"><thead><tr><th>N°</th><th>Date</th><th>Désignation</th><th>Chantier</th><th>Montant</th><th>Réglé</th><th>Reste</th><th>État</th></tr></thead><tbody>${rows}
@@ -2494,7 +2496,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const rec=Object.keys(byCh).map(k=>`<tr><td>${E(k)}</td><td class="n">${F(byCh[k].d)}</td><td class="n">${F(byCh[k].c)}</td><td class="n b">${F(byCh[k].d-byCh[k].c)}</td></tr>`).join('');
     let SHOWL=false;try{SHOWL=localStorage.getItem('egtph_legal')==='1'}catch(e){}
     const legal=SHOWL?[co.rc&&'RC : '+co.rc,co.nif&&'NIF : '+co.nif,co.nis&&'NIS : '+co.nis].filter(Boolean).join(' — '):'';
-    let words='';try{const ab=Math.round(Math.abs(solde)*100);words=numToWords(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
+    let words='';try{const ab=Math.round(Math.abs(solde)*100);words=numToWords(Math.floor(ab/100))+deM(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
     const today=fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10));
     let sh=document.getElementById('egfcSheet');if(sh)sh.remove();
     sh=document.createElement('div');sh.id='egfcSheet';
@@ -2634,7 +2636,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const byCh={};L.forEach(l=>{const k=l.ch||'—';byCh[k]=byCh[k]||{d:0,c:0};byCh[k].d+=l.deb;byCh[k].c+=l.cre;});
     const chK=Object.keys(byCh);
     const rec=chK.map(k=>`<tr><td>${E(k)}</td><td class="n">${F(byCh[k].d)}</td><td class="n">${F(byCh[k].c)}</td><td class="n b">${F(byCh[k].d-byCh[k].c)}</td></tr>`).join('');
-    const bal=a.bal;let words='';try{const ab=Math.round(Math.abs(bal)*100);words=numToWords(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
+    const bal=a.bal;let words='';try{const ab=Math.round(Math.abs(bal)*100);words=numToWords(Math.floor(ab/100))+deM(Math.floor(ab/100))+' DINARS ALGÉRIENS'+(ab%100?' ET '+(ab%100)+' CENTIMES':'');}catch(e){}
     const today=fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10));
     let sh=document.getElementById('egfcSheet');if(sh)sh.remove();
     sh=document.createElement('div');sh.id='egfcSheet';

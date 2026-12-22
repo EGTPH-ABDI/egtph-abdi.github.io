@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111">
 <title>المحاسبة والجباية — EGTPH</title>
-<script src="../egtph-lock.js"></script>
+<script src="../egtph-clean.js"></script><script src="../egtph-lock.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap">
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261219e" defer></script>
@@ -221,8 +221,8 @@ function recalc(src){
 $("i_ttc").addEventListener("change",function(){recalc("ttc")});
 function check(){
   var ht=E.num($("i_ht").value),r=+$("i_rate").value,tv=E.num($("i_tva").value),tb=E.num($("i_timbre").value),tt=E.num($("i_ttc").value),w=[];
-  if(Math.abs(Math.round(ht*r)/100-tv)>1)w.push("⚠️ الرسم لا يساوي "+r+"% من المبلغ خارج الرسم ("+m(Math.round(ht*r)/100)+")");
-  if(Math.abs(ht+tv+tb-tt)>1)w.push("⚠️ المجموع لا يساوي خ.ر + الرسم + الطابع ("+m(ht+tv+tb)+")");
+  if(Math.abs(Math.round(ht*r)/100-tv)>0.015)w.push("⚠️ الرسم لا يساوي "+r+"% من المبلغ خارج الرسم ("+m(Math.round(ht*r)/100)+")");
+  if(Math.abs(ht+tv+tb-tt)>0.005)w.push("⚠️ المجموع لا يساوي خ.ر + الرسم + الطابع ("+m(ht+tv+tb)+")");
   $("dCheck").innerHTML=w.join("<br>")||(ht?"✓ الحساب متطابق":"");
 }
 $("dClose").onclick=function(){$("dlg").style.display="none"};
