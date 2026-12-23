@@ -435,6 +435,14 @@ footer{text-align:center;font-size:10px;color:var(--muted);padding:16px 12px 4px
 .catalog-btn.danger{border-color:rgba(192,57,43,.55);color:var(--late);}
 .catalog-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;}
 .catalog-actions .catalog-btn{font-size:10px;padding:5px 7px;}
+.mk-card{border:1px solid rgba(26,122,71,.35);border-radius:12px;background:#fff;padding:10px 12px;margin:0 0 10px;}
+.mk-h b{display:block;color:var(--ok);font-size:13px;font-weight:900;}.mk-h span{font-size:12px;font-weight:700;color:var(--ink);}
+.mk-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:700;}
+.mk-row small,.mk-line small{display:block;font-size:11px;font-weight:600;color:var(--muted);}
+.mk-ref{appearance:none;border:1px solid var(--line);background:var(--cream);color:var(--ink);border-radius:9px;min-height:34px;padding:4px 10px;font:700 13px 'Saira','Cairo',sans-serif;cursor:pointer;white-space:nowrap;margin:2px 0 2px 4px;}
+.mk-ref.ok{background:var(--ok);color:#fff;border-color:var(--ok);}
+.mk-card p{font-size:12px;line-height:1.7;margin:8px 0;color:var(--ink);}.mk-card a{font-size:12px;font-weight:800;color:var(--gold-dk);}.mk-card em{font-style:normal;font-size:11px;color:var(--muted);margin-inline-start:12px;}
+.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
 .catalog-source{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:3px;}
 .catalog-total{font-family:'Saira';font-weight:800;color:var(--gold-dk);}
 .catalog-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:10px;}
@@ -835,7 +843,7 @@ const LOAD_H_FILTERS=LOAD_FILTERS.map((r,i)=>{
   r=r.slice();
   if(i===0)r[3]=r[3].replace('✅ مؤكّد من مصادر المعادلة:','⚠ يحتاج تأكيد (مصدر واحد، لا مرجع ثانٍ):');
   if(i===1)r[3]=r[3].replace('✅ 13023273 = المعيار الصيني K2139 / KW2139 (مؤكّد عند عدة موردين) · Baldwin PA5556 (خارجي) + PA5557 (داخلي)','⚠ يحتاج تأكيد: 13023273 = K2139 / KW2139 · Baldwin PA5556 (خارجي) + PA5557 (داخلي)');
-  if(i===2)r[3]=r[3].replace('✅ مؤكّد: Fleetguard FF5135 · Baldwin BF5587-D · Mann WK842/2','⚠ يحتاج تأكيد: Fleetguard FF5135 · Baldwin BF5587-D · Mann WK842/2');
+  if(i===2)r[3]=r[3].replace('✅ مؤكّد: Fleetguard FF5135 · Baldwin BF5587-D · Mann WK842/2','⚠ يحتاج تأكيد: Fleetguard FF5135 · Baldwin BF5587-D · Mann WK842/2').replace(' · HIFI SN327','');
   if(i===4)r[2]=r[2]+' · كتيّب القطع HF ص7–8';
   if(i===5)r[2]=r[2]+' · ⚠ يحتاج تأكيد: 9F695 أم 9F569 (احتمال قلب رقمين — قارن الصفحة الأصلية والقطعة)';
   if(i===6)r[2]=r[2]+' · كتيّب القطع HF ص7–8';
@@ -846,14 +854,14 @@ const TRK_FILTERS=[
 ['مصفاة زيت المحرك','Filtre à huile moteur','61000070005 (JX0818)','Fleetguard LF3625 / LF4054 · Mann W962 · Baldwin B236 · Wix 51820 · LiuGong SP102047'],
 ['مصفاة الكازوال (رئيسية)','Filtre à gasoil principal','612600081334','Fleetguard FF5622 · Baldwin BF9815 · الصيني CX0815 / CX0815E'],
 ['الفاصل الأولي (ماء/كازوال)','Préfiltre décanteur','612600081294 / 612600081335','عنصر Mann PreLine PL420 / PL420X · WBF219'],
-['مصفاة الهواء','Filtre à air','اقرأ الرقم على العنصر المركّب','الشائع لـF2000: K2841 / KW2841 (خارجي+داخلي) — أكّد بالقياس قبل الشراء'],
+['مصفاة الهواء','Filtre à air','اقرأ الرقم على العنصر المركّب','K2841 / KW2841 شائع لكن كتالوج HiFi لا يذكره لـSX3255 — قارن القياس قبل الشراء'],
 ['مجفّف الهواء (فرامل)','Cartouche sécheur d’air','حسب المركّب','الشائع: M39×1.5 — Wabco 4324102227 نوعية مرجعية — أكّد اللولب']];
 const EXC_FILTERS=[
 ['مصفاة زيت المحرك','Filtre à huile moteur','Hyundai YUBP-12975 (سيريال 1290-) / YUBP-12404 (-1289) · 📘 مؤكّدان في كتيّب قطع HX220HD','⚠ يحتاج تأكيد — مرجّح (فلتر محرك 6BT): Fleetguard LF3349 · Baldwin B7177 · Donaldson P558615 · Wix 51748 · Fram PH7405 — لم أجد جدول معادلة منشوراً لرقم YUBP نفسه: قارن المقاس'],
-['مصفاة الكازوال (رئيسية)','Filtre à gasoil principal','Hyundai 11E1-70010 (= YUBP-12402 / Cummins 3903640) · 📘 كتيّب القطع: للسيريال ‎-1289‎ فقط (فلتران) · للسيريال ‎1290-‎ فلتر واحد YUBP-12973 (=1SN6-26011) · شراؤك فلترين (SP1313 + SP1314) يرجّح سيريال ‎-1289‎','⚠ يحتاج تأكيد (معادلات تجارية): Fleetguard FF5052 · Baldwin BF788 · Donaldson P550440 · Wix 33777 · Cummins 3903640 (مؤكّد عند عدة موردين) · ⚠️ FF5018 · HIFI SN5052 غير مؤكّدين'],
+['مصفاة الكازوال (رئيسية)','Filtre à gasoil principal','Hyundai 11E1-70010 (= YUBP-12402 / Cummins 3903640) · 📘 كتيّب القطع: للسيريال ‎-1289‎ فقط (فلتران) · للسيريال ‎1290-‎ فلتر واحد YUBP-12973 (=1SN6-26011) · شراؤك فلترين (SP1313 + SP1314) يرجّح سيريال ‎-1289‎','⚠ يحتاج تأكيد (معادلات تجارية): Fleetguard FF5052 · Baldwin BF788 · Donaldson P550440 · Wix 33777 · Cummins 3903640 (مؤكّد عند عدة موردين) · ⚠️ FF5018 غير مؤكّد'],
 ['مصفاة الكازوال الثانية','2ème filtre à carburant','Hyundai 1SN6-26015 (= YUBP-12403 · 📘 كتيّب القطع؛ XKDE-01079 غير موجود فيه) للسيريال ‎-1289‎ · 📘 للسيريال ‎1290-‎ لا يوجد فلتر ثانٍ: الوحيد 1SN6-26011 (= YUBP-12973)','— أرقام Hyundai داخلية فقط: اطلبها بالرقم (لا معادل تجاري منشور)'],
 ['الفاصل الأولي بكأس ماء (Prefilter)','Préfiltre séparateur d’eau','🟢 Hyundai 11LB-20310 — عنصر للتجميعة 11LB-20300 «بدون سخان وقود» (W/O FUEL HEATER) · مع سخان الوقود: التجميعة 11NB-70400 (كتالوج HX220HD ص6) · 📘 الدفتر: فرّغ كأس الماء يومياً (أبقِه < ⅓)، وبدّل العنصر كل 500سا · الكأس يُعاد استعماله','⚠ يحتاج تأكيد (معادلات تجارية): Racor R90P (العنصر مع الكأس) · Fleetguard FS19532 · Mann WK1060/3 · Baldwin BF1329-O · Donaldson P551856 · Filtron PP967'],
-['مصفاة الهواء (خارجي+داخلي)','Filtre à air (ext.+int.)','Hyundai 11N6-27040 (خارجي · PRIMARY) + 11N6-27030 (داخلي · SAFETY) — ⚠️ كانا معكوسين سابقاً؛ الرقمان لمنصة ‎-9‎ · ⚠ يحتاج تأكيد (غير موجودين في كتالوج HX220HD المرفوع)','اطلب برقم Hyundai أو المكافئ aftermarket بنفس الرقم — قارن الطول والقطر'],
+['مصفاة الهواء (خارجي+داخلي)','Filtre à air (ext.+int.)','Hyundai 11N6-27040 (خارجي · PRIMARY) + 11N6-27030 (داخلي · SAFETY) — ⚠️ كانا معكوسين سابقاً؛ الرقمان لمنصة ‎-9‎ · ⚠ يحتاج تأكيد (غير موجودين في كتالوج HX220HD المرفوع) · كتالوج HiFi يعطي لمحرك HM5.9 فلتراً أقصر: قِس القديم','اطلب برقم Hyundai أو المكافئ aftermarket بنفس الرقم — قارن الطول والقطر'],
 ['فلتر ماء التبريد (Coolant · DCA4)','Filtre de liquide de refroidissement','🟢 Fleetguard WF2076 (= Cummins 3318319) — من فاتورتك · لولب 11/16-16','⚠ يحتاج تأكيد (معادلات تجارية): Baldwin BW5076 · Donaldson P552076 · Wix 24070 — ⚠️ يحوي مضافات DCA4، لا تستعمل عنصراً بلا DCA. للمحرك Cummins 6BT'],
 ['فلتر رجوع الهيدروليك (عنصر)','Élément retour hydraulique','🟢 Hyundai E131-0212 (= E131-0212-A) — من فاتورة شرائك · ⚠ يحتاج تأكيد (غير موجود في كتالوج HX220HD المرفوع)','⚠ يحتاج تأكيد (معادلات تجارية): Fleetguard HF35363 · Donaldson R010109 (J86-30124) · Sakura H-2725 / H-7911 — القياس: Ø150 / داخلي 85 / طول 453مم'],
 ['فلتر خط الـpilote (على كتلة الـsolenoid)','Filtre de ligne pilote','🟢 Hyundai 31Q6-20340 — مؤكّد من فاتورتك · 📘 الدفتر: أول تبديل 250سا ثم كل 1000سا','معادلات 31Q6-20340 الواردة عند مصدرين مستقلين أو أكثر: HiFi SH75160 (Ø56 × 113 مم) · Donaldson P764665 · Fleetguard HF35555 — 📘 31Q6-20340 مؤكّد في كتيّب قطع HX220HD'],
@@ -1598,6 +1606,72 @@ function stageHx220hdBreatherOem(mc){
   return false;
 }
 
+
+/* ══════ مؤكد من كتالوج الصانع (HiFi Filter · MANN-FILTER · JCB) — قُرئ يوم 2026-12-23 ══════
+   للعرض فقط: لا يُكتب شيء في بيانات الآلات. «مؤكد» = الصانع يكتب أن الرقمين متعادلان.
+   لا يُضاف هنا رقم من بائع أو منتدى؛ المصدر كتالوج الصانع نفسه. */
+const HIFI_CAT='https://catalog.hifi-filter.com/en-GB/';
+const MAKER_XREF={
+ '61000070005':{r:['HiFi SO 15007','MANN W 962'],d:'Ø93 × 210 مم · لولب 1-12'},
+ '1174421':{r:['HiFi SO 7262','MANN W 962'],d:'Ø93 × 210 مم · لولب 1-12'},
+ '612600081334':{r:['HiFi SN 25110'],d:'Ø94 × 174 مم · لولب M20×1.5'},
+ '612600081335':{r:['HiFi SN 70207 B']},
+ '13020488':{r:['HiFi SN 327']},
+ '13023273':{r:['HiFi SA 18112','HiFi SA 18113'],d:'نسخة FOTON: الأول خارجي والثاني داخلي'},
+ '9F569-31A010102A0':{r:['HiFi SH 85060']},
+ '11E1-70010':{r:['HiFi SN 5052']},
+ '11LB-20310':{r:['HiFi SN 909030'],d:'يحل محل R90P'},
+ '11N6-27040':{r:['HiFi SA 16348'],d:'الطول ≈ 481 مم'},
+ 'E131-0212':{r:['HiFi SH 60012']},
+ '31Q6-01280':{r:['HiFi SH 60012'],d:'نفس فلتر E131-0212 عند HiFi'},
+ '31EH-00480':{r:['HiFi SA 12606']},
+ '320/B4420':{r:['HiFi SO 11080']},
+ '320/A7120':{r:['HiFi SN 70233']},
+ '333/D2696':{r:['HiFi SA 16804']},
+ '32/925683':{r:['HiFi SA 16449']},
+ '32/925346':{r:['HiFi SH 74016']}
+};
+const MAKER_BY_MODEL={
+ truck:{exact:1,t:'Shacman SX 3255 · F2000 · محرك WP10.290',u:HIFI_CAT+'application/shannqi/sx-3255',rows:[
+   ['زيت المحرك','HiFi SO 040',''],['المازوت','HiFi SN 25108',''],['الهواء · خارجي','HiFi SA 18075',''],['الهواء · داخلي','HiFi SA 18076',''],['زيت الدركسيون','HiFi SH 60582','من صفحة F2000 العامة']],
+   n:'صفحة F2000 العامة تعطي قياساً آخر للهواء: SA 18228 مع SA 18229. قارن العنصر القديم قبل الشراء. ولا يذكر الكتالوج مجفّف الهواء ولا الرقم 612600081334 لهذه الشاحنة.'},
+ exc:{t:'Hyundai HX 220 S · محرك 6BTAA-5.9 (HM5.9) · 110 kW',u:HIFI_CAT+'application/hyundai/hx-220-s',rows:[
+   ['الهواء · خارجي','HiFi SA 18343','Ø230 · داخلي 122 · الطول 437 مم'],['الهواء · داخلي','HiFi SA 18145','']],
+   n:'الكتالوج يكتب HX 220 S، بنفس محرك حفارتك وقوتها، ولا يكتب HX220HD حرفياً. الرقم 11N6-27040 في الجدول أطول (≈ 481 مم): قِس الفلتر المركّب، والطول يحسم.'},
+ loader:{t:'Foton Lovol FL 936',u:HIFI_CAT+'application/foton/fl-936',rows:[
+   ['رجوع الهيدروليك','HiFi SH 60649',''],['شفط الهيدروليك','HiFi SH 60799','']],
+   n:'الكتالوج يكتب FL 936 دون حرف H أو F: قارن القطعة القديمة. ومن فاتورتك (19/05/2026): زيت المحرك 61000070005H، والهواء 13023177 (KW2139).'},
+ jcb:{t:'JCB 3CX · كتيّب أطقم الفلاتر من JCB',u:'https://lindstromequipment.com/content/JCB%20-%20Reference/JCB%20Filter%20Kits.pdf',rows:[
+   ['زيت المحرك','320/B4420',''],['الهيدروليك','32/925346',''],['الهواء · خارجي','333/D2696',''],['الهواء · داخلي','32/925683','']],
+   n:'الأرقام الأربعة نفسها في كل أطقم 3CX بالكتيّب، وهو لموديلات أمريكا الشمالية. فلتر الوقود وفلتر ناقل الحركة يختلفان حسب المحرك والعلبة: طابق السيريال.'}
+};
+function makerXref(oem){
+  const t=' '+textOnly(oem).toUpperCase()+' ';
+  return Object.keys(MAKER_XREF).filter(k=>{const i=t.indexOf(k);return i>0&&!/[A-Z0-9]/.test(t[i-1])&&!/[0-9]/.test(t[i+k.length]);}).map(k=>Object.assign({oem:k},MAKER_XREF[k]));
+}
+function makerModel(mc){
+  if(!mc)return null;
+  if(mc.type==='truck'&&(mc.engine||'WP10').indexOf('WP10')!==0)return null;
+  return MAKER_BY_MODEL[mc.type]||null;
+}
+function copyRef(b){
+  const v=b.getAttribute('data-ref')||'',done=()=>{b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1200);};
+  try{navigator.clipboard.writeText(v).then(done,()=>{});}catch(e){}
+}
+function refChip(v){const n=v.replace(/^(HiFi|MANN) /,'');return '<button type="button" class="mk-ref" data-ref="'+esc(n)+'" onclick="copyRef(this)" aria-label="نسخ '+esc(n)+'"><bdi dir="ltr">'+esc(v)+'</bdi></button>';}
+/* القياس واللولب من اليسار لليمين، وإلا ظهر 1-12 هكذا: 12-1 */
+function ltrDims(v){return esc(v).replace(/Ø[\d.]+(?: × [\d.]+)?|M\d+×[\d.]+|\b\d+-\d+\b/g,'<bdi dir="ltr">$&</bdi>');}
+function makerXrefHtml(oem){
+  const xs=makerXref(oem);if(!xs.length)return '';
+  return '<div class="mk-line">'+xs.map(x=>'<div><span class="mk-ok">✓ كتالوج الصانع</span>'+x.r.map(refChip).join('')+(x.d?'<small>'+ltrDims(x.d)+'</small>':'')+'</div>').join('')+'</div>';
+}
+function makerModelHtml(mc){
+  const m=makerModel(mc);if(!m)return mc&&mc.type==='jmc'?'<div class="note">لم أجد لمحرك JX493ZQ4A رقماً في كتالوج صانع. الأرقام أدناه تبقى غير مؤكدة: اقرأ الرقم من الفلتر القديم.</div>':'';
+  return '<div class="mk-card"><div class="mk-h"><b>'+(m.exact?'✓ مؤكد من كتالوج الصانع':'من كتالوج الصانع · طابق القطعة القديمة')+'</b><span>'+esc(m.t)+'</span></div>'
+    +m.rows.map(r=>'<div class="mk-row"><span>'+esc(r[0])+(r[2]?'<small>'+ltrDims(r[2])+'</small>':'')+'</span>'+refChip(r[1])+'</div>').join('')
+    +'<p>'+esc(m.n)+'</p><a href="'+esc(m.u)+'" target="_blank" rel="noopener noreferrer">فتح الكتالوج ↗</a><em>اضغط على الرقم لنسخه</em></div>';
+}
+
 function filtersFor(mc){return catalogRows(mc,'filters').map(r=>[r.ar||'',r.fr||'',r.oem||'',r.cross||'']);}
 function trustedSourcesFor(mc){
   const type=mc&&mc.type;
@@ -1774,9 +1848,9 @@ function filterTrust(row){const t=[row&&row.oem,row&&row.cross,row&&row.source].
 function rowButton(kind,id,label,extra){return '<button class="catalog-btn '+(extra||'')+'" onclick="openCatalogModal(\''+kind+'\',\'edit\',\''+id+'\')">'+label+'</button>';}
 function renderFiltersRef(mc){
   const rows=catalogRows(mc,'filters');
-  const body=rows.length?'<table class="otable"><thead><tr><th>القطعة</th><th>المرجع الأصلي (OEM)</th><th>المراجع التجارية</th><th>إجراء</th></tr></thead><tbody>'+rows.map(r=>{const tr=filterTrust(r);return '<tr><td class="fl">'+esc(r.ar)+'<div class="fr">'+esc(r.fr)+'</div><span class="hist-tag">'+esc(tr[0])+'</span>'+(recordSource(r)?'<div class="catalog-source">المصدر: '+esc(recordSource(r))+'</div>':'')+'</td><td class="ref ltr">'+esc(r.oem||'غير محدّد')+'</td><td class="sg">'+esc(r.cross||'—')+'</td><td><div class="catalog-actions">'+rowButton('filters',r.id,'✎ تعديل')+'</div></td></tr>';}).join('')+'</tbody></table>':'<div class="catalog-empty">لا مراجع مسجلة.</div>';
+  const body=rows.length?'<table class="otable"><thead><tr><th>القطعة</th><th>المرجع الأصلي (OEM)</th><th>المراجع التجارية</th><th>إجراء</th></tr></thead><tbody>'+rows.map(r=>{const tr=filterTrust(r);return '<tr><td class="fl">'+esc(r.ar)+'<div class="fr">'+esc(r.fr)+'</div><span class="hist-tag">'+esc(tr[0])+'</span>'+(recordSource(r)?'<div class="catalog-source">المصدر: '+esc(recordSource(r))+'</div>':'')+'</td><td class="ref ltr">'+esc(r.oem||'غير محدّد')+'</td><td class="sg">'+esc(r.cross||'—')+makerXrefHtml(r.oem)+'</td><td><div class="catalog-actions">'+rowButton('filters',r.id,'✎ تعديل')+'</div></td></tr>';}).join('')+'</tbody></table>':'<div class="catalog-empty">لا مراجع مسجلة.</div>';
   const note='<div class="note">'+(mc.type==='loader'&&lovolLoaderVariant(mc)==='FL936F'?'⚠️ FL936F: لا تعتمد مراجع FL936H إلا إذا طابقت رقم القطعة القديمة أو EPC/Serial. ':'')+'المراجع التجارية معادلات فقط. قبل الشراء: طابق رقم OEM أو الدفتر/القطعة القديمة، والأبعاد، واللولب والحلقة. الإدخال اليدوي لا يصبح «مؤكداً» إلا عند تدوين مصدره.</div>';
-  const box=document.getElementById('filtersRef');if(box)box.innerHTML='<div class="catalog-toolbar"><div class="note">يمكنك إضافة قطعة جديدة أو تعديل رقم OEM الموجود دون تغيير قاعدة بقية الآلات.</div><button class="catalog-btn primary" onclick="openCatalogModal(\'filters\',\'add\')">＋ إضافة OEM / قطعة</button></div>'+body+note;
+  const box=document.getElementById('filtersRef');if(box)box.innerHTML='<div class="catalog-toolbar"><div class="note">يمكنك إضافة قطعة جديدة أو تعديل رقم OEM الموجود دون تغيير قاعدة بقية الآلات.</div><button class="catalog-btn primary" onclick="openCatalogModal(\'filters\',\'add\')">＋ إضافة OEM / قطعة</button></div>'+makerModelHtml(mc)+body+note;
 }
 function renderOilsRef(mc){
   const rows=catalogRows(mc,'oils');

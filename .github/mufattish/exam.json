@@ -160,5 +160,6 @@
   "name": "عناوين «الحالة المالية الشاملة» غير مقروءة",
   "find": "html body #finTable thead th,html body #finTable thead th *{color:#fff!important}",
   "put": ""
- }
+ },
+  {"app": "service", "name": "رقم فلتر الشاحنة ليس رقم كتالوج الصانع", "find": "['المازوت','HiFi SN 25108','']", "put": "['المازوت','HiFi SN 25110','']"}
 ]
