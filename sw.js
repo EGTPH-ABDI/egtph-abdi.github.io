@@ -125,7 +125,7 @@ self.addEventListener("fetch", function (e) {
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var app = e.notification.data && e.notification.data.app;
-  var url = "/apps.html" + (app ? "#" + encodeURIComponent(app) : "");
+  var url = "/apps.html" + (app ? "?open=" + encodeURIComponent(app) : "");
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (cs) {
     for (var i = 0; i < cs.length; i++) { if (/\/apps\.html/.test(cs[i].url) && cs[i].focus) { return cs[i].focus(); } }
     return self.clients.openWindow ? self.clients.openWindow(url) : null;

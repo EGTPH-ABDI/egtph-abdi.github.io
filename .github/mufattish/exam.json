@@ -142,5 +142,11 @@
   "name": "الحاسبة الثانية: الجمعة تُحسب غياباً",
   "find": "if(d.getDay()!==5)days++;d.setDate(d.getDate()+1)}return days}",
   "put": "days++;d.setDate(d.getDate()+1)}return days}"
+ },
+ {
+  "app": "gestion",
+  "name": "وزن السجل يُكتب على أنه رحلات",
+  "find": "else if (isWeightUnit(u)) kg += toKg(q, u);",
+  "put": "else if (false) kg += toKg(q, u);"
  }
 ]

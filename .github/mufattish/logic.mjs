@@ -205,4 +205,23 @@ if (!process.env.ONLY) { // مدة الإنجاز في بطاقة المشروع
   APP = "dashboard"; const s = fs.readFileSync(path.join(ROOT, "apps.html"), "utf8"), a = s.indexOf("function cnt(n,o,t,p,m)"), z = s.indexOf("function durX(", a), f = new Function(s.slice(a, z) + ";return durT")();
   eq("اللوحة: مدة الإنجاز مكتوبة", [[1, "m"], [2, "m"], [4, "m"], [12, "m"], [45, "d"], [0, "m"]].map(([dur, unit]) => f({ dur, unit })).concat(s.includes("<small>مدة الإنجاز</small>")), ["شهر واحد", "شهران", "4 أشهر", "12 شهراً", "45 يوماً", "", true]);
 }
+// ── 23/12/2026: عرض السجلات (القائمة وحدها ثم السجل وحده)، والوزن لا يُكتب رحلات
+await test("gestion", "2026-12-22T10:00:00+01:00", null, async () => {
+  const L = [["R1", "رحلة", 5, 100, 200], ["R2", "kg", 1343120, 1, 0], ["R3", "tonne", 658.02, 200, 131604]];
+  clients = [{ id: "C1", name: "زبون" }]; advances = []; records = L.map((l) => ({ id: l[0], clientId: "C1", name: "سجل " + l[0], type: "trucks", startDate: "2026-10-01", trucks: ["T1"] }));
+  prices = L.map((l) => ({ id: "M" + l[0], recordId: l[0], type: "mat_def", name: "مادة", price: l[3], priceStatus: "confirmed", priceUnit: l[1], order: 0 }));
+  entries = L.map((l) => ({ id: "E" + l[0], recordId: l[0], type: "truck", date: "2026-10-02", materialId: "M" + l[0], cols: { T1: l[2] } }));
+  payments = L.filter((l) => l[4]).map((l) => ({ id: "P" + l[0], clientId: "C1", recordId: l[0], amount: l[4], date: "2026-10-03" })); try { egtphIdxBump(); } catch (e) {}
+  const c = document.getElementById("content"), wait = () => new Promise((r) => setTimeout(r, 400)), n = (x) => x.replace(/[\s\u00a0\u202f]+/g, " ").trim(), seen = (q) => [...c.querySelectorAll(q)].some((e) => e.offsetParent);
+  nav("clients"); openCD("C1"); await wait(); egtphCDTab("rec"); await wait();
+  const amt = [...c.querySelectorAll(".rl-row")].map((b) => b.dataset.rid + " " + n(b.querySelector(".a").textContent)), list = [seen(".rl-row"), seen(".record-settlement-grid")];
+  c.querySelector('.rl-row[data-rid="R1"]').click(); await wait();
+  const open = [seen(".rl-row"), seen(".record-settlement-grid"), activeRid]; c.querySelector(".rl-bar .bk").click(); await wait();
+  return { qty: L.map((l) => n(egtphRecQty(l[0]))), amt, list, open, back: [seen(".rl-row"), seen(".record-settlement-grid")] };
+}, (r) => { eq("السجلات: الوزن يُكتب بالطن لا رحلات", r.qty, ["5 رحلة", "1 343,12 طن", "658,02 طن"]); eq("السجلات: المتبقي لكل سجل في القائمة", r.amt, ["R2 1 343 120,00", "R1 300,00", "R3 ✓"]); eq("السجلات: القائمة وحدها ثم السجل المفتوح وحده", [r.list, r.open, r.back], [[true, false], [false, true, "R1"], [true, false]]); });
+if (!process.env.ONLY) { // اللوحة تُفتح على لوحة التحكم، لا على آخر برنامج
+  APP = "dashboard"; const c = await b.newContext({ serviceWorkers: "block" }); await c.route((u) => u.host !== HOST, (r) => r.abort()); const p = await c.newPage(), got = [];
+  for (const u of ["apps.html", "apps.html#facture", "apps.html?open=gestion"]) { await p.goto(`http://${HOST}/${u}`); await p.evaluate(() => localStorage.setItem("egtph_apps_shell_last_v4", "facture")); await p.goto("about:blank"); await p.goto(`http://${HOST}/${u}`); await p.waitForTimeout(800); got.push(await p.evaluate(() => !document.getElementById("dashboard").hidden)); }
+  await c.close(); eq("اللوحة: تُفتح دائماً على لوحة التحكم (إلا من إشعار برنامج)", got, [true, true, false]);
+}
 await b.close(); srv.close(); fs.writeFileSync("findings-logic.txt", out.map((x) => x + "\n").join("")); fs.writeFileSync("results-logic.json", JSON.stringify(RES)); console.log(bad ? `\n${bad} مشكلة` : "\nكل اختبارات المنطق سليمة"); process.exit(bad ? 1 : 0);
