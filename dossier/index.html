@@ -1411,5 +1411,11 @@ async function upgradePrints(){
   }catch(e){prog(false);$("#view").innerHTML=`<div class="errbox">تعذّر التحميل: ${esc(e.message)}</div><button class="b" onclick="location.reload()">إعادة المحاولة</button>`;}
 })();
 </script>
+
+<style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
+html:root:root{--u-tx3:#5f6c68}
+html body header small{color:#835a12!important}
+html body button.b.p{background:linear-gradient(135deg,#0f766e,#0b615a)}
+</style>
 </body>
 </html>

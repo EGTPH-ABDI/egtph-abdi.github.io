@@ -148,5 +148,17 @@
   "name": "وزن السجل يُكتب على أنه رحلات",
   "find": "else if (isWeightUnit(u)) kg += toKg(q, u);",
   "put": "else if (false) kg += toKg(q, u);"
+ },
+ {
+  "app": "gestion",
+  "name": "أزرار «تسديد» و«دفعة» باهتة في الوضع النهاري",
+  "find": "body.light-mode #content #eg-subacc .eg-tbl .acts button.g,",
+  "put": ""
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "عناوين «الحالة المالية الشاملة» غير مقروءة",
+  "find": "html body #finTable thead th,html body #finTable thead th *{color:#fff!important}",
+  "put": ""
  }
 ]
