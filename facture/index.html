@@ -3,7 +3,7 @@
 <head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://egtph-abdi-youssouf-islam-default-rtdb.europe-west1.firebasedatabase.app https://egtph-apps-default-rtdb.europe-west1.firebasedatabase.app https://egtph-commande-default-rtdb.europe-west1.firebasedatabase.app https://egtph-dossier-default-rtdb.europe-west1.firebasedatabase.app https://egtph-parc-default-rtdb.europe-west1.firebasedatabase.app https://egtph-pay-default-rtdb.europe-west1.firebasedatabase.app https://egtph-reception-default-rtdb.europe-west1.firebasedatabase.app https://egtph-rh-default-rtdb.europe-west1.firebasedatabase.app https://egtph-semaine-default-rtdb.europe-west1.firebasedatabase.app https://egtph-service-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://egtph-mostashar.egtph.workers.dev https://cdn.jsdelivr.net/npm/ https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com/ajax/libs/font-awesome/; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><script src="../egtph-clean.js"></script><script>window.egH=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};</script>
 <script src="../egtph-company.js"></script><script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
-<script src="../egtph-assistant.js?v=20261222b" defer></script>
+<script src="../egtph-assistant.js?v=20261223a" defer></script>
 <meta charset="UTF-8">
 <script>
 /* Module autonome Firebase Authentication : génère un vrai ID token compatible avec les règles Realtime Database. */
@@ -343,7 +343,7 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <div class="total-row" id="garRow" style="display:none"><span>Ret. Garantie (<span id="tGarLbl">0</span>%)</span><span id="tGar" style="color:var(--danger)">- 0,00</span></div>
 <div class="total-row"><span>Total Acomptes</span><span id="tAcc">- 0,00</span></div>
 <div class="total-row"><span>NET À PAYER</span><span id="tNet">0,00</span></div>
-<div id="tReste" style="display:none"><div class="total-row" style="font-weight:600;font-size:.92em"><span>Versements et avances reçus</span><span id="tVerse"></span></div><div class="total-row"><span>RESTE À PAYER</span><span id="tRest"></span></div><div id="tResteW" dir="rtl" style="display:none;font-size:.85rem;color:#8a4b00;padding-top:6px"></div></div>
+<div id="tReste" style="display:none"><div class="total-row" id="tAutreR" style="font-weight:600;font-size:.92em"><span>Autres travaux du client</span><span id="tAutre"></span></div><div class="total-row" style="font-weight:600;font-size:.92em"><span>Versements et avances reçus</span><span id="tVerse"></span></div><div class="total-row"><span id="tRestL">RESTE À PAYER</span><span id="tRest"></span></div><div id="tResteW" dir="rtl" style="display:none;font-size:.85rem;color:#8a4b00;padding-top:6px"></div></div>
 </div>
 <div style="margin-top:10px;font-size:0.85rem;color:#555;">
 <label>Arrêté à la somme de :</label>
@@ -481,7 +481,7 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <div class="ivx-net">NET À PAYER (DA)</div><div class="ivx-net" id="pNet">0,00</div>
 </div>
 <div class="amount-words">Arrêté le présent document à la somme de : <span id="pAmtWords">ZÉRO DINARS ALGÉRIENS</span></div>
-<div id="pReste" class="totals-grid ivx-reste" style="display:none"><div>VERSEMENTS ET AVANCES REÇUS</div><div id="pVerse"></div><div class="ivx-net" id="pRestL">RESTE À PAYER (DA)</div><div class="ivx-net" id="pRest"></div></div>
+<div id="pReste" class="totals-grid ivx-reste" style="display:none"><div class="pAutreC">AUTRES TRAVAUX DU CLIENT</div><div class="pAutreC" id="pAutre"></div><div>VERSEMENTS ET AVANCES REÇUS</div><div id="pVerse"></div><div class="ivx-net" id="pRestL">RESTE À PAYER (DA)</div><div class="ivx-net" id="pRest"></div></div>
 <div id="pNotesBlock" class="print-notes" style="display:none"><strong>Observations :</strong> <span id="pNotes"></span></div>
 <div id="pSign" class="print-sign"><div class="sig-lbl">Signature et cachet</div><img id="pCachet" data-eg-cachet alt=""></div>
 <div class="print-footer ivx-foot"><span>EGTPH ABDI YOUSSOUF ISLAM · Tél : 0775322921 · abdiyoussoufislam@gmail.com</span><span>Document généré le <span id="pGenDate"></span></span></div>
@@ -1019,9 +1019,9 @@ function syncPrint(){
     document.getElementById('pTotalGar').style.display='none';
   }
   document.getElementById('pAmtWords').textContent=amountWords(net);
-  {const $=i=>document.getElementById(i);let r=null;try{r=window.egDocReste?egDocReste(db.currentDocId,net):null;}catch(e){}const on=!!(r&&r.paid>0);
+  {const $=i=>document.getElementById(i);let r=null;try{r=window.egDocReste?egDocReste(db.currentDocId,net):null;}catch(e){}const T=r&&r.tot,on=!!(r&&(T||r.paid>0));
    $('tReste').style.display=on?'':'none';$('optResteW').style.display=on?'inline':'none';$('pReste').style.display=on&&$('optReste').checked?'grid':'none';
-   if(on){$('tVerse').textContent=$('pVerse').textContent='- '+fmt(r.paid);$('tRest').textContent=$('pRest').textContent=fmt(r.rest);$('pRestL').textContent=r.rest>0?'RESTE À PAYER (DA)':'SOLDÉ';$('tResteW').style.display=r.free.length?'':'none';$('tResteW').textContent=r.free.length?'⚠️ لهذا العميل سجلات في التسيير غير مربوطة هنا ('+r.free.slice(0,4).join('، ')+')، ودفعاته العامة تُنقص من المربوط وحده. اربطها قبل الاعتماد على الباقي.':'';}}
+   if(on){const ver=T?T.cre:r.paid,re=T?T.solde:r.rest;$('tVerse').textContent=$('pVerse').textContent='- '+fmt(ver);$('tRest').textContent=$('pRest').textContent=fmt(Math.abs(re));$('tAutreR').style.display=T?'':'none';document.querySelectorAll('.pAutreC').forEach(e=>e.style.display=T?'':'none');$('tAutre').textContent=$('pAutre').textContent=T?'+ '+fmt(T.autres):'';$('tRestL').textContent=re<0?'AVANCE DU CLIENT':T?'RESTE TOTAL À PAYER':'RESTE À PAYER';$('pRestL').textContent=re>0?(T?'RESTE TOTAL À PAYER (DA)':'RESTE À PAYER (DA)'):re<0?'AVANCE DU CLIENT (DA)':'SOLDÉ';$('tResteW').style.display=r.free.length?'':'none';$('tResteW').textContent=r.free.length?'⚠️ لهذا العميل سجلات في التسيير غير مربوطة هنا ('+r.free.slice(0,4).join('، ')+')، ودفعاته العامة تُنقص من المربوط وحده. اربطها قبل الاعتماد على الباقي.':'';}}
   const hf=document.getElementById('optHideFisc');if(hf&&!hf.dataset.i){hf.dataset.i=1;hf.checked=!(function(){try{return localStorage.getItem('egtph_legal')==='1'}catch(e){return false}})();}
   if(hf&&hf.dataset.init!=='1'){hf.dataset.init='1';try{hf.checked=localStorage.getItem('egtp_hide_fisc')==='1';}catch(e){}}
   ['pCoIds','pCoSub','pCoAddr'].forEach(id=>{const e=document.getElementById(id);if(!e)return;if((hf&&hf.checked)||gv('docType')==='PROFORMA'){if(e.dataset.fd===undefined)e.dataset.fd=e.style.display;e.style.display='none';}else if(e.dataset.fd!==undefined){e.style.display=e.dataset.fd;delete e.dataset.fd;}});
@@ -2357,7 +2357,10 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const d=(db.documents||[]).find(x=>x&&x.id===id);if(!window.__egG||!d||!d.gLink||!d.gLink.rec||/DEVIS|AVOIR/i.test(d.type||''))return null;
     const n=r2c(docTotal(d,'net'));if(net!=null&&Math.abs(r2c(net)-n)>0.009)return null;
     const cl=db.clients.find(c=>c&&clientDocs(c.id).some(x=>x.id===id));if(!cl)return null;const l=calc(cl).L.find(x=>x.doc===id&&x.deb);
-    if(!l||Math.abs(r2c(l.deb)-n)>0.009)return null;const paid=r2c(l.paid);let free=[];try{free=gestionOps(cl).free;}catch(e){}return {net:n,paid,rest:r2c(n-paid),free};
+    if(!l||Math.abs(r2c(l.deb)-n)>0.009)return null;const paid=r2c(l.paid);let g={free:[],auto:[]};try{g=gestionOps(cl);}catch(e){}
+    // عميل أُضيفت سجلاته التي بلا وثيقة: دفعاته تغطي كل أعماله، فتُعرض الأعمال الأخرى والباقي الكلي = نفس رقم الكشف
+    let tot=null;if(g.auto.length){const k=calc(cl),cre=r2c(k.cre),solde=r2c(k.solde);tot={autres:r2c(solde+cre-n),cre,solde};}
+    return {net:n,paid,rest:r2c(n-paid),free:g.free,tot};
   };
   function lines(cl){
     const L=[];
