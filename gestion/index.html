@@ -5545,7 +5545,7 @@ function aiProcess(q) {
   var topC   = clients.slice().sort(function(a,b){return getCT(b.id).tot-getCT(a.id).tot;})[0];
   var lowSt  = stockItems.filter(function(s){return s.qty<=s.minQty;});
 
-    var isSupQ = /مورد|موردين|الموردين|مورد|fournisseur/i.test(q);
+    var isSupQ = /مورد|موردين|الموردين|fournisseur/i.test(q) || suppliers.some(function(s){ return String(s.name||"").toLowerCase().split(/\s+/).some(function(w){ return w.length>3 && String(q).toLowerCase().indexOf(w)>-1; }); });
   var isSupPayQ = isSupQ && /تسبيق|دفع|سدد|مجموع|كم|اعطيت|اعطى/i.test(q);
 
   // Search supplier by name (highest priority)
@@ -13942,7 +13942,7 @@ body[data-eg-skin="C"] .rtab.on{border-color:var(--gold);box-shadow:0 0 0 1px rg
     w.style.display = isP ? 'none' : '';
     if (l) l.textContent = isP ? 'اسم المشروع *' : 'الخدمة / المادة *';
     var n = document.getElementById('sr-n');
-    if (n) n.placeholder = isP ? 'مثال: شبكة التطهير الوساسرة' : 'مثال: نقل مادة التيف';
+    if (n) n.placeholder = isP ? 'مثال: شبكة التطهير' : 'مثال: نقل مادة التيف';
   };
 
   // فاتورة عادية منسوبة لسجل مشروع

@@ -21,7 +21,7 @@
     in_bdl: { t: "تحويل من BDL الشخصي — مدخول", s: 1, need: "marche" },
     in_cheque: { t: "شيك مودَع — مدخول", s: 1, need: "marche" },
     in_apport: { t: "إيداع من المسير — ليس مدخولا", s: 1, self: true },
-    in_benzamia: { t: "مدخول Benzamia (حساب متعدد السنوات)", s: 1, need: "note" },
+    in_benzamia: { t: "مدخول زبون بحساب متعدد السنوات", s: 1, need: "note" },
     in_autre: { t: "دخول آخر", s: 1, need: "note" },
     // مخارج
     out_facture: { t: "فاتورة مورد (أعباء، TVA حسب الفاتورة)", s: -1, need: "facture" },
@@ -33,7 +33,7 @@
     out_assur: { t: "تأمين CAASH", s: -1, self: true },
     out_echelon: { t: "قسط تسديد لفاتورة موجودة (لا تحسب مرتين)", s: -1, need: "facture" },
     out_perso: { t: "مال شخصي (تحويل EDI إلى السلام…) — ليس أعباء", s: -1, self: true },
-    out_compta: { t: "أتعاب المحاسب ", s: -1, self: true },
+    out_compta: { t: "أتعاب المحاسب", s: -1, self: true },
     out_import: { t: "استيراد عتاد تحت ANDI (credoc/remdoc)", s: -1, need: "note" },
     out_frais: { t: "مصاريف بنكية", s: -1, self: true },
     out_impots: { t: "ضرائب ورسوم (G50…)", s: -1, need: "note" },
@@ -116,7 +116,7 @@
         '<div class="row"><label>البيان<input id="o_lib"></label></div>' +
         '<div class="row"><label>مدين (خروج)<input id="o_debit" inputmode="decimal"></label><label>دائن (دخول)<input id="o_credit" inputmode="decimal"></label></div>' +
         '<div class="row"><label>الصنف<select id="o_cat"></select></label></div>' +
-        '<div class="row"><label>الفاتورة المرتبطة<select id="o_facture"></select></label><label>الصفقة / الوضعية<input id="o_marche" placeholder="مثال: سنجاس — وضعية 3"></label></div>' +
+        '<div class="row"><label>الفاتورة المرتبطة<select id="o_facture"></select></label><label>الصفقة / الوضعية<input id="o_marche" placeholder="مثال: اسم المشروع — وضعية 3"></label></div>' +
         '<div class="row"><label>ملاحظة / تبرير<input id="o_note"></label></div><div class="row"><label>الشيك المرتبط<select id="o_cheque"></select></label></div>' +
         '<div class="row" style="justify-content:space-between;margin-top:10px"><div class="row"><button class="btn k" id="oSave">💾 حفظ</button><button class="btn" id="oClose">إلغاء</button></div><button class="btn" id="oDel" style="border-color:#900;color:#900">🗑</button></div></div></div>' +
       '<div id="chDlg" class="bdlg"><div class="p"><h3 style="margin-top:0">شيك / دفع معلق</h3><div id="chDMsg" class="muted"></div><div id="chPv" style="display:flex;gap:6px;overflow-x:auto"></div>' +
@@ -184,7 +184,7 @@
     var acc = arr("comptes"), ch = arr("cheques").filter(function (c) { return c.statut === "pending"; });
     var pc = 0, pcib = 0; ch.forEach(function (c) { if (c.kind === "cib") pcib += +c.montant || 0; else pc += +c.montant || 0; });
     var h = '<div class="card"><h3 style="margin-top:0">الحسابات</h3>';
-    if (!acc.length) h += '<p class="muted">لا توجد حسابات بعد.</p><div class="row"><button class="btn k" id="seedBtn">إدخال المعطيات الأولية (28/11/2026)</button><button class="btn" id="accNew0">+ حساب</button></div>';
+    if (!acc.length) h += '<p class="muted">لا توجد حسابات بعد.</p><div class="row"><button class="btn k" id="accNew0">+ حساب</button></div>';
     else h += '<div class="kpi">' + acc.map(function (c) { var b = balance(c.id); return '<div data-acc="' + c.id + '"><span>' + esc(cname(c.id)) + '</span><b>' + c2(b.solde) + '</b><span>مراجَع حتى ' + d2(b.at) + (b.mv ? " + حركات بعده" : "") + '</span></div>'; }).join("") + '</div><div class="row" style="margin-top:8px"><button class="btn" id="accNew">+ حساب</button><span class="muted">اضغط على حساب لتعديله</span></div>';
     h += '</div><div class="card kpi"><div><span>⏳ شيكات معلقة (' + ch.filter(function (c) { return c.kind !== "cib"; }).length + ')</span><b>' + c2(pc) + '</b></div><div><span>⏳ مدفوعات بطاقة معلقة</span><b>' + c2(pcib) + '</b></div><div><span>الرصيد بعد سحب المعلقات (AGB + BNA)</span><b>' + c2(acc.filter(function (c) { return /AGB|BNA/.test(c.bank) && c.type === "com"; }).reduce(function (s, c) { return s + balance(c.id).solde; }, 0) - pc - pcib) + '</b></div></div>';
     var A = alerts();
@@ -192,7 +192,6 @@
       '<div class="row np" style="margin-top:8px"><input id="suNew" placeholder="أضف متابعة (مثال: فاتورة ناقصة…)" style="flex:1"><button class="btn" id="suAdd">+ متابعة</button></div>' +
       (arr("suivis").length ? '<details style="margin-top:6px"><summary class="muted">المتابعات</summary>' + arr("suivis").map(function (s) { return '<div class="row" style="padding:3px 0"><label style="flex-direction:row;align-items:center;gap:6px;font-weight:400"><input type="checkbox" data-su="' + s.id + '"' + (s.done ? " checked" : "") + "> " + esc(s.t) + "</label></div>"; }).join("") + "</details>" : "") + "</div>";
     $("dashBox").innerHTML = h;
-    var sb = $("seedBtn"); if (sb) sb.onclick = seed;
     ["accNew", "accNew0"].forEach(function (i) { if ($(i)) $(i).onclick = function () { openAcc(); }; });
     $("dashBox").querySelectorAll("[data-acc]").forEach(function (el) { el.onclick = function () { openAcc(el.dataset.acc); }; });
     $("suAdd").onclick = function () { var t = $("suNew").value.trim(); if (!t) return; put("suivis", EGM.uid(), { t: t, done: false, at: Date.now() }).then(renderDash).catch(err); };
@@ -215,9 +214,6 @@
     put("comptes", accEdit || EGM.uid(), c).then(function () { $("acDlg").style.display = "none"; render(); }).catch(err);
   };
   $("aDel").onclick = function () { if (accEdit && confirm("حذف الحساب؟ (العمليات تبقى)")) del("comptes", accEdit).then(function () { $("acDlg").style.display = "none"; render(); }).catch(err); };
-
-  // ───── المعطيات الأولية (القسم 10) ─────
-  function seed() {}
 
   // ───── العمليات البنكية ─────
   function renderBank() {

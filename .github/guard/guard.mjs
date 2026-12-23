@@ -15,9 +15,13 @@ const RULES = [
   // وثيقة زبون مكتوبة داخل الكود (23/12/2026): اسم زبون ثابت، أو 3 أسطر متتالية فيها كمية وسعر بأرقام ثابتة
   ["اسم زبون ثابت في الكود", /clientName['"]?\s*(?:\)\s*\.value\s*=|[:=])\s*(['"`])(?!CLIENT EXEMPLE)[^'"`$<{+\n]{3,}\1/g],
   ["جدول كميات وأسعار ثابت في الكود", /(?:\{desig['"]?\s*:\s*(['"])(?:(?!\1).)*\1[^{}]*?\bpu['"]?\s*:\s*['"]?\d[^{}]*\}\s*,?\s*){3,}/g],
+  // معطيات بنكية مكتوبة في الكود (23/12/2026): شيك برقم ومبلغ، أو مبلغ/رصيد كبير ثابت
+  ["شيك أو عملية بنكية ثابتة في الكود", /\[\s*(['"])(?:cheque|cib|virement|vir)\1\s*,\s*(['"])[^'"\n]{3,}\2\s*,\s*\d{5,}/g],
+  ["مبلغ بنكي ثابت في الكود", /\b(?:montant|solde0?|debit|credit|amount)['"]?\s*:\s*['"]?[1-9]\d{6,}/g],
+  ["رصيد حساب بنكي ثابت في الكود", /\[\s*(['"])(?:AGB|BNA|BDL|BEA|CPA|BADR|Al Salam Bank)\1[^\]\n]*,\s*\d{6,}/g],
 ];
 // أسماء زبائن سبق أن ظهرت: بصمتها فقط، لا الاسم (كلمتان متتاليتان بحروف لاتينية صغيرة)
-const NAMES = new Set(["286e583c7e6db5660d475ae873a1da7924017a8edcb791cd9e742cd9179241fd"]);
+const NAMES = new Set(["286e583c7e6db5660d475ae873a1da7924017a8edcb791cd9e742cd9179241fd", "2267d2272eedc714b1e7351add39e240caecf9002153183f52d2a9ef5662e2e8", "b63ebaa6ff84751408d6d676732cf4a570519c2b656ac5e46abe58ba0b87c7d0", "f362bebc70bd19072b1dc556d42a4dfda3171a2153654642260658a035e73975", "07a2dca16f73847529aa7e4e10b9cb3b68b05466c7c92e86729342fdb481c08b", "a538a998c5dc9c9031bc630e71f38f95e5c92488e60f049f3d059541c39e4f42", "8586688ea46892d0cb78ffd149d5d334fc381d4c7f111c730cce125083627e3f"]);
 const sha = (x) => crypto.createHash("sha256").update("egtph|" + x).digest("hex"), seen = new Map();
 const named = (t) => { const w = t.toLowerCase().match(/[a-z]{3,}/g) || []; for (let i = 1; i < w.length; i++) { const k = w[i - 1] + " " + w[i]; if (!seen.has(k)) seen.set(k, NAMES.has(sha(k))); if (seen.get(k)) return true; } return false; };
 // أرقام عامة معروفة ليست معطيات شخصية (مثل ثوابت تقنية) — تُضاف هنا عند الحاجة
@@ -31,7 +35,7 @@ const hits = [];
     if (/^cachet/i.test(n)) { hits.push([f, "ملف ختم"]); continue; }
     if (!/\.(html?|js|mjs|json|md|txt|css|webmanifest|ya?ml|py)$/i.test(n) || /^\.github\/(guard|attack)\//.test(f)) continue;
     const t = fs.readFileSync(f, "utf8").replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g, "");
-    for (const [name, re] of RULES) for (const m of t.matchAll(re)) if (!ALLOW.some((a) => a.test(m[0]))) hits.push([f, name, m.index]);
+    for (const [name, re] of RULES) if (!(/^\.github\/mufattish\//.test(f) && name.startsWith("مبلغ بنكي"))) for (const m of t.matchAll(re)) if (!ALLOW.some((a) => a.test(m[0]))) hits.push([f, name, m.index]);
     if (named(t)) hits.push([f, "اسم زبون معروف"]);
   }
 })(".");

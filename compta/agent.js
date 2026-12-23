@@ -181,7 +181,7 @@
     });
   }
 
-  // ───── أوامر مكتوبة: «الشيك 1234567 سُحب اليوم»، «فاتورة FOURNISSEUR مدفوعة» ─────
+  // ───── أوامر مكتوبة: «الشيك 1234567 سُحب اليوم»، «فاتورة المورد مدفوعة» ─────
   function doText(text, step) {
     if (/سل(ّ)?مت|أعطيت|اعطيت|وصلت/.test(text) && /المحاسب/.test(text) && /فاتور/.test(text) && window.ACCT) {
       var ids = ACCT.invs().filter(function (x) { return x.type === "achat" && ACCT.isRecu(x) && !ACCT.isLivre(x); }).map(function (x) { return x.id; });
@@ -277,7 +277,7 @@
     if (chat) return;
     chat = E.chat($("agent"), {
       mode: "compta", key: "compta_agent", db: db, context: window.comptaContext, handler: handler, onAction: onAction,
-      title: "🧾 محاسب EGTPH", intro: "أرسل صورة شيك أو فاتورة أو كشف بنكي أو وصل، فأتعرّف عليها وأسجّلها وحدي. أو اكتب: «الشيك 1234567 سُحب اليوم»، «فاتورة FOURNISSEUR مدفوعة»، أو اسألني: «كم الشيكات المعلقة؟»",
+      title: "🧾 محاسب EGTPH", intro: "أرسل صورة شيك أو فاتورة أو كشف بنكي أو وصل، فأتعرّف عليها وأسجّلها وحدي. أو اكتب: «الشيك 1234567 سُحب اليوم»، «فاتورة المورد مدفوعة»، أو اسألني: «كم الشيكات المعلقة؟»",
       examples: ["ما الفواتير التي لم أسلّمها للمحاسب؟", "ما الفواتير الناقصة (شيكات بدون فاتورة)؟", "كم الشيكات المعلقة ومن المستفيدون؟", "حضّر ملف المحاسب"]
     });
   }
