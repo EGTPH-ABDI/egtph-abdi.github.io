@@ -46,7 +46,7 @@
   function loadFacts() {
     if (window.EGTPHFacts) return Promise.resolve(window.EGTPHFacts);
     if (!ftP) ftP = new Promise(function (res) {
-      var s = document.createElement("script"); s.src = BASE + "egtph-facts.js?v=20261223a";
+      var s = document.createElement("script"); s.src = BASE + "egtph-facts.js?v=20261223b";
       s.onload = function () { res(window.EGTPHFacts || null); }; s.onerror = function () { ftP = null; res(null); };
       document.head.appendChild(s);
     });
