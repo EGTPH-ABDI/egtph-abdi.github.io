@@ -2332,9 +2332,11 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
   // عملية مكتوبة أيضاً هنا (règlement أو acompte في وثيقة) بنفس التاريخ ونفس المبلغ = عملية واحدة، تُنقص مرة واحدة.
   // العام يُنقص لعميل واحد فقط: إذا ارتبط عميلان هنا بنفس عميل التسيير لا يُوزَّع وحده، بل يُنبَّه إليه.
   const recsOf=cl=>new Set([...clientDocs(cl.id).filter(d=>d.gLink&&d.gLink.rec&&!d.deleted).map(d=>d.gLink.rec),...A(cl.gRecs)]);
-  function gestionOps(cl){
-    const G=window.__egG,out={ops:[],same:[],near:[],split:0,free:[]};if(!G)return out;
-    const recs=recsOf(cl),live=x=>x&&!x.deleted&&!x._deleted,R=new Map(A(G.records).filter(live).map(r=>[r.id,r]));const gc=new Set([...recs].map(i=>R.get(i)&&R.get(i).clientId).filter(Boolean));if(!gc.size)return out;
+  // الدفعة العامة تغطي كل أعمال العميل: لذلك تُضاف سجلاته غير المربوطة وحدها إلى كشفه (auto)، وإلا ظهر الباقي أقل من الحقيقة.
+  // لا تُضاف إذا كانت له وثائق غير مربوطة بالتسيير، فقد تكون لنفس الأعمال وتُحسب مرتين: يُنبَّه إليها فقط (free).
+  function gestionOps(cl,extra){
+    const G=window.__egG,out={ops:[],same:[],near:[],split:0,free:[],auto:extra||[]};if(!G)return out;
+    const recs=recsOf(cl);(extra||[]).forEach(i=>recs.add(i));const live=x=>x&&!x.deleted&&!x._deleted,R=new Map(A(G.records).filter(live).map(r=>[r.id,r]));const gc=new Set([...recs].map(i=>R.get(i)&&R.get(i).clientId).filter(Boolean));if(!gc.size)return out;
     const shared=new Set();db.clients.forEach(c=>{if(c&&c.id!==cl.id&&!c.deleted)recsOf(c).forEach(i=>{const r=R.get(i);if(r&&gc.has(r.clientId))shared.add(r.clientId);});});
     const manual=A(cl.reglements).filter(live).map(r=>({d:r.date,a:+r.amount||0})).concat(...clientDocs(cl.id).filter(d=>!d.deleted).map(d=>A(d.deductions).map(x=>({d:x&&x.date,a:+(x&&x.amount)||0})))).filter(x=>x.a>0);
     const all=A(G.payments).map(x=>[x,'Paiement']).concat(A(G.advances).filter(x=>x&&x.status!=='X').map(x=>[x,x.type==='دفعة'?'Paiement':'Avance']));
@@ -2345,7 +2347,8 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
       const mine=r2c(part.reduce((s,x)=>s+x[1],0)),hit=manual.find(x=>!x.used&&x.d===p.date&&Math.abs(x.a-amt)<0.01);if(hit){hit.used=true;out.same.push({date:p.date,amount:mine});return;}
       const nr=manual.find(x=>!x.used&&!x.near&&Math.abs(x.a-amt)<0.01&&Math.abs(Date.parse(x.d)-Date.parse(p.date))<=31*864e5);if(nr){nr.near=true;out.near.push({date:p.date,amount:amt,d2:nr.d});}
       part.forEach(x=>out.ops.push({date:p.date,kind,method:p.method||'',note:p.note||'',rec:x[0],amount:x[1]}));});
-    if(out.ops.some(o=>!o.rec))R.forEach(r=>{if(gc.has(r.clientId)&&!recs.has(r.id)&&A(G.entries).some(e=>live(e)&&e.recordId===r.id))out.free.push(r.name||'');});
+    if(!extra&&out.ops.some(o=>!o.rec)){const fr0=[...R.values()].filter(r=>gc.has(r.clientId)&&!shared.has(r.clientId)&&!recs.has(r.id)&&A(G.entries).some(e=>live(e)&&e.recordId===r.id));
+      if(fr0.length){if(!clientDocs(cl.id).some(d=>!d.deleted&&!(d.gLink&&d.gLink.rec)&&!/DEVIS|AVOIR/i.test(d.type||'')))return gestionOps(cl,fr0.map(r=>r.id));out.free=fr0.map(r=>r.name||'');}}
     return out;
   }
   window.egGestionOps=gestionOps;
@@ -2371,7 +2374,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     // paiements enregistrés dans le programme de gestion pour les chantiers liés
     // registres de la Gestion liés directement au client (sans document) : une ligne par matériau, quantité × prix
     const viaDoc=new Set(clientDocs(cl.id).filter(d=>d.gLink&&d.gLink.rec).map(d=>d.gLink.rec));
-    try{if(window.__egG&&window.egMatsOf){A(cl.gRecs).forEach(rid=>{if(viaDoc.has(rid))return;const rec=A(__egG.records).find(r=>r&&r.id===rid&&!r.deleted&&!r._deleted);if(!rec)return;
+    try{if(window.__egG&&window.egMatsOf){[...new Set([...A(cl.gRecs),...gestionOps(cl).auto])].forEach(rid=>{if(viaDoc.has(rid))return;const rec=A(__egG.records).find(r=>r&&r.id===rid&&!r.deleted&&!r._deleted);if(!rec)return;
       const ms=egMatsOf(__egG,rec,{from:'',to:''});ms.forEach(m=>{const v=Math.round(m.q*m.price*100)/100;if(!v)return;
         L.push({date:ms.first||rec.startDate||'',des:'Registre Gestion — '+(rec.name||'')+' : '+m.name+' ('+m.q+' '+m.unit+' × '+F(m.price)+')',ch:rec.name||'',deb:v,cre:0,obs:'Programme de gestion',grec:rid});});});}}catch(e){}
     try{if(window.__egG)gestionOps(cl).ops.forEach(o=>{const rec=o.rec&&A(__egG.records).find(r=>r&&r.id===o.rec);
@@ -2483,6 +2486,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     if(solde<0)tips.push(['ok','✅ Avance du client : '+F(-solde)+' DA']);
     try{const g=gestionOps(cl);if(g.same.length)tips.push(['','🔁 '+g.same.length+' règlement(s) saisi(s) ici et dans la Gestion : comptés une seule fois']);
       g.near.forEach(x=>tips.push(['wa','⚠️ Doublon possible : '+F(x.amount)+' DA le '+fr(x.date)+' (Gestion) et le '+fr(x.d2)+' (ici)']));
+      if(g.auto.length)tips.push(['','🔗 '+g.auto.length+' registre(s) de la Gestion sans document, ajouté(s) automatiquement : les paiements généraux couvrent tout le client, les plus anciens travaux d’abord']);
       if(g.split)tips.push(['wa','⚠️ '+F(g.split)+' DA de paiements généraux non déduits : deux clients d’ici sont liés au même client de la Gestion']);
       if(g.free.length)tips.push(['wa','⚠️ Registre(s) de la Gestion non lié(s) : '+E(g.free.slice(0,4).join('، '))+' — les paiements généraux sont pourtant déduits ici']);}catch(e){}
     if(solde<=0.01&&solde>=-0.01&&L.length)tips.push(['ok','✅ Compte soldé']);
