@@ -442,7 +442,7 @@ footer{text-align:center;font-size:10px;color:var(--muted);padding:16px 12px 4px
 .mk-ref{appearance:none;border:1px solid var(--line);background:var(--cream);color:var(--ink);border-radius:9px;min-height:34px;padding:4px 10px;font:700 13px 'Saira','Cairo',sans-serif;cursor:pointer;white-space:nowrap;margin:2px 0 2px 4px;}
 .mk-ref.ok{background:var(--ok);color:#fff;border-color:var(--ok);}
 .mk-card p{font-size:12px;line-height:1.7;margin:8px 0;color:var(--ink);}.mk-card a{font-size:12px;font-weight:800;color:var(--gold-dk);}.mk-card em{font-style:normal;font-size:11px;color:var(--muted);margin-inline-start:12px;}
-.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
+.mk-bad{margin-top:6px;color:#A3261B;font-size:12px;font-weight:800;line-height:1.6;}.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
 .catalog-source{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:3px;}
 .catalog-total{font-family:'Saira';font-weight:800;color:var(--gold-dk);}
 .catalog-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:10px;}
@@ -1621,7 +1621,8 @@ const MAKER_XREF={
  '9F569-31A010102A0':{r:['HiFi SH 85060']},
  '11E1-70010':{r:['HiFi SN 5052']},
  '11LB-20310':{r:['HiFi SN 909030'],d:'يحل محل R90P'},
- '11N6-27040':{r:['HiFi SA 16348'],d:'الطول ≈ 481 مم'},
+ '11N6-20610':{r:['HiFi SA 18343'],d:'خارجي · Ø230 · الطول 437 مم'},
+ '11N6-20620':{r:['HiFi SA 18145'],d:'داخلي'},
  'E131-0212':{r:['HiFi SH 60012']},
  '31Q6-01280':{r:['HiFi SH 60012'],d:'نفس فلتر E131-0212 عند HiFi'},
  '31EH-00480':{r:['HiFi SA 12606']},
@@ -1648,6 +1649,11 @@ const MAKER_BY_MODEL={
 function makerXref(oem){
   const t=' '+textOnly(oem).toUpperCase()+' ';
   return Object.keys(MAKER_XREF).filter(k=>{const i=t.indexOf(k);return i>0&&!/[A-Z0-9]/.test(t[i-1])&&!/[0-9]/.test(t[i+k.length]);}).map(k=>Object.assign({oem:k},MAKER_XREF[k]));
+}
+/* هواء الحفارة: المسيّر قاس فلتره يوم 23/12/2026 وأكد أن 11N6-27040 / 11N6-27030 خطأ (نحو 481 مم، وفلتره 420). تحذير للعرض فقط، ولا تُعدَّل قائمته. */
+function wrongAirHtml(mc,oem){
+  if(!mc||mc.type!=='exc'||!/11N6-270[34]0/.test(textOnly(oem)))return '';
+  return '<div class="mk-bad">✕ الرقمان 11N6-27040 و11N6-27030 خطأ لحفارتك: أطول من فلترك. المرجّح 11N6-20610 (خارجي) و11N6-20620 (داخلي).</div>';
 }
 function makerModel(mc){
   if(!mc)return null;
@@ -1848,7 +1854,7 @@ function filterTrust(row){const t=[row&&row.oem,row&&row.cross,row&&row.source].
 function rowButton(kind,id,label,extra){return '<button class="catalog-btn '+(extra||'')+'" onclick="openCatalogModal(\''+kind+'\',\'edit\',\''+id+'\')">'+label+'</button>';}
 function renderFiltersRef(mc){
   const rows=catalogRows(mc,'filters');
-  const body=rows.length?'<table class="otable"><thead><tr><th>القطعة</th><th>المرجع الأصلي (OEM)</th><th>المراجع التجارية</th><th>إجراء</th></tr></thead><tbody>'+rows.map(r=>{const tr=filterTrust(r);return '<tr><td class="fl">'+esc(r.ar)+'<div class="fr">'+esc(r.fr)+'</div><span class="hist-tag">'+esc(tr[0])+'</span>'+(recordSource(r)?'<div class="catalog-source">المصدر: '+esc(recordSource(r))+'</div>':'')+'</td><td class="ref ltr">'+esc(r.oem||'غير محدّد')+'</td><td class="sg">'+esc(r.cross||'—')+makerXrefHtml(r.oem)+'</td><td><div class="catalog-actions">'+rowButton('filters',r.id,'✎ تعديل')+'</div></td></tr>';}).join('')+'</tbody></table>':'<div class="catalog-empty">لا مراجع مسجلة.</div>';
+  const body=rows.length?'<table class="otable"><thead><tr><th>القطعة</th><th>المرجع الأصلي (OEM)</th><th>المراجع التجارية</th><th>إجراء</th></tr></thead><tbody>'+rows.map(r=>{const tr=filterTrust(r);return '<tr><td class="fl">'+esc(r.ar)+'<div class="fr">'+esc(r.fr)+'</div><span class="hist-tag">'+esc(tr[0])+'</span>'+(recordSource(r)?'<div class="catalog-source">المصدر: '+esc(recordSource(r))+'</div>':'')+'</td><td class="ref ltr">'+esc(r.oem||'غير محدّد')+'</td><td class="sg">'+esc(r.cross||'—')+makerXrefHtml(r.oem)+wrongAirHtml(mc,r.oem)+'</td><td><div class="catalog-actions">'+rowButton('filters',r.id,'✎ تعديل')+'</div></td></tr>';}).join('')+'</tbody></table>':'<div class="catalog-empty">لا مراجع مسجلة.</div>';
   const note='<div class="note">'+(mc.type==='loader'&&lovolLoaderVariant(mc)==='FL936F'?'⚠️ FL936F: لا تعتمد مراجع FL936H إلا إذا طابقت رقم القطعة القديمة أو EPC/Serial. ':'')+'المراجع التجارية معادلات فقط. قبل الشراء: طابق رقم OEM أو الدفتر/القطعة القديمة، والأبعاد، واللولب والحلقة. الإدخال اليدوي لا يصبح «مؤكداً» إلا عند تدوين مصدره.</div>';
   const box=document.getElementById('filtersRef');if(box)box.innerHTML='<div class="catalog-toolbar"><div class="note">يمكنك إضافة قطعة جديدة أو تعديل رقم OEM الموجود دون تغيير قاعدة بقية الآلات.</div><button class="catalog-btn primary" onclick="openCatalogModal(\'filters\',\'add\')">＋ إضافة OEM / قطعة</button></div>'+makerModelHtml(mc)+body+note;
 }
