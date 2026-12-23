@@ -294,7 +294,7 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <div class="form-grid">
 <div class="form-group"><label>Type Document</label>
 <select id="docType" onchange="onTypeChange();syncPrint()"><option>DEVIS</option><option>DEVIS ESTIMATIF</option><option value="PROFORMA">NOTE</option><option>FACTURE</option><option>AVOIR</option><option selected>SITUATION ACTUELLE</option><option>DÉCOMPTE FINAL</option></select></div>
-<div class="form-group"><label>N° Document</label><input type="text" id="docNum" placeholder="Ex: DEMO/2026" oninput="syncPrint()"></div>
+<div class="form-group"><label>N° Document</label><input type="text" id="docNum" placeholder="Ex: 101/2026" oninput="syncPrint()"></div>
 <div class="form-group"><label>Date</label><input type="date" id="docDate" oninput="syncPrint()"></div>
 <div class="form-group"><label>Client / Projet</label>
 <input type="text" id="clientName" placeholder="Nom du client" list="clientsList" onchange="maybeOfferClientArticles()" oninput="syncPrint()">
@@ -355,9 +355,6 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 <div class="filter-bar">
 <input type="text" id="searchClient" placeholder="🔍 Rechercher client..." style="flex:1;padding:8px;border:1px solid #ccc;border-radius:5px;" oninput="renderClients()">
 <button class="btn btn-primary" onclick="addClient()">+ Nouveau Client</button>
-</div>
-<div class="client-recovery-panel" style="border-color:#b9dff7;background:#f3fbff">
-  <p><strong>Document intégré et synchronisé :</strong> la situation <strong>DEMO/2026</strong> de <strong>CLIENT EXEMPLE</strong> est enregistrée comme document normal, avec ses neuf désignations, quantités, unités, prix unitaires, versement et calculs. Elle se synchronise après connexion Firebase. Ouvrez-la depuis <strong>Historique</strong> ou le fichier client pour la modifier.</p>
 </div>
 <div id="clientsListContainer"></div>
 </div>
@@ -532,9 +529,8 @@ body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#1
 </style>
 
 <script>
-// يبقى المفتاح نفسه لضمان بقاء وثيقة PDF DEMO/2026 وكل تعديلات v9.5 على الهاتف.
+// يبقى المفتاح نفسه لضمان بقاء كل الوثائق المحفوظة على الهاتف.
 const DB_KEY='egtph_v9_5_pdf_102_database';
-// وثيقة PDF مدمجة كوثيقة عادية قابلة للتعديل، مع مزامنة Firebase مفعلة كالمعتاد.
 const PDF_ONLY_MODE=false;
 const DB_BACKUP_PREFIX='egtp_v8_backup_';
 let db={clients:[],documents:[],currentDocId:null};
@@ -716,12 +712,10 @@ function loadDB(){
   try{raw=localStorage.getItem(DB_KEY);if(raw)parsed=JSON.parse(raw);}catch(e){backupRawCurrent(raw);parsed=null;}
   db=normalizeFactDB(parsed);
   relinkFactClients();
-  // وثيقة PDF تبقى وثيقة برنامج عادية، ويُدمج معها ما يوجد في Firebase قبل أي كتابة.
-  const created=ensurePdfSituation102();
   const firstCloudSeed=!db.cloudSyncInitialized&&(db.documents.length||db.clients.length);
   _storeDBSilently();
-  if(!PDF_ONLY_MODE&&(created||firstCloudSeed))window._cloudDirty=true;
-  setCloudStatus('warn',created?'تم إدراج وثيقة PDF DEMO/2026 كوثيقة قابلة للتعديل؛ ستتزامن بعد تسجيل الدخول.':'تم تحميل البيانات المحلية؛ ستتزامن داخل مساحة PDF مستقلة دون استيراد السجلات القديمة.','بانتظار المزامنة');
+  if(!PDF_ONLY_MODE&&(firstCloudSeed))window._cloudDirty=true;
+  setCloudStatus('warn','تم تحميل البيانات المحلية؛ ستتزامن داخل مساحة PDF مستقلة دون استيراد السجلات القديمة.','بانتظار المزامنة');
   applyCompany();fillCompanyForm();
   populateClientDatalist();renderClients();renderHistory();updateStats();
 }
@@ -749,7 +743,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const sd=document.getElementById('sec-doc');
   sd.addEventListener('input',_recordChange);
   sd.addEventListener('change',_recordChange);
-  const initial=db.documents.find(d=>d.id===db.currentDocId)||db.documents.find(recovery102Match);
+  const initial=db.documents.find(d=>d.id===db.currentDocId);
   if(initial){loadDocById(initial.id);}
   else{
     document.getElementById('docDate').valueAsDate=new Date();
@@ -1500,7 +1494,9 @@ function loadDemoData(){
   document.getElementById('tvaRate').value='0';
   document.getElementById('garantieRate').value='0';
   document.getElementById('itemsBody').innerHTML='';
-  [{desig:'Article exemple 1',qty:'10',unit:'ML',pu:'1000'},{desig:'Article exemple 2',qty:'2',unit:'U',pu:'5000'}].forEach(i=>addItem(i));
+  [{desig:'Article exemple 1',qty:'10',unit:'ML',pu:'1000'},
+  {desig:'Article exemple 2',qty:'2',unit:'U',pu:'5000'}
+  ].forEach(i=>addItem(i));
   document.getElementById('deductionsBody').innerHTML='';
   addDeduction({date:'2026-05-07',desig:'Versement',amount:'5000'});
   showAvan=false;onTypeChange();calc();syncPrint();saveDoc();
@@ -1860,54 +1856,6 @@ async function cloudSync(manual){
   }finally{_cloudBusy=false;}
 }
 
-// ══ RÉCUPÉRATION PDF MANUELLE : Situation DEMO/2026 - CLIENT EXEMPLE ══
-// Ne s'injecte jamais automatiquement : l'utilisateur doit confirmer. Ainsi une restauration cloud tardive ne peut pas être écrasée par une copie partielle.
-const PDF_RECOVERY_102={
-  type:'SITUATION ACTUELLE',num:'DEMO/2026',date:'2026-06-18',clientName:'CLIENT EXEMPLE',
-  refInt:'',payMode:'ESPÈCES',payRef:'/',bank:'/',payDate:'',tvaRate:'0',garantieRate:'0',notes:'',useAvancement:false,
-  items:[{desig:'Article exemple 1',qty:'10',unit:'ML',pu:'1000'},{desig:'Article exemple 2',qty:'2',unit:'U',pu:'5000'}],
-  deductions:[{date:'2026-05-07',desig:'Versement',amount:'5000'}]
-};
-function clonePdfRecovery102(){return JSON.parse(JSON.stringify(PDF_RECOVERY_102));}
-function recovery102Match(d){return d&&docFingerprint(d)===docFingerprint(PDF_RECOVERY_102);}
-// Crée une seule fois le document normal issu du PDF. Ce n'est pas une restauration cloud :
-// les champs sont des données éditables dans la base locale, comme tout document créé dans l'application.
-function ensurePdfSituation102(){
-  const existing=db.documents.find(recovery102Match);
-  if(existing){
-    existing.totals=calcTotals(existing);
-    db.pdf102Seeded=true;
-    if(!db.currentDocId)db.currentDocId=existing.id;
-    return false;
-  }
-  // بعد الحذف المتعمد لا تعيد النسخة إنشاء الوثيقة في كل تشغيل.
-  if(db.pdf102Seeded===true)return false;
-  const data=clonePdfRecovery102();
-  let c=db.clients.find(x=>clientFingerprint(x)===clientFingerprint({name:data.clientName}));
-  if(!c){c={id:'cli_client_exemple',name:data.clientName,docs:[],_mod:nextMod()};db.clients.push(c);}
-  const doc=Object.assign({
-    id:'doc_102_2026_client_exemple',
-    createdAt:'2026-06-18T00:00:00.000Z',
-    updatedAt:'2026-06-18T00:00:00.000Z',
-    _mod:nextMod(),clientId:c.id
-  },data);
-  doc.totals=calcTotals(doc);
-  db.documents.push(doc);
-  if(!Array.isArray(c.docs))c.docs=[];
-  if(!c.docs.includes(doc.id))c.docs.push(doc.id);
-  c._mod=nextMod();
-  db.currentDocId=doc.id;
-  db.pdf102Seeded=true;
-  relinkFactClients();
-  return true;
-}
-function restorePdfSituation102(){
-  ensurePdfSituation102();
-  const doc=db.documents.find(recovery102Match);
-  saveDB();populateClientDatalist();renderHistory();renderClients();updateStats();
-  if(doc)loadDocById(doc.id);
-  toast('📝 Situation DEMO/2026 ouverte en mode modification.');
-}
 // تبدأ المزامنة بعد نجاح تسجيل الدخول فقط.
 
 // ── البثّ المباشر (SSE) الأذكى: يبثّ syncedAt فقط (طابع خفيف)؛ عند تغيّره يُزامِن فوراً ──
@@ -3031,7 +2979,10 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
 html body .btn-primary{background:linear-gradient(135deg,#0f766e,#0b615a)!important}
 html body .btn-success{background:#15803d!important}
+html body [style*="background:#e67e22"]{background:#a8520d!important}
 html body .egx-brand h1 span{color:#835a12!important}
+html:root:root{--x-tx3:#5f6c68}
+html body #sec-clients p[style*="#888"],html body #sec-history td[style*="#777"]{color:#5f5f5f!important}
 html body .egx-logo small{color:#fff!important}
 @media(max-width:700px){html body .tabs .tab{font-size:11px!important;letter-spacing:-.3px;padding-inline:0!important;word-spacing:100vw}}
 @media(max-width:900px){html body .btn{min-height:34px}}

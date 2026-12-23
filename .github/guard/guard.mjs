@@ -1,6 +1,6 @@
 // EGTPH — حارس الكود العام: يفشل إن ظهرت في الملفات المنشورة معطيات شخصية أو أسرار.
 // لا يحتوي أي رقم حقيقي: يبحث عن الأشكال (NIN 18 رقماً، RIB 20 رقماً، NIF 15 رقماً، رقم ضمان اجتماعي، مفاتيح، صور ختم مضمّنة).
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const SKIP = new Set([".git", "vendor", "node_modules", "media", "icons"]);
 const RULES = [
   ["NIN (18 رقماً)", /(?<![\d.])\d{18}(?![\d.])/g],
@@ -12,7 +12,14 @@ const RULES = [
   ["مفتاح ذكاء اصطناعي", /\b(sk-[A-Za-z0-9_-]{20,}|sk-or-v1-[a-f0-9]{20,}|gsk_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abp]-[A-Za-z0-9-]{20,})\b/g],
   ["حساب خدمة Google", /"type"\s*:\s*"service_account"/g],
   ["ملف ختم", /cachet\.png/g],
+  // وثيقة زبون مكتوبة داخل الكود (23/12/2026): اسم زبون ثابت، أو 3 أسطر متتالية فيها كمية وسعر بأرقام ثابتة
+  ["اسم زبون ثابت في الكود", /clientName['"]?\s*(?:\)\s*\.value\s*=|[:=])\s*(['"`])(?!CLIENT EXEMPLE)[^'"`$<{+\n]{3,}\1/g],
+  ["جدول كميات وأسعار ثابت في الكود", /(?:\{desig['"]?\s*:\s*(['"])(?:(?!\1).)*\1[^{}]*?\bpu['"]?\s*:\s*['"]?\d[^{}]*\}\s*,?\s*){3,}/g],
 ];
+// أسماء زبائن سبق أن ظهرت: بصمتها فقط، لا الاسم (كلمتان متتاليتان بحروف لاتينية صغيرة)
+const NAMES = new Set(["286e583c7e6db5660d475ae873a1da7924017a8edcb791cd9e742cd9179241fd"]);
+const sha = (x) => crypto.createHash("sha256").update("egtph|" + x).digest("hex"), seen = new Map();
+const named = (t) => { const w = t.toLowerCase().match(/[a-z]{3,}/g) || []; for (let i = 1; i < w.length; i++) { const k = w[i - 1] + " " + w[i]; if (!seen.has(k)) seen.set(k, NAMES.has(sha(k))); if (seen.get(k)) return true; } return false; };
 // أرقام عامة معروفة ليست معطيات شخصية (مثل ثوابت تقنية) — تُضاف هنا عند الحاجة
 const ALLOW = [/^0+$/, /^1234567890/, /^9007199254740991$/];
 const hits = [];
@@ -25,6 +32,7 @@ const hits = [];
     if (!/\.(html?|js|mjs|json|md|txt|css|webmanifest|ya?ml|py)$/i.test(n) || /^\.github\/(guard|attack)\//.test(f)) continue;
     const t = fs.readFileSync(f, "utf8").replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g, "");
     for (const [name, re] of RULES) for (const m of t.matchAll(re)) if (!ALLOW.some((a) => a.test(m[0]))) hits.push([f, name, m.index]);
+    if (named(t)) hits.push([f, "اسم زبون معروف"]);
   }
 })(".");
 if (hits.length) {

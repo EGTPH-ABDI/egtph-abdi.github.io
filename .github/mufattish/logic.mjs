@@ -226,6 +226,12 @@ await test("gestion", "2026-12-22T10:00:00+01:00", LUM, async (lum) => {
   const b = [...document.querySelectorAll("#eg-subacc .acts button.g, #eg-subacc .eg-rs-chip, #tb-sub")]; return [b.length >= 4, b.filter((e) => __cr(e) < 4.5).map((e) => e.textContent.trim())];
 }, (r) => eq("التسيير: أزرار «تسديد» و«دفعة» والنص الرمادي مقروءة في الوضع النهاري", r, [true, []]));
 await test("lapayeparmois", "2026-12-22T10:00:00+01:00", null, () => [...new Set([...document.querySelectorAll("#finTable thead th")].map((e) => getComputedStyle(e).color))], (r) => eq("الأجور: عناوين «الحالة المالية الشاملة» بيضاء على الخلفية الداكنة", r, ["rgb(255, 255, 255)"]));
+// حماية وثائق الزبائن (23/12/2026): لا وثيقة مزروعة في الكود، ووثائق الهاتف القديمة تبقى كما هي
+await test("facture", "2026-12-22T10:00:00+01:00", null, () => {
+  const fresh = [db.clients.length, db.documents.length], doc = { id: "doc_x", type: "SITUATION ACTUELLE", num: "7/2026", date: "2026-06-18", clientName: "CLIENT EXEMPLE", clientId: "cli_x", tvaRate: "0", garantieRate: "0", items: [{ desig: "A", qty: "153.2", unit: "ML", pu: "2500" }], deductions: [{ date: "2026-05-07", desig: "V", amount: "1000" }], _mod: 5 };
+  localStorage.setItem(DB_KEY, JSON.stringify({ clients: [{ id: "cli_x", name: "CLIENT EXEMPLE", docs: ["doc_x"], _mod: 5 }], documents: [doc], currentDocId: "doc_x", pdf102Seeded: true })); loadDB();
+  const d = db.documents[0], t = calcTotals(d); return { fresh, kept: [db.clients.length, db.documents.length, d.id, d.items[0].qty, d.items[0].pu, d.deductions[0].amount], cur: db.currentDocId, nums: Object.values(t).some((v) => Math.abs(v - 382000) < 0.001) };
+}, (r) => { eq("الفواتير: هاتف جديد لا يجد وثيقة زبون مزروعة في الكود", r.fresh, [0, 0]); eq("الفواتير: وثيقة محفوظة على الهاتف تبقى كما هي", [r.kept, r.cur, r.nums], [[1, 1, "doc_x", "153.2", "2500", "1000"], "doc_x", true]); });
 if (!process.env.ONLY) { // اللوحة تُفتح على لوحة التحكم، لا على آخر برنامج
   APP = "dashboard"; const c = await b.newContext({ serviceWorkers: "block" }); await c.route((u) => u.host !== HOST, (r) => r.abort()); const p = await c.newPage(), got = [];
   for (const u of ["apps.html", "apps.html#facture", "apps.html?open=gestion"]) { await p.goto(`http://${HOST}/${u}`); await p.evaluate(() => localStorage.setItem("egtph_apps_shell_last_v4", "facture")); await p.goto("about:blank"); await p.goto(`http://${HOST}/${u}`); await p.waitForTimeout(800); got.push(await p.evaluate(() => !document.getElementById("dashboard").hidden)); }
