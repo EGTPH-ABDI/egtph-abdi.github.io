@@ -277,10 +277,10 @@ await test("facture", "2026-12-24T16:24:00+01:00", null, async () => {
   db.clients = [{ id: "c", name: "CLIENT EXEMPLE", docs: ["d"] }]; db.documents = [{ id: "d", type: "PROFORMA", num: "NT 02/2026", date: "2026-11-24", clientId: "c", clientName: "CLIENT EXEMPLE", tvaRate: "0.19", garantieRate: "0", deductions: [], items: [{ desig: "Chargement et transport de matériaux : TUF", qty: "7943", unit: "U", pu: "3000", avancement: 100 }, { desig: "TUF (provisoire)", qty: "137", unit: "U", pu: "3000", avancement: 100 }], gLink: { rec: "gr", stage: "all", item: 0, gp: 3000 }, gProv: { rec: "gr", base: 7300, total: 780, used: 643, left: 137 } }];
   const sum = () => (document.querySelector("#egReleveModal .egr-k.main b") || {}).textContent.replace(/[^\d,]/g, ""), its = () => db.documents[0].items.map((i) => +i.qty), out = {};
   egReleve("c"); await wait(300); out.noCloud = full; window.__egCloudOk = true; await wait(1500); out.start = [its(), sum()]; const f0 = full;
-  await wait(10500); out.idle = full - f0;
+  await egGestionLive(); await egGestionLive(); out.idle = full - f0;
   const put = (q) => { g.entries[1] = { id: "e1", recordId: "gr", materialId: "m", type: "truck", date: "2026-12-24", cols: q }; stamp++; };
-  put({ A: 100 }); await wait(10800); out.part = [its(), sum()]; put({ A: 371, B: 90 }); await wait(10800); out.over = [its(), sum()];
-  document.getElementById("egr-a").value = "5"; put({ A: 372, B: 90 }); await wait(10800); out.typing = [document.getElementById("egr-a").value, its()]; document.getElementById("egr-a").value = ""; await wait(10800); out.later = sum();
+  put({ A: 100 }); await egGestionLive(); out.part = [its(), sum()]; put({ A: 371, B: 90 }); await wait(10800); out.over = [its(), sum()];
+  document.getElementById("egr-a").value = "5"; put({ A: 372, B: 90 }); await egGestionLive(); out.typing = [document.getElementById("egr-a").value, its()]; document.getElementById("egr-a").value = ""; await egGestionLive(); out.later = sum();
   out.head = document.querySelector("#egReleveModal .egr-hd small").textContent; document.getElementById("egReleveModal").remove(); put({ A: 373, B: 90 }); egReleve("c"); await wait(400); out.open = sum(); return out;
 }, (r) => {
   eq("الفواتير الحيّة: لا قراءة قبل مزامنة الفواتير، ولا تحميل بلا جديد", [r.noCloud <= 1, r.idle], [true, 0]); eq("الفواتير الحيّة: المؤقت ينقص والمجموع ثابت", [r.start, r.part], [[[7943, 137], "28845600,00"], [[8043, 37], "28845600,00"]]);
@@ -299,6 +299,18 @@ await test("gestion", "2026-12-24T16:30:00+01:00", null, async () => {
 }, (r) => { eq("Pointage: 75 ساعة، المجموع والباقي بعد الدفعة", [r.all, r.start], [[75, 75000, 45000], "2026-12-13"]); eq("Pointage: كل أسبوع فاتورة واحدة", r.inv, [["2026-12-17", 1, 46, 46000], ["2026-12-22", 1, 29, 29000]]);
   eq("Pointage: يوم مكرر أو وقت مقلوب أو ساعات غير مفهومة أو بلا سعر مرفوض", [r.no, r.same], [[false, false, false, false], [75, 75000, 45000]]); eq("Pointage: يوم بسعر آخر لا يغيّر الأيام السابقة، وحذفه يرجع الحساب", [r.mixed, r.back], [[[82.5, 84000, 54000], [[29, 1000], [7.5, 1200]]], [75, 75000, 45000]]);
   eq("Pointage: الجدول وتاريخ البداية في بطاقة المورد، ولا يظهر لغير كراء الآلات", [r.box, r.card, r.other], [9, true, false]); });
+// أمر المسير (24/12/2026): التسبيق الزائد لا يُخصم من الساعات والمكافآت والمهمة، ولا يضيع: يُرحَّل إلى راتبه القادم. الغياب وقسط الدين يُخصمان
+await test("lapayeparmois", "2026-12-24T17:00:00+01:00", null, async () => {
+  const wait = (n) => new Promise((r) => setTimeout(r, n)); await wait(50); _ensureCollections(); window.EGTPH_SYNC = { status: () => ({ running: false, outbox: null, pending: 0 }), save: async () => ({ ok: true }), flush: async () => true };
+  const w = { id: "T1", name: "تجربة", startDate: "2026-12-01", day: 1, payday: 1, salary: 45000 }; const base = () => { DB.workers = [w]; ["advances", "debts", "hours", "absences", "bonuses", "meals"].forEach((k) => (DB[k] = {})); DB.hours = { T1: [{ id: "h1", total: 5000, hours: 10, date: "23/12/2026", realDate: "2026-12-23" }] }; };
+  const adv = async (q) => { openAdvModal("T1"); document.getElementById("adv_amt").value = q; document.getElementById("adv_date").value = "2026-12-24"; const p = saveAdv(); for (let i = 0; i < 20; i++) { await wait(100); const o = document.getElementById("mAdvX"); if (o && o.classList.contains("open")) { document.getElementById("mAdvX_ok").click(); break; } } return p; };
+  const net = () => { const n = workerNetNow("T1"); return [payCuts("T1", 5000), n.total, n.lines.filter((l) => /زائد على/.test(l.t)).length]; }, out = {};
+  base(); out.saved = await adv(50000); out.rows = Object.values(DB.advances.T1).flat().map((r) => [Math.round(+r.amount), String(r.cycleStart || "").slice(0, 7)]).sort((a, b) => b[0] - a[0]); out.next = [calcMonthStatus("T1", 11, 2026).totAdv, calcMonthStatus("T1", 0, 2027).totAdv]; out.net = net();
+  payNetNow("T1"); await wait(300); out.win = [document.querySelectorAll(".pay_cut").length, document.getElementById("pay_tot").textContent.replace(/[^\d,]/g, "")]; const f0 = calcFinalSettlement(w).netFinal; DB.hours.T1[0].paid = true; out.once = f0 - calcFinalSettlement(w).netFinal; out.kept = Object.values(DB.advances.T1).flat().reduce((t, r) => t + advGross(r), 0);
+  base(); await adv(50000); DB.absences = { T1: [{ id: "x1", date: "20/12/2026", days: 1, deduct: 1500, _mod: 1 }] }; out.abs = [absToCut("T1").length, payCuts("T1", 5000)]; return out;
+}, (r) => {
+  eq("الأجور: تسبيق فوق الراتب يُرحَّل الزائد منه إلى الدورة القادمة ولا يضيع", [r.saved, r.rows.map((x) => x[0]), r.next, r.kept], [true, [45000, 5000], [45000, 5000], 50000]);
+  eq("الأجور: التسبيق الزائد لا يُخصم من الساعات (الحساب ونافذة الدفع)", [r.net, r.win, r.once], [[{ abs: 0, debt: 0, over: 0 }, 5000, 0], [0, "5000,00"], 5000]); eq("الأجور: الغياب يبقى يُخصم من الساعات كما أمر المسير", r.abs, [1, { abs: 1500, debt: 0, over: 0 }]); });
 { // لا eval ولا Function في صفحة تمنعهما سياستها، ولا في الملفات المشتركة
   const EV = /(?<![\w.$])(?:new\s+)?Function\s*\(\s*['"`\w]|(?<![\w.$"'])eval\s*\(\s*[\w'"`]/, hit = [];
   for (const f of fs.readdirSync(ROOT).flatMap((n) => (/^egtph-.*\.js$|\.html$/.test(n) ? [n] : fs.existsSync(path.join(ROOT, n, "index.html")) ? [n + "/index.html"] : []))) { const t = fs.readFileSync(path.join(ROOT, f), "utf8"), csp = (t.match(/Content-Security-Policy[^>]*/) || [""])[0]; if (!/(?<!wasm-)unsafe-eval/.test(csp) && EV.test(t.replace(/^\s*(?:\/\/|\*).*$/gm, ""))) hit.push(f); }
