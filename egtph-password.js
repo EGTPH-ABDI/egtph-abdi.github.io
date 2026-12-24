@@ -1,8 +1,10 @@
 /* EGTPH — كلمة السر الواحدة لكل البرامج: تغييرها من اللوحة، واسترجاعها إذا نُسيت (24/12/2026)
    - كل برنامج له مشروع Firebase مستقل، وكلمة السر واحدة فيها كلها. التغيير يتم في كلها أو لا يتم في أي منها:
      تُفحص الكلمة الحالية في كل المشاريع أولاً، ثم تُغيَّر واحداً واحداً، وأي فشل يُرجع ما تغيّر إلى الكلمة القديمة.
-   - لا تُحفظ كلمة السر هنا ولا تُرسل إلا إلى Google (Firebase Authentication).
-   - النسيان: Face ID إن كان يحفظها على هذا الجهاز، وإلا رسالة استرجاع من كل مشروع إلى بريد المالك. */
+   - النسيان (طلب المسير 24/12: رابط واحد لا عشرة): رسالة واحدة تغيّر كلمة اللوحة، ثم تأخذ اللوحة «نسخة الاسترجاع»
+     وتغيّر بها بقية المشاريع وحدها. بلا نسخة: رسالة لكل مشروع كما كان.
+   - نسخة الاسترجاع: كلمة السر مشفّرة AES-256-GCM في egtph-apps/_recovery، ومفتاحها في مكان آخر: ملف حساب المالك نفسه
+     (photoUrl في Firebase Authentication)، ولا يقرأه إلا من دخل بحساب المالك. من يقرأ القاعدة وحدها أو نسخها الاحتياطية لا يفك شيئاً. */
 (function (global) {
   "use strict";
   var IDT = "https://identitytoolkit.googleapis.com/v1/accounts:";
@@ -20,7 +22,44 @@
   }
   function signIn(p, email, pw) { return api("signInWithPassword", p.key, { email: email, password: pw, returnSecureToken: true }); }
   function setPw(p, idToken, pw) { return api("update", p.key, { idToken: idToken, password: pw, returnSecureToken: true }); }
-  function sendReset(p, email, lang) { return api("sendOobCode", p.key, { requestType: "PASSWORD_RESET", email: email }, lang || "ar"); }
+  function sendReset(p, email, lang, back) {
+    var b = { requestType: "PASSWORD_RESET", email: email }; if (back) b.continueUrl = back;
+    /* رابط «متابعة» يرجع إلى اللوحة؛ إن رفض المشروع هذا العنوان تُرسل الرسالة بدونه */
+    return api("sendOobCode", p.key, b, lang || "ar").catch(function (e) { if (back && /CONTINUE_URI|UNAUTHORIZED_DOMAIN/.test(e.code)) return sendReset(p, email, lang); throw e; });
+  }
+
+  // ── نسخة الاسترجاع (للرابط الواحد)
+  var MARK = "#egr=";
+  function enc(u) { var s = ""; u = new Uint8Array(u); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function dec(s) { s = atob(s.replace(/-/g, "+").replace(/_/g, "/")); var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function recUrl(db, tok, id) { return db + "/egtph-apps/_recovery" + (id ? "/" + id : "") + ".json?auth=" + encodeURIComponent(tok); }
+  function recPut(url, v) { return fetch(url, { method: "PUT", body: JSON.stringify(v) }).then(function (r) { if (!r.ok) throw { code: "HTTP_" + r.status }; }, function () { throw { code: "NETWORK" }; }); }
+  /* يُرجع {pw} أو null إذا لا توجد نسخة صالحة. انقطاع الشبكة = خطأ، لا «لا توجد» */
+  function recLoad(p, db, tok) {
+    return api("lookup", p.key, { idToken: tok }).then(function (d) {
+      var u = String((d.users && d.users[0] && d.users[0].photoUrl) || ""), i = u.indexOf(MARK), k = i < 0 ? [] : u.slice(i + MARK.length).split(".");
+      if (k.length !== 2 || !/^[\w-]{8,}$/.test(k[0])) return null;
+      return fetch(recUrl(db, tok, k[0])).then(function (r) { if (!r.ok) throw { code: "HTTP_" + r.status }; return r.json(); }, function () { throw { code: "NETWORK" }; }).then(function (v) {
+        if (!v || !v.iv || !v.ct) return null;
+        return crypto.subtle.importKey("raw", dec(k[1]), "AES-GCM", false, ["decrypt"]).then(function (key) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: dec(v.iv) }, key, dec(v.ct)); })
+          .then(function (b) { var x = JSON.parse(new TextDecoder().decode(b)); return x && x.pw ? x : null; }, function () { return null; });
+      });
+    });
+  }
+  /* الترتيب مقصود: النسخة الجديدة، ثم مفتاحها، ثم حذف القديمة. انقطاع في أي لحظة يترك نسخة صالحة */
+  function recSave(p, db, email, pw) {
+    return signIn(p, email, pw).then(function (d) {
+      return recLoad(p, db, d.idToken).catch(function () { return null; }).then(function (x) {
+        if (x && x.pw === pw && x.email === email) return true;
+        var raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12)), id = enc(crypto.getRandomValues(new Uint8Array(9))), row;
+        return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]).then(function (key) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify({ email: email, pw: pw }))); })
+          .then(function (ct) { row = { iv: enc(iv), ct: enc(ct), at: Date.now() }; return recPut(recUrl(db, d.idToken, id), row); })
+          .then(function () { return api("update", p.key, { idToken: d.idToken, photoUrl: "https://egtph-abdi.github.io/icons/icon-180.png" + MARK + id + "." + enc(raw), returnSecureToken: false }); })
+          .then(function () { var all = {}; all[id] = row; return recPut(recUrl(db, d.idToken), all).catch(function () {}); })
+          .then(function () { return true; });
+      });
+    });
+  }
   function wrongPw(c) { return /INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(c || ""); }
 
   /* المشاريع بلا تكرار: برنامجان على نفس المشروع (التسيير والفواتير) = تغيير واحد. اللوحة أولاً في القائمة، وتُغيَّر أخيراً */
@@ -84,7 +123,7 @@
     });
   }
 
-  var CORE = { projects: projects, extras: extras, check: check, changeAll: changeAll, sendReset: sendReset, MIN: MIN };
+  var CORE = { projects: projects, extras: extras, check: check, changeAll: changeAll, sendReset: sendReset, recSave: recSave, recLoad: recLoad, MIN: MIN };
   if (typeof document === "undefined") { global.EGPWCore = CORE; return; }
 
   // ───────────────────────── الواجهة ─────────────────────────
@@ -119,10 +158,10 @@
     "#egpw .f button{position:absolute;right:5px;top:5px;min-height:38px;border:0;background:#f0eee7;padding:4px 12px;font-size:.85rem}" +
     "#egpw input:focus{outline:2px solid #1d5fa8;outline-offset:1px}#egpw p{margin:6px 0;line-height:1.7;font-size:.95rem;color:#3a4252}#egpw .m{min-height:1.4em;font-weight:600}#egpw .m.no{color:#a3231c}#egpw .m.ok{color:#17663a}" +
     "#egpw ul{list-style:none;margin:12px 0 0;padding:0;border:1px solid #e3e0d6;border-radius:14px;background:#fff}#egpw li{display:flex;align-items:center;gap:10px;padding:10px 12px;font-size:.93rem;color:#1c2330}#egpw li+li{border-top:1px solid #efece4}" +
-    "#egpw li b{flex:1;font-weight:600}#egpw li small{display:block;font-weight:400;color:#5a6271;font-size:.8rem;direction:ltr;text-align:start;overflow-wrap:anywhere}#egpw li span{font-size:.86rem;font-weight:600;color:#5a6271;text-align:end}#egpw li .ok{color:#17663a}#egpw li .no{color:#a3231c}#egpw li button{min-height:38px;padding:4px 10px;font-size:.85rem}";
+    "#egpw li b{flex:1;font-weight:600}#egpw li small{display:block;font-weight:400;color:#5a6271;font-size:.8rem;direction:ltr;text-align:start;overflow-wrap:anywhere}#egpw li span{font-size:.86rem;font-weight:600;color:#5a6271;text-align:end}#egpw li .ok{color:#17663a}#egpw li .no{color:#a3231c}";
   var ST = {
     ok: ["الكلمة الحالية صحيحة", "mot de passe actuel correct", "ok"], work: ["جارٍ التغيير…", "modification…", ""], done: ["✓ تغيّرت", "✓ modifié", "ok"], back: ["أُرجعت القديمة", "ancien rétabli", ""],
-    stuck: ["⚠️ بقيت فيه الجديدة", "⚠️ nouveau conservé", "no"], sent: ["أُرسلت الرسالة", "e-mail envoyé", "ok"], match: ["✓ جاهز", "✓ prêt", "ok"], wait: ["لم تُغيَّر بعد", "pas encore modifié", ""], "": ["", "", ""]
+    stuck: ["⚠️ بقيت فيه الجديدة", "⚠️ nouveau conservé", "no"], sent: ["أُرسلت الرسالة", "e-mail envoyé", "ok"], wait: ["لم تُغيَّر بعد", "pas encore modifié", ""], "": ["", "", ""]
   };
 
   function shell(title, html) {
@@ -142,12 +181,12 @@
   function say(m, k) { var e = $("pwM"); if (e) { e.textContent = m; e.className = "m " + (k || ""); } }
   function field(id, label, ac) { return '<label for="' + id + '">' + E(label) + '</label><div class="f"><input type="password" id="' + id + '" autocomplete="' + ac + '" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" data-eye="' + id + '">' + E(t("إظهار", "Afficher")) + "</button></div>"; }
   function lock(v) { busy = v; if (box) box.querySelectorAll("button:not(#pwX),input").forEach(function (b) { b.disabled = v; }); }
-  function paint(btn) {
+  function paint() {
     var u = $("pwL"); if (!u) return;
     u.hidden = false;
     u.innerHTML = L.map(function (p, i) {
       var s = ST[p.st] || (p.st === "bad" || p.st === "fail" ? [why(p.err), why(p.err), "no"] : ["…", "…", ""]);
-      return "<li><b>" + E(nameOf(p)) + (btn && p.proj ? "<small>" + E(p.proj) + "</small>" : "") + '</b><span class="' + s[2] + '">' + E(t(s[0], s[1])) + "</span>" + (btn && p.st !== "match" ? '<button type="button" data-re="' + i + '">' + E(p.st === "sent" ? t("إعادة", "Renvoyer") : t("إرسال", "Envoyer")) + "</button>" : "") + "</li>";
+      return "<li><b>" + E(nameOf(p)) + (p.st === "sent" ? "<small>" + E(p.proj) + "</small>" : "") + '</b><span class="' + s[2] + '">' + E(t(s[0], s[1])) + "</span>" + "</li>";
     }).join("");
   }
   function newOk(a, b, old) {
@@ -169,7 +208,13 @@
       field("pwN1", t("كلمة السر الجديدة", "Nouveau mot de passe"), "new-password") + field("pwN2", t("أعد كتابة الجديدة", "Répétez le nouveau"), "new-password") +
       '<button type="submit" class="g" id="pwGo">' + E(t("تغيير في كل البرامج", "Modifier partout")) + "</button></form>" +
       '<p class="m" id="pwM" aria-live="polite"></p><ul id="pwL" hidden></ul><div id="pwA"></div>' +
-      '<button type="button" class="lnk" id="pwFg">' + E(t("نسيت كلمة السر الحالية", "Mot de passe actuel oublié")) + "</button>");
+      '<button type="button" class="lnk" id="pwFg">' + E(t("نسيت كلمة السر الحالية", "Mot de passe actuel oublié")) + '</button><p id="pwR" style="font-size:.86rem"></p>');
+    /* هل الرابط الواحد جاهز؟ */
+    C.idToken().then(function (tok) { return tok ? recLoad(projects(C)[0], C.mainDb, tok) : undefined; }).then(function (x) {
+      var e = $("pwR"); if (!e || x === undefined) return;
+      e.textContent = x ? t("✓ إذا نسيتها: يكفي رابط واحد في البريد لكل البرامج.", "✓ En cas d’oubli : un seul lien par e-mail pour tout.") : t("الرابط الواحد غير جاهز بعد: يجهز وحده عند أول دخول بكلمة السر أو Face ID.", "Lien unique pas encore prêt : il le sera à la prochaine connexion par mot de passe ou Face ID.");
+      e.dataset.ready = x ? "1" : "0";
+    }).catch(function () {});
     if (fc) $("pwFace").onclick = function () {
       say(t("جارٍ فتح Face ID…", "Ouverture de Face ID…"));
       C.faceGet().then(function (x) { old = x.pw; $("pwOldBox").hidden = true; $("pwFace").hidden = true; say(t("✓ أُخذت الكلمة الحالية من Face ID. اكتب الجديدة.", "✓ Mot de passe actuel récupéré. Saisissez le nouveau."), "ok"); $("pwN1").focus(); })
@@ -221,7 +266,8 @@
     return changeAll(good, a, function () { paint(); }).then(function (r) {
       if (!r.ok) {
         lock(false); paint();
-        if (r.stuck.length) say(t("توقف التغيير عند «", "Arrêt sur « ") + nameOf(r.at) + t("» (", " » (") + why(r.code) + t("). قد تكون الكلمة الجديدة بقيت في: ", "). Le nouveau mot de passe est peut-être resté dans : ") + r.stuck.map(nameOf).join("، ") + t(". أعد المحاولة بنفس الكلمتين.", ". Réessayez avec les mêmes mots de passe."), "no");
+        if (good.indexOf(L[0]) < 0) say(t("توقف عند «", "Arrêt sur « ") + nameOf(r.at) + t("»: ", " » : ") + why(r.code) + t(". اللوحة تغيّرت والبقية لم تكتمل. اضغط «تطبيق في كل البرامج» مرة أخرى بنفس الكلمة.", ". Réappuyez sur « Appliquer partout » avec le même mot de passe."), "no");
+        else if (r.stuck.length) say(t("توقف التغيير عند «", "Arrêt sur « ") + nameOf(r.at) + t("» (", " » (") + why(r.code) + t("). قد تكون الكلمة الجديدة بقيت في: ", "). Le nouveau mot de passe est peut-être resté dans : ") + r.stuck.map(nameOf).join("، ") + t(". أعد المحاولة بنفس الكلمتين.", ". Réessayez avec les mêmes mots de passe."), "no");
         else say(t("لم تتغير كلمة السر. السبب في «", "Mot de passe inchangé. Cause, « ") + nameOf(r.at) + t("»: ", " » : ") + why(r.code) + t(". بقيت القديمة في كل البرامج.", ". L’ancien reste valable partout."), "no");
         return;
       }
@@ -240,55 +286,79 @@
       '<p class="m ok" id="pwM">' + E(t("✓ الكلمة الجديدة تعمل الآن في اللوحة وفي البرامج المعلَّمة ✓.", "✓ Le nouveau mot de passe est actif dans le tableau et les applications marquées ✓.")) + "</p>" +
       (diff && diff.length ? "<p>" + E(t("في البرامج الأخرى: افتح رسالة الاسترجاع في بريدك واكتب نفس الكلمة الجديدة.", "Pour les autres : ouvrez l’e-mail reçu et saisissez le même mot de passe.")) + "</p>" : "") +
       "<p>" + E(t("الأجهزة الأخرى تطلب الكلمة الجديدة مرة واحدة.", "Les autres appareils demanderont le nouveau mot de passe une fois.")) + "</p>" +
-      (inOk ? "" : "<p>" + E(t("سجّل الدخول الآن بالكلمة الجديدة.", "Reconnectez-vous avec le nouveau mot de passe.")) + "</p>") + '<ul id="pwL"></ul>' +
+      (inOk === "link" ? "<p>" + E(t("✓ إذا نسيتها يوماً، يكفي رابط واحد في البريد.", "✓ En cas d’oubli, un seul lien par e-mail suffira.")) + "</p>" : "") + (inOk ? "" : "<p>" + E(t("سجّل الدخول الآن بالكلمة الجديدة.", "Reconnectez-vous avec le nouveau mot de passe.")) + "</p>") + '<ul id="pwL"></ul>' +
       (face && inOk ? '<button type="button" class="g" id="pwV">' + E(t("حفظ الجديدة لـ Face ID على هذا الجهاز", "Enregistrer pour Face ID sur cet appareil")) + "</button>" : "") +
       '<button type="button" class="w" id="pwOk">' + E(t("تم", "Terminé")) + "</button>");
     paint(); $("pwOk").onclick = close;
     if ($("pwV")) $("pwV").onclick = function () { var b = this; b.disabled = true; C.faceSave().then(function () { b.textContent = t("✓ حُفظت لـ Face ID", "✓ Enregistré pour Face ID"); }).catch(function (e) { b.disabled = false; say(C.faceErr(e), "no"); }); };
   }
 
-  // ── نسيت كلمة السر
-  function forgot() {
+  // ── نسيت كلمة السر: رابط واحد
+  function forgot(back) {
     L = projects(C); L.forEach(function (p) { p.st = ""; });
-    var fc = C.canFace();
-    shell(t("نسيت كلمة السر", "Mot de passe oublié"),
+    var fc = C.canFace() && !back, main = L[0];
+    shell(back ? t("خطوة أخيرة", "Dernière étape") : t("نسيت كلمة السر", "Mot de passe oublié"),
       (fc ? "<p>" + E(t("هذا الجهاز يحفظها بـ Face ID، فلا تحتاج إلى البريد.", "Cet appareil la conserve avec Face ID, pas besoin d’e-mail.")) + '</p><button type="button" class="g" id="pwByFace">' + E(t("تغييرها بـ Face ID", "La changer avec Face ID")) + '</button><p style="margin-top:16px">' + E(t("أو بالبريد:", "Ou par e-mail :")) + "</p>" : "") +
-      "<p>" + E(t("1. اضغط «إرسال الرسائل». تصلك رسالة لكل برنامج على ", "1. Envoyez les e-mails. Vous en recevrez un par application à ")) + '<bdi dir="ltr">' + E(C.shownEmail()) + "</bdi>" + E(t("، وابحث أيضاً في «Spam».", " (vérifiez aussi les spams).")) + " " + E(t("اسم المشروع مكتوب تحت كل برنامج، وتجده في بريد المرسل.", "Le nom du projet, sous chaque application, figure dans l’adresse de l’expéditeur.")) + "</p>" +
-      "<p>" + E(t("2. افتح كل رسالة واضغط الرابط، واكتب نفس الكلمة الجديدة في كل مرة.", "2. Ouvrez chaque lien et saisissez le même nouveau mot de passe.")) + "</p>" +
-      "<p>" + E(t("3. ارجع إلى هنا واكتبها لنتأكد من كل البرامج.", "3. Revenez ici et saisissez-le pour tout vérifier.")) + "</p>" +
-      '<button type="button" class="' + (fc ? "w" : "g") + '" id="pwSend">' + E(t("إرسال الرسائل", "Envoyer les e-mails")) + '</button><ul id="pwL" hidden></ul>' +
-      '<form id="pwF"><input type="text" autocomplete="username" value="' + E(C.email) + '" style="display:none">' + field("pwN1", t("كلمة السر الجديدة، بعد فتح الروابط", "Nouveau mot de passe, après les liens"), "new-password") +
-      '<button type="submit" class="w">' + E(t("تحقق وادخل", "Vérifier et entrer")) + '</button></form><p class="m" id="pwM" aria-live="polite"></p>');
+      (back ? "<p>" + E(t("اكتب الكلمة الجديدة التي اخترتها الآن في الرابط. اللوحة تضعها في كل البرامج وحدها.", "Saisissez le mot de passe que vous venez de choisir : le tableau l’applique à toutes les applications.")) + "</p>" :
+        "<p>" + E(t("1. اضغط الزر. تصلك رسالة واحدة على ", "1. Un seul e-mail sera envoyé à ")) + '<bdi dir="ltr">' + E(C.shownEmail()) + "</bdi>" + E(t(" (ابحث أيضاً في «Spam»).", " (vérifiez les spams).")) + "</p>" +
+        "<p>" + E(t("2. افتح الرابط واكتب كلمة السر الجديدة.", "2. Ouvrez le lien et choisissez le nouveau mot de passe.")) + "</p>" +
+        "<p>" + E(t("3. اكتبها هنا أيضاً. اللوحة تضعها في كل البرامج وحدها.", "3. Saisissez-le aussi ici : le tableau l’applique partout.")) + "</p>" +
+        '<button type="button" class="' + (fc ? "w" : "g") + '" id="pwSend">' + E(t("إرسال الرابط", "Envoyer le lien")) + "</button>") +
+      '<form id="pwF"><input type="text" autocomplete="username" value="' + E(C.email) + '" style="display:none">' + field("pwN1", back ? t("كلمة السر الجديدة", "Nouveau mot de passe") : t("كلمة السر الجديدة، بعد فتح الرابط", "Nouveau mot de passe, après le lien"), "new-password") +
+      '<button type="submit" class="' + (back ? "g" : "w") + '" id="pwEnd">' + E(t("تطبيق في كل البرامج", "Appliquer partout")) + '</button></form><p class="m" id="pwM" aria-live="polite"></p><ul id="pwL" hidden></ul><div id="pwA"></div>' +
+      (back ? '<button type="button" class="lnk" id="pwAgain">' + E(t("لم يصلني الرابط", "Je n’ai pas reçu le lien")) + "</button>" : ""));
     if (fc) $("pwByFace").onclick = function () { change(); $("pwFace").click(); };
-    function mail(ps) {
+    if (back) $("pwAgain").onclick = function () { if (!busy) forgot(); };
+    else $("pwSend").onclick = function () {
       if (busy) return; lock(true); say(t("جارٍ الإرسال…", "Envoi…"));
-      return ps.reduce(function (q, p) { return q.then(function () { return sendReset(p, C.email, C.lang()).then(function () { p.st = "sent"; }, function (e) { p.st = "fail"; p.err = e.code; }).then(function () { paint(true); }); }); }, Promise.resolve()).then(function () {
-        lock(false); wire(); var bad = ps.filter(function (p) { return p.st === "fail"; });
-        if (bad.length) say(t("لم تُرسل إلى: ", "Non envoyé : ") + bad.map(nameOf).join("، ") + " (" + why(bad[0].err) + ")", "no"); else say(t("✓ أُرسلت. افتح بريدك.", "✓ Envoyé. Ouvrez votre messagerie."), "ok");
-      });
-    }
-    function wire() { box.querySelectorAll("[data-re]").forEach(function (b) { b.onclick = function () { mail([L[+b.dataset.re]]); }; }); }
-    $("pwSend").onclick = function () { mail(L.filter(function (p) { return p.st !== "match"; })); };
+      sendReset(main, C.email, C.lang(), location.origin + "/apps.html?password=finish").then(function () { lock(false); $("pwSend").textContent = t("إعادة الإرسال", "Renvoyer"); say(t("✓ أُرسل الرابط. افتح بريدك.", "✓ Lien envoyé. Ouvrez votre messagerie."), "ok"); },
+        function (e) { lock(false); say(t("لم يُرسل الرابط: ", "Lien non envoyé : ") + why(e.code), "no"); });
+    };
     $("pwF").onsubmit = function (ev) {
       ev.preventDefault(); if (busy) return;
-      var a = $("pwN1").value; if (!a) return say(t("اكتب كلمة السر الجديدة.", "Saisissez le nouveau mot de passe."), "no");
-      lock(true); say(t("أتحقق من كل البرامج…", "Vérification…"));
-      check(L, C.email, a).then(function () {
-        var d = L.filter(function (p) { return p.id === "dossier"; })[0];
-        if (!d || !d.tok || L.some(function (p) { return p.extra; })) return;
-        return extras(L, d.tok.idToken).then(function (x) { L = L.concat(x); return check(x, C.email, a); }, function () {});
-      }).then(function () {
-        var left = L.filter(function (p) { return p.st !== "ok"; });
-        L.forEach(function (p) { p.st = p.st === "ok" ? "match" : p.st === "bad" ? "wait" : p.st; });
-        if (left.length) { lock(false); paint(true); wire(); return say(t("بقي " + left.length + ": افتح رسائلها واكتب نفس الكلمة، ثم أعد التحقق.", "Reste " + left.length + " : ouvrez leurs e-mails, puis revérifiez."), "no"); }
-        return C.relogin(C.email, a).catch(function () { return false; }).then(function (ok) { L.forEach(function (p) { p.st = "done"; }); lock(false); finish(a, ok); });
-      });
+      var a = $("pwN1").value; $("pwA").innerHTML = "";
+      if (!a) return say(t("اكتب كلمة السر الجديدة.", "Saisissez le nouveau mot de passe."), "no");
+      spread(a);
     };
+  }
+  /* اللوحة قبلت الكلمة الجديدة (من الرابط): تُنقل إلى بقية المشاريع بنسخة الاسترجاع */
+  function spread(a) {
+    var old = null, rest;
+    L = projects(C); lock(true); say(t("أتحقق من الكلمة الجديدة…", "Vérification…"));
+    check([L[0]], C.email, a).then(function () {
+      if (L[0].st === "bad") throw { stop: t("اللوحة لا تقبل هذه الكلمة. افتح الرابط في بريدك واكتبها هناك أولاً، ثم أعدها هنا.", "Mot de passe non reconnu : ouvrez d’abord le lien reçu, puis ressaisissez-le ici.") };
+      if (L[0].st !== "ok") throw { stop: why(L[0].err) };
+      L[0].st = "done"; paint();
+      return recLoad(L[0], C.mainDb, L[0].tok.idToken);
+    }).then(function (x) {
+      old = x && x.pw; rest = L.slice(1);
+      function settle(list) { /* الجديدة أصلاً = منتهٍ؛ وإلا القديمة من نسخة الاسترجاع */
+        return check(list, C.email, a).then(function () {
+          var b = list.filter(function (p) { return p.st === "bad"; }); list.forEach(function (p) { if (p.st === "ok") { p.st = "done"; p.neu = p.tok; } });
+          return old && b.length ? check(b, C.email, old) : b;
+        }).then(function () { paint(); });
+      }
+      return settle(rest).then(function () { var d = L.filter(function (p) { return p.id === "dossier"; })[0]; return extras(L, d && d.tok && d.tok.idToken); })
+        .then(function (x) { if (!x.length) return; L = L.concat(x); return settle(x); });
+    }).then(function () {
+      var fail = L.filter(function (p) { return p.st === "fail"; }), diff = L.filter(function (p) { return p.st === "bad"; });
+      if (fail.length) throw { stop: t("تعذّر الوصول إلى: ", "Inaccessible : ") + fail.map(nameOf).join("، ") + t(". أعد المحاولة بنفس الكلمة.", ". Réessayez avec le même mot de passe.") };
+      if (diff.length) {
+        diff.forEach(function (p) { p.st = "wait"; }); lock(false); paint();
+        say(old ? t("هذه البرامج كلمتها القديمة مختلفة: ", "Ancien mot de passe différent : ") + diff.map(nameOf).join("، ") : t("لا توجد نسخة استرجاع بعد، فتحتاج البرامج إلى رسالة لكل واحد هذه المرة فقط.", "Pas encore de copie de récupération : un e-mail par application, cette fois seulement."), "no");
+        $("pwA").innerHTML = '<button type="button" class="w" id="pwMail">' + E(t("أرسل " + diff.length + " رسائل لها، وغيّر البقية", "Envoyer " + diff.length + " e-mails, modifier les autres")) + "</button>";
+        $("pwMail").onclick = function () { $("pwA").innerHTML = ""; lock(true); diff.forEach(function (p) { p.st = "bad"; }); apply(old, a, diff); };
+        return;
+      }
+      return apply(old, a);
+    }).catch(function (e) { lock(false); paint(); if (L[0].st === "bad" && $("pwL")) $("pwL").hidden = true; say(e.stop || why(e.code || e), "no"); });
   }
 
   global.EGPW = {
     core: CORE,
     setup: function (cfg) { C = cfg; },
-    open: function (mode) { if (!C) return; if (C.viewer()) return C.toast(t("حساب العرض لا يغيّر كلمة السر.", "Le compte lecture ne peut pas changer le mot de passe.")); C.email = C.getEmail(); mode === "forgot" ? forgot() : change(); }
+    /* تُستدعى بعد كل دخول ناجح بكلمة السر أو Face ID: تجهّز الرابط الواحد */
+    remember: function (email, pw) { return recSave(projects(C)[0], C.mainDb, email, pw); },
+    open: function (mode) { if (!C) return; if (C.viewer()) return C.toast(t("حساب العرض لا يغيّر كلمة السر.", "Le compte lecture ne peut pas changer le mot de passe.")); C.email = C.getEmail(); mode === "forgot" ? forgot() : mode === "finish" ? forgot(true) : change(); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

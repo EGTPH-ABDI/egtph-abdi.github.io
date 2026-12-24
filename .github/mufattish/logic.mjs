@@ -322,17 +322,22 @@ await test("lapayeparmois", "2026-12-24T17:00:00+01:00", null, async () => {
 if (!process.env.ONLY || process.env.ONLY.split(",").includes("dashboard")) { APP = "dashboard"; try {
   const OWNER = /OWNER_UID="([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "apps.html"), "utf8"))[1], J = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const world = async (set = {}) => {
-    const w = { pw: {}, mails: [], updates: 0, order: [], fail: null, down: false }, c = await b.newContext({ serviceWorkers: "block" }), p = await c.newPage();
+    const w = { pw: {}, db: {}, photo: "", mails: [], cont: "", updates: 0, order: [], fail: null, down: false }, c = await b.newContext({ serviceWorkers: "block" }), p = await c.newPage();
     await c.route((u) => u.host !== HOST, async (r) => {
-      const u = new URL(r.request().url()); if (u.host !== "identitytoolkit.googleapis.com") return /settings\/bases\.json/.test(u.pathname) ? r.fulfill({ json: set.bases || null }) : r.abort();
+      const u = new URL(r.request().url()); if (u.host !== "identitytoolkit.googleapis.com") {
+        const q = r.request(), H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, n = /egtph-apps\/_recovery(?:\/([\w-]+))?\.json/.exec(u.pathname);
+        if (n) { if (q.method() === "OPTIONS") return r.fulfill({ status: 200, headers: H }); if (w.down) return r.abort(); if (q.method() === "PUT") { const v = JSON.parse(q.postData()); if (n[1]) w.db[n[1]] = v; else w.db = v; } return r.fulfill({ headers: H, json: n[1] ? w.db[n[1]] || null : w.db }); }
+        return /settings\/bases\.json/.test(u.pathname) ? r.fulfill({ headers: H, json: set.bases || null }) : r.abort();
+      }
       const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: H });
       const k = u.searchParams.get("key"), fn = u.pathname.split(":").pop(), q = r.request().postDataJSON() || {}; if (!(k in w.pw)) w.pw[k] = (set.pw || {})[k] || "Old-pass-1";
       const tok = () => { const n = Math.floor(Date.now() / 1000); return { localId: OWNER, email: q.email, idToken: J({ alg: "none" }) + "." + J({ k, user_id: OWNER, sub: OWNER, iat: n, exp: n + 3600, auth_time: n }) + ".x", refreshToken: "r" + k, expiresIn: "3600" }; };
       const no = (m) => r.fulfill({ status: 400, headers: H, json: { error: { code: 400, message: m } } }), ok = (j) => r.fulfill({ headers: H, json: j });
       if (w.down) return r.abort();
       if (fn === "signInWithPassword") return q.password === w.pw[k] ? ok(tok()) : no("INVALID_LOGIN_CREDENTIALS");
-      if (fn === "lookup") return ok({ users: [{ localId: OWNER, email: "x@y.z", providerUserInfo: [], validSince: "0" }] });
-      if (fn === "sendOobCode") { w.mails.push(k); return ok({ email: q.email }); }
+      if (fn === "lookup") return ok({ users: [{ localId: OWNER, email: "x@y.z", photoUrl: w.photo || undefined, providerUserInfo: [], validSince: "0" }] });
+      if (fn === "sendOobCode") { w.mails.push(k); w.cont = q.continueUrl || w.cont; return ok({ email: q.email }); }
+      if (fn === "update" && q.photoUrl) { w.photo = q.photoUrl; return ok({}); }
       if (fn === "update") { w.updates++; w.order.push(k); if (w.fail && w.fail(k, w, q)) return w.down ? r.abort() : no("WEAK_PASSWORD : x"); w.pw[k] = q.password; return ok(tok()); }
       return no("X");
     });
@@ -353,9 +358,19 @@ if (!process.env.ONLY || process.env.ONLY.split(",").includes("dashboard")) { AP
   eq("كلمة السر: انقطاع الشبكة في الوسط يُقال بوضوح، والإعادة تكمل الباقي", [cut, /قد تكون الكلمة الجديدة بقيت/.test(mc), x.now()], ["3/10", true, "10/10"]); await x.c.close();
   const pay = "AIzaSyD6Up-mmyDwqhr0UMBmV3aI5Xv-TjvoMDA"; x = await world({ pw: { [pay]: "Other-9" }, bases: [{ url: "a" }, { url: "b", key: "AIzaEXTRA" }] }); await x.change("Old-pass-1", "New-pass-2"); const before = x.w.updates, md = await x.msg(); await x.p.click("#pwRest"); await x.p.waitForSelector("#pwOk");
   eq("كلمة السر: برنامج كلمته مختلفة يُذكر قبل أي تغيير، ثم رسالة له وحده، والقاعدة الإضافية تتغير", [before, /سجل الأجور الشهري/.test(md), x.w.mails, x.w.pw[pay], x.w.pw.AIzaEXTRA], [0, true, [pay], "Other-9", "New-pass-2"]); await x.c.close();
-  x = await world(); await x.p.click("#authForgot"); const hid = await x.p.evaluate(() => document.querySelector("#egpw bdi").textContent); await x.p.click("#pwSend"); await x.until(() => /أُرسلت/.test(document.getElementById("pwM").textContent)); const sent = new Set(x.w.mails).size;
-  for (const k of Object.keys(x.w.pw)) x.w.pw[k] = "New-pass-2"; x.w.pw[pay] = "Old-pass-1"; await x.p.fill("#pwN1", "New-pass-2"); await x.p.click("#pwF button[type=submit]"); await x.until(() => /بقي/.test(document.getElementById("pwM").textContent)); const left = await x.msg(); x.w.pw[pay] = "New-pass-2"; await x.p.click("#pwF button[type=submit]"); await x.p.waitForSelector("#pwOk");
-  eq("نسيت كلمة السر: رسالة لكل مشروع، والتحقق يذكر الناقص ثم يدخل", [sent, x.w.mails.length, hid.includes("•"), /بقي 1/.test(left), await x.p.evaluate(() => !document.getElementById("authGate").classList.contains("show"))], [10, 10, true, true, true]); await x.c.close();
+  // رابط واحد: دخول عادي مرة يجهّز نسخة الاسترجاع، ثم نسيان: رسالة واحدة تغيّر العشرة
+  const MAIN = /apiKey:"(AIzaSyC-[^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "apps.html"), "utf8"))[1], login = async (x, pw) => { await x.p.fill("#authEmail", "x@y.z"); await x.p.fill("#authPassword", pw); await x.p.click("#authSubmit"); await x.p.waitForTimeout(2500); }, end = async (x, pw) => { await x.p.fill("#pwN1", pw); await x.p.click("#pwEnd"); };
+  const again = async (x) => { await x.p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); indexedDB.deleteDatabase("firebaseLocalStorageDb"); }); await x.p.goto("about:blank"); await x.p.goto(`http://${HOST}/apps.html`); await x.p.waitForTimeout(900); };
+  x = await world(); await x.p.evaluate(() => { const o = EGPW.remember; EGPW.remember = (e, p) => o("abdiyoucefislam@gmail.com", p); }); await login(x, "Old-pass-1"); const row = JSON.stringify(x.w.db), key = x.w.photo.split(".").pop(), ready = await (async () => { await x.p.evaluate(() => EGPW.open("change")); await x.until(() => document.getElementById("pwR").dataset.ready); return x.p.evaluate(() => document.getElementById("pwR").dataset.ready); })(), split = ready === "1" && Object.keys(x.w.db).length === 1 && !row.includes("Old-pass") && !row.includes(key) && !x.w.photo.includes("Old-pass");
+  await again(x); const gate = await x.p.evaluate(() => document.getElementById("authGate").classList.contains("show")); await x.p.click("#authForgot"); const hid = await x.p.evaluate(() => document.querySelector("#egpw bdi").textContent); await x.p.click("#pwSend"); await x.until(() => /أُرسل الرابط/.test(document.getElementById("pwM").textContent));
+  await end(x, "New-pass-2"); await x.until(() => /لا تقبل هذه الكلمة/.test(document.getElementById("pwM").textContent)); const early = x.w.updates; x.w.pw[MAIN] = "New-pass-2"; await end(x, "New-pass-2"); await x.p.waitForSelector("#pwOk");
+  eq("نسيت كلمة السر: رابط واحد يغيّر المشاريع العشرة", [gate, x.w.mails, x.w.cont.endsWith("/apps.html?password=finish"), hid.includes("•"), early, x.now(), x.w.updates], [true, [MAIN], true, true, 0, "10/10", 9]);
+  eq("نسخة الاسترجاع: مشفّرة ومفتاحها ليس معها، وتتجدد بالكلمة الجديدة", [split, Object.keys(x.w.db).length, JSON.stringify(x.w.db) !== row, await x.p.evaluate(() => !document.getElementById("authGate").classList.contains("show"))], [true, 1, true, true]);
+  // بعد التغيير: نسيان ثانٍ مع انقطاع في الوسط ثم إعادة
+  await again(x); for (const k in x.w.pw) x.w.pw[k] = "New-pass-2"; x.w.pw[MAIN] = "Third-pass-3"; x.w.updates = 0; x.w.fail = (k, w) => { if (w.updates === 4) w.down = true; return w.down; }; await x.p.goto(`http://${HOST}/apps.html?password=finish`); await x.p.waitForSelector("#pwEnd"); await end(x, "Third-pass-3"); await x.until(() => /البقية لم تكتمل/.test(document.getElementById("pwM").textContent)); x.w.down = false; x.w.fail = null; await end(x, "Third-pass-3"); await x.p.waitForSelector("#pwOk");
+  eq("نسيت كلمة السر: انقطاع في الوسط ثم إعادة تكمل الكل دون رسالة أخرى", [Object.values(x.w.pw).filter((v) => v === "Third-pass-3").length, x.w.mails.length], [10, 1]); await x.c.close();
+  x = await world(); await x.p.goto(`http://${HOST}/apps.html?password=finish`); await x.p.waitForSelector("#pwEnd"); x.w.pw[MAIN] = "New-pass-2"; await end(x, "New-pass-2"); await x.p.waitForSelector("#pwMail"); const none = [x.w.updates, /لا توجد نسخة استرجاع/.test(await x.msg())]; await x.p.click("#pwMail"); await x.p.waitForSelector("#pwOk");
+  eq("نسيت كلمة السر: بلا نسخة استرجاع يقولها ولا يغيّر شيئاً، ثم رسالة لكل برنامج", [none, x.w.mails.length, x.w.updates], [[0, true], 9, 0]); await x.c.close();
 } catch (e) { fail("تعذّر فحص كلمة السر: " + e.message.split("\n")[0]); console.log("❌ كلمة السر — " + e.message.split("\n").slice(0, 3).join(" ")); } }
 if (!process.env.ONLY) { // اللوحة تُفتح على لوحة التحكم، لا على آخر برنامج
   APP = "dashboard"; const c = await b.newContext({ serviceWorkers: "block" }); await c.route((u) => u.host !== HOST, (r) => r.abort()); const p = await c.newPage(), got = [];

@@ -193,5 +193,12 @@
   "name": "كلمة السر: فشل برنامج لا يُرجع القديمة في البقية",
   "find": "return setPw(p, p.neu.idToken, p.oldPw)",
   "put": "return Promise.resolve()"
+ },
+ {
+  "app": "dashboard",
+  "file": "egtph-password.js",
+  "name": "نسخة الاسترجاع: المفتاح محفوظ مع النص المشفّر",
+  "find": "row = { iv: enc(iv), ct: enc(ct), at: Date.now() };",
+  "put": "row = { iv: enc(iv), ct: enc(ct), at: Date.now(), k: enc(raw) };"
  }
 ]
