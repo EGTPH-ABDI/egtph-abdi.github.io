@@ -442,7 +442,7 @@ footer{text-align:center;font-size:10px;color:var(--muted);padding:16px 12px 4px
 .mk-ref{appearance:none;border:1px solid var(--line);background:var(--cream);color:var(--ink);border-radius:9px;min-height:34px;padding:4px 10px;font:700 13px 'Saira','Cairo',sans-serif;cursor:pointer;white-space:nowrap;margin:2px 0 2px 4px;}
 .mk-ref.ok{background:var(--ok);color:#fff;border-color:var(--ok);}
 .mk-card p{font-size:12px;line-height:1.7;margin:8px 0;color:var(--ink);}.mk-card a{font-size:12px;font-weight:800;color:var(--gold-dk);}.mk-card em{font-style:normal;font-size:11px;color:var(--muted);margin-inline-start:12px;}
-.mk-own{margin:8px 0;padding:10px 12px;border-radius:10px;background:#e8f5ec;color:#14532d;line-height:1.7}.mk-own b{display:block}.mk-own bdi{white-space:nowrap}.mk-bad{margin-top:6px;color:#A3261B;font-size:12px;font-weight:800;line-height:1.6;}.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
+.mk-own{margin:8px 0;padding:10px 12px;border-radius:10px;background:#e8f5ec;color:#14532d;line-height:1.7}.mk-own b{display:block}.mk-own bdi{white-space:nowrap}.mk-eq{padding:8px 0;border-bottom:1px solid var(--line)}.mk-eq b{display:block;font-size:13px}.mk-eq small{display:block;font-size:11px;font-weight:600;color:var(--muted)}.mk-eq>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mk-eq .mk-ref{margin:0;min-height:40px}.mk-bad{margin-top:6px;color:#A3261B;font-size:12px;font-weight:800;line-height:1.6;}.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
 .catalog-source{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:3px;}
 .catalog-total{font-family:'Saira';font-weight:800;color:var(--gold-dk);}
 .catalog-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:10px;}
@@ -1638,19 +1638,25 @@ const MAKER_XREF={
  '32/925346':{r:['HiFi SH 74016']}
 };
 const MAKER_BY_MODEL={
- truck:{exact:1,t:'Shacman SX 3255 · F2000 · محرك WP10.290',u:HIFI_CAT+'application/shannqi/sx-3255',own:'الهواء: BEST FILTER BF20416 (خارجي) + BF20417 (داخلي) = AF25812 + AF25813',rows:[
-   ['زيت المحرك','HiFi SO 040',''],['المازوت','HiFi SN 25108',''],['الهواء · خارجي','HiFi SA 18075','AF25812 · BF20416'],['الهواء · داخلي','HiFi SA 18076','AF25813 · BF20417'],['زيت الدركسيون','HiFi SH 60582','من صفحة F2000 العامة']],
+ truck:{exact:1,t:'Shacman SX 3255 · F2000 · محرك WP10.290',u:HIFI_CAT+'application/shannqi/sx-3255',own:'الهواء: BEST FILTER BF20416 (خارجي) + BF20417 (داخلي)',eq:[
+   ['الخارجي BF20416 يعادل','','Fleetguard AF25812|Baldwin PA5445|Donaldson R000171|Sakura A-57250|WIX WA10175|HiFi SA 18075'],
+   ['الداخلي BF20417 يعادل','','Fleetguard AF25813|Baldwin PA5446|Donaldson R000172|Sakura A-57260|WIX WA10176|HiFi SA 18076']],rows:[
+   ['زيت المحرك','HiFi SO 040',''],['المازوت','HiFi SN 25108',''],['زيت الدركسيون','HiFi SH 60582','من صفحة F2000 العامة']],
    n:'علبة BEST FILTER (AF25812 + AF25813) توافق هذه الصفحة. صفحة F2000 العامة تعطي قياساً آخر: SA 18228 مع SA 18229، فقارن بالقديم إذا كانت الشاحنة من موديل آخر. ولا يذكر الكتالوج مجفّف الهواء ولا الرقم 612600081334 لهذه الشاحنة.'},
- exc:{t:'Hyundai HX220HD · الهواء',u:HIFI_CAT+'application/hyundai/hx-220-s',own:'الهواء الخارجي: FA-2707 JX (ماركة ALSAFA) · القطر 230 · الطول 435 · فتحة 122 · ثقب 11 مم',rows:[
-   ['الهواء · خارجي','HiFi SA 18343','11N6-20610 · Ø230 · فتحة 122'],['الهواء · داخلي','HiFi SA 18145','11N6-20620']],
-   n:'قطر FA-2707 JX وفتحته هما نفس 11N6-20610 (230 و122)، والطول 435 مقابل 437. الفرق الوحيد ثقب البرغي: 11 مم مقابل 16.5. K2342 مستبعد لأن فتحته 134. كتالوج ALSAFA لا يذكر الحفارة أمام هذا الرقم، لكن المسيّر أكّد أنه مطابق لحفارته.'},
- loader:{t:'Foton Lovol FL 936',u:HIFI_CAT+'application/foton/fl-936',own:'الهواء الخارجي للآلتين: FA-2613 JX (ماركة ALSAFA) · القطر 211 · الطول 377 · فتحة 131 · ثقب 9 مم',rows:[
-   ['الهواء · خارجي','HiFi SA 18066','FA-2613 JX = AF25268'],
+ exc:{t:'Hyundai HX220HD · الهواء',u:HIFI_CAT+'application/hyundai/hx-220-s',own:'الهواء الخارجي: FA-2707 JX (ماركة ALSAFA) · القطر 230 · الطول 435 · فتحة 122 · ثقب 11 مم',eq:[
+   ['الخارجي FA-2707 يعادل','نفس فلتر TATA رقم 278609139910','MANN C 24 002 x|Donaldson P500913|Fleetguard AF25919|HiFi SA 18144'],
+   ['الداخلي الذي يُركَّب معه','رقم Hyundai هو نفس داخلي TATA · طابقه بالقديم قبل الشراء','Hyundai 11N6-20620|Donaldson P500914|Fleetguard AF25928|HiFi SA 18145']],rows:[],
+   n:'MANN يكتب قياس C 24 002 x في كتالوجه: 231 × 434، فتحة 121، ثقب 11 مم، أي نفس FA-2707 JX. رقم Hyundai للخارجي 11N6-20610 له نفس القطر والفتحة، لكن ثقب البرغي فيه 16.5 مم. K2342 مستبعد لأن فتحته 134.'},
+ loader:{t:'Foton Lovol FL 936',u:HIFI_CAT+'application/foton/fl-936',own:'الهواء الخارجي للآلتين: FA-2613 JX (ماركة ALSAFA) · القطر 211 · الطول 377 · فتحة 131 · ثقب 9 مم',eq:[
+   ['الخارجي FA-2613 يعادل','','Fleetguard AF25268|Baldwin PA5503|Donaldson P500186|Sakura A-8633|UFI 27C8500|HiFi SA 18066'],
+   ['الداخلي الذي يُركَّب معه','طابقه بالقديم قبل الشراء','Fleetguard AF25269|Donaldson P500187|Sakura A-8634|HiFi SA 18067']],rows:[
    ['رجوع الهيدروليك','HiFi SH 60649',''],['شفط الهيدروليك','HiFi SH 60799','']],
    n:'فلتر الهواء ليس من صفحة FL 936، بل معادل FA-2613 في كتالوج ALSAFA (Fleetguard AF25268). كتيّب القطع يذكر 13023273، وله في HiFi رقم آخر: SA 18112. المعتمد لآلتيك FA-2613 JX، والمسيّر أكّد أنه مطابق. الكتالوج يكتب FL 936 دون حرف H أو F: قارن القطعة القديمة. ومن فاتورتك (19/05/2026): زيت المحرك 61000070005H، والهواء 13023177 (KW2139).'},
- jcb:{t:'JCB 3CX · كتيّب أطقم الفلاتر من JCB',u:'https://lindstromequipment.com/content/JCB%20-%20Reference/JCB%20Filter%20Kits.pdf',own:'الهواء: 32/925682 (خارجي) + 32/925683 (داخلي)',rows:[
-   ['زيت المحرك','320/B4420',''],['الهيدروليك','32/925346',''],['الهواء · خارجي','32/925682','أو 333/D2696'],['الهواء · داخلي','32/925683','']],
-   n:'الكتيّب يذكر للهواء الخارجي 333/D2696، والرقم 32/925682 يُباع مع نفس الداخلي 32/925683. الأرقام الأربعة نفسها في كل أطقم 3CX بالكتيّب، وهو لموديلات أمريكا الشمالية. فلتر الوقود وفلتر ناقل الحركة يختلفان حسب المحرك والعلبة: طابق السيريال.'}
+ jcb:{t:'JCB 3CX · كتيّب أطقم الفلاتر من JCB',u:'https://lindstromequipment.com/content/JCB%20-%20Reference/JCB%20Filter%20Kits.pdf',own:'الهواء: 32/925682 (خارجي) + 32/925683 (داخلي)',eq:[
+   ['الخارجي 32/925682 يعادل','','MANN CP 25 150|Donaldson P608533|Fleetguard AF26656|Baldwin CA5450|HiFi SA 16448'],
+   ['الداخلي 32/925683 يعادل','','MANN CF 2120|Donaldson P600975|Fleetguard AF26655|Baldwin PA5451|HiFi SA 16449']],rows:[
+   ['زيت المحرك','320/B4420',''],['الهيدروليك','32/925346','']],
+   n:'الكتيّب يذكر للهواء الخارجي 333/D2696، والرقم 32/925682 يُركَّب مع نفس الداخلي 32/925683. أرقام الكتيّب نفسها في كل أطقم 3CX بالكتيّب، وهو لموديلات أمريكا الشمالية. فلتر الوقود وفلتر ناقل الحركة يختلفان حسب المحرك والعلبة: طابق السيريال.'}
 };
 function makerXref(oem){
   const t=' '+textOnly(oem).toUpperCase()+' ';
@@ -1670,7 +1676,7 @@ function copyRef(b){
   const v=b.getAttribute('data-ref')||'',done=()=>{b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1200);};
   try{navigator.clipboard.writeText(v).then(done,()=>{});}catch(e){}
 }
-function refChip(v){const n=v.replace(/^(HiFi|MANN) /,'');return '<button type="button" class="mk-ref" data-ref="'+esc(n)+'" onclick="copyRef(this)" aria-label="نسخ '+esc(n)+'"><bdi dir="ltr">'+esc(v)+'</bdi></button>';}
+function refChip(v){const n=v.replace(/^(HiFi|MANN|Fleetguard|Baldwin|Donaldson|Sakura|WIX|UFI|Hyundai) /,'');return '<button type="button" class="mk-ref" data-ref="'+esc(n)+'" onclick="copyRef(this)" aria-label="نسخ '+esc(n)+'"><bdi dir="ltr">'+esc(v)+'</bdi></button>';}
 /* القياس واللولب من اليسار لليمين، وإلا ظهر 1-12 هكذا: 12-1 */
 function ltrDims(v){return esc(v).replace(/Ø[\d.]+(?: × [\d.]+)?|M\d+×[\d.]+|\b\d+-\d+\b/g,'<bdi dir="ltr">$&</bdi>');}
 /* رقم القطعة داخل نص عربي: يُعزل من اليسار لليمين، وإلا ظهر 11N6-20610 مقطّعاً */
@@ -1682,7 +1688,9 @@ function makerXrefHtml(oem){
 function makerModelHtml(mc){
   const m=makerModel(mc);if(!m)return mc&&mc.type==='jmc'?'<div class="note">لم أجد لمحرك JX493ZQ4A رقماً في كتالوج صانع. الأرقام أدناه تبقى غير مؤكدة: اقرأ الرقم من الفلتر القديم.</div>':'';
   return '<div class="mk-card"><div class="mk-h"><b>'+(m.exact?'✓ مؤكد من كتالوج الصانع':'من كتالوج الصانع · طابق القطعة القديمة')+'</b><span>'+esc(m.t)+'</span></div>'
-    +(m.own?'<div class="mk-own"><b>✓ مؤكّد من المسيّر: مطابق للآلة · اشتُري 24/12/2026</b>'+refText(m.own)+'</div>':'')+m.rows.map(r=>'<div class="mk-row"><span>'+esc(r[0])+(r[2]?'<small>'+(/[A-Z]\d*-\d{4}|\d\/[A-Z\d]/.test(r[2])?refText(r[2]):ltrDims(r[2]))+'</small>':'')+'</span>'+refChip(r[1])+'</div>').join('')
+    +(m.own?'<div class="mk-own"><b>✓ مؤكّد من المسيّر: مطابق للآلة · اشتُري 24/12/2026</b>'+refText(m.own)+'</div>':'')
+    +(m.eq||[]).map(e=>'<div class="mk-eq"><b>'+refText(e[0])+'</b>'+(e[1]?'<small>'+refText(e[1])+'</small>':'')+'<div>'+e[2].split('|').map(refChip).join('')+'</div></div>').join('')
+    +m.rows.map(r=>'<div class="mk-row"><span>'+esc(r[0])+(r[2]?'<small>'+(/[A-Z]\d*-\d{4}|\d\/[A-Z\d]/.test(r[2])?refText(r[2]):ltrDims(r[2]))+'</small>':'')+'</span>'+refChip(r[1])+'</div>').join('')
     +'<p>'+refText(m.n)+'</p><a href="'+esc(m.u)+'" target="_blank" rel="noopener noreferrer">فتح الكتالوج ↗</a><em>اضغط على الرقم لنسخه</em></div>';
 }
 
