@@ -19182,7 +19182,7 @@ body.light-mode #eg-bnav{background:rgba(255,255,255,.97)}
                : x.a.overpaid>0.005 ? '<b style="color:var(--blue)">'+money(x.a.overpaid)+'</b><small>رصيد لكم</small>'
                : '<b style="color:var(--green)">✓ مسدَّد</b><small class="u2-n">'+money(x.a.totalDebt)+'</small>';
         return '<button class="u2-row" onclick="renderSupDetail(\''+q(x.s.id)+'\')"><span class="u2-av">🏭</span>'
-          + '<span class="m"><b>'+e(x.s.name)+'</b><small>'+e(x.s.type||'مورد')+' · '+x.n+' سجلات</small></span>'
+          + '<span class="m"><b>'+e(x.s.name)+'</b><small>'+e(x.s.type||'مورد')+(x.s.startDate?' · بدأ <span class="u2-n">'+e(String(x.s.startDate).split('-').reverse().join('/'))+'</span>':' · '+x.n+' سجلات')+'</small></span>'
           + '<span class="a">'+st+'</span></button>';
       }).join('') : '<div class="u2-empty">لا نتائج</div>');
   }
@@ -20244,6 +20244,175 @@ body.light-mode .tst{box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
 </script>
 
 
+
+<!-- EGTPH — Pointage آلات الكراء: أيام وساعات المورد وتاريخ البداية (24/12/2026) -->
+<style id="egtph-pointage-css">
+#eg-ptg{margin:0 13px 12px;background:var(--bg2);border:1px solid var(--bdr2);border-radius:15px;overflow:hidden}
+#eg-ptg .h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bdr)}
+#eg-ptg .h b{font-size:14px;color:var(--tx)}
+#eg-ptg .h div{display:flex;gap:6px}
+#eg-ptg .st{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font-size:13px;color:var(--tx2);border-bottom:1px solid var(--bdr)}
+#eg-ptg .st b{color:var(--tx)}
+#eg-ptg .wk{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--bg3);font-size:12px;font-weight:800;color:var(--tx)}
+#eg-ptg .d{display:grid;grid-template-columns:1.35fr 1fr .6fr 1.2fr 34px;gap:6px;align-items:center;padding:7px 12px;border-top:1px solid var(--bdr);font-size:12px;color:var(--tx)}
+#eg-ptg .d small{display:block;font-size:11px;color:var(--tx3)}
+#eg-ptg .n{font-family:'Inter';direction:ltr;unicode-bidi:isolate;text-align:center;white-space:nowrap}
+#eg-ptg .warn{padding:8px 12px;font-size:12px;color:var(--red);border-top:1px solid var(--bdr)}
+#eg-ptg .emp{padding:14px;text-align:center;font-size:12px;color:var(--tx3)}
+</style>
+<script id="egtph-pointage-js">
+/* كل أسبوع (السبت → الجمعة) = فاتورة شراء عادية وحدتها «ساعة»، وتفصيل أيامها في inv.pointage = [{id,d,f,t,h,p}].
+   المبلغ يُحسب من أسطر الفاتورة كما في كل البرنامج، فلا يُحسب شيء مرتين. تاريخ البداية: supplier.startDate */
+(function(){
+  'use strict';
+  if (window.EGTPHPointage) return;
+  var DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], TYPE = 'كراء آلات';
+  function num(v){ return parseFloat(v)||0; }
+  function p2(n){ return String(n).padStart(2,'0'); }
+  function isoOf(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+  function dt(iso){ var a = String(iso).split('-').map(Number); return new Date(a[0], a[1]-1, a[2]); }
+  function dmy(iso){ return String(iso||'').split('-').reverse().join('/'); }
+  function dayName(iso){ return DAYS[dt(iso).getDay()]; }
+  function weekOf(iso){ var d = dt(iso); d.setDate(d.getDate() - (d.getDay()+1)%7); return isoOf(d); }
+  function mins(t){ var m = /^(\d{1,2}):(\d{2})$/.exec(t||''); return m ? +m[1]*60 + +m[2] : null; }
+  function span(f, t){ var a = mins(f), b = mins(t); return (a==null || b==null || b<=a) ? null : Math.round((b-a)/60*100)/100; }
+  function sup(id){ return suppliers.find(function(x){ return x.id===id; }); }
+  function invs(id){ return (window._supInvs||[]).filter(function(v){ return v && v.supplierId===id && Array.isArray(v.pointage) && v.pointage.length; }); }
+  function sorted(v){ return v.pointage.slice().sort(function(a,b){ return a.d.localeCompare(b.d) || String(a.f||'').localeCompare(String(b.f||'')); }); }
+  function rows(id){ var out = []; invs(id).forEach(function(v){ sorted(v).forEach(function(x){ out.push(x); }); }); return out.sort(function(a,b){ return a.d.localeCompare(b.d) || String(a.f||'').localeCompare(String(b.f||'')); }); }
+  function hoursOf(list){ return egR2(list.reduce(function(s,x){ return s + num(x.h); }, 0)); }
+  function invHours(v){ return egR2((v.items||[]).reduce(function(s,i){ return s + (i.unit==='ساعة' ? num(i.qty) : 0); }, 0)); }
+  function invTotal(v){ return egR2((v.items||[]).reduce(function(s,i){ return s + (i.priceStatus==='pending' ? 0 : egR2(num(i.qty)*num(i.unitPrice))); }, 0)); }
+  function itemName(id){ var a = rows(id).length ? invs(id)[0].items[0] : null, s = sup(id)||{}; return (a && a.name) || s.product || 'كراء آلة'; }
+  // تغيير ساعات سطر بنفس السعر فقط: يوم بسعر آخر = سطر آخر، وتعديل المسير اليدوي للفاتورة لا يضيع
+  function shift(v, name, price, dh){
+    v.items = v.items || [];
+    var it = v.items.find(function(i){ return i.unit==='ساعة' && num(i.unitPrice)===num(price); });
+    if (!it) { it = { name:name, unit:'ساعة', qty:0, unitPrice:num(price), priceStatus:'confirmed' }; v.items.push(it); }
+    it.qty = egR2(num(it.qty) + dh);
+    v.items = v.items.filter(function(i){ return i!==it || it.qty>0; });
+  }
+  function stamp(v){
+    var l = sorted(v); v.pointage = l; v.date = l[l.length-1].d;
+    v.note = 'من '+dmy(l[0].d)+' الى '+dmy(v.date); v.total = invTotal(v); v._saved = new Date().toISOString();
+  }
+  function done(id){ if (typeof scheduleAutoSaveFile==='function') scheduleAutoSaveFile(); renderSupDetail(id); }
+
+  async function add(id, x){
+    if (secGuard('sup:'+id, 'حساب المورد')) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')) { T('اختر التاريخ','error'); return false; }
+    if ((x.f || x.t) && span(x.f, x.t)==null) { T('وقت النهاية يجب أن يكون بعد وقت البداية','error'); return false; }
+    var h = String(x.h==null?'':x.h).trim()==='' ? (span(x.f, x.t)||0) : egtphParseHours(x.h), price = num(x.p);
+    if (!(h>0 && h<=24)) { T('عدد الساعات غير صحيح','error'); return false; }
+    if (!(price>0)) { T('أدخل سعر الساعة','error'); return false; }
+    var clash = rows(id).some(function(o){ if (o.d!==x.d) return false; if (!o.f || !x.f) return true; return mins(x.f)<mins(o.t) && mins(o.f)<mins(x.t); });
+    if (clash) { T('هذا اليوم مسجّل من قبل: '+dayName(x.d)+' '+dmy(x.d),'error'); return false; }
+    var wk = weekOf(x.d), name = itemName(id), list = window._supInvs || (window._supInvs = []);
+    var v = invs(id).find(function(o){ return weekOf(o.pointage[0].d)===wk; }), fresh = !v;
+    if (fresh) { v = { id:uid(), supplierId:id, date:x.d, invoiceNo:'', blNo:'', ref:'', note:'', items:[], total:0, pointage:[], createdAt:new Date().toISOString() }; }
+    var old = JSON.parse(JSON.stringify(v));
+    v.pointage.push({ id:uid(), d:x.d, f:x.f||'', t:x.t||'', h:h, p:price });
+    shift(v, name, price, h); stamp(v);
+    if (fresh) list.push(v);
+    if (!await dbP('sup_invoices', v)) {
+      if (fresh) window._supInvs = list.filter(function(o){ return o!==v; }); else { Object.keys(v).forEach(function(k){ delete v[k]; }); Object.assign(v, old); }
+      T('فشل الحفظ','error'); return false;
+    }
+    var s = sup(id); if (s && !s.startDate) { s.startDate = x.d; await dbP('suppliers', s); }
+    try { await logA('Pointage: '+((s||{}).name||'')+' '+dmy(x.d), fN(h)+' ساعة'); } catch(_) {}
+    return true;
+  }
+  async function remove(id, dayId){
+    var v = invs(id).find(function(o){ return o.pointage.some(function(x){ return x.id===dayId; }); }); if (!v) return false;
+    var x = v.pointage.find(function(o){ return o.id===dayId; }), old = JSON.parse(JSON.stringify(v));
+    v.pointage = v.pointage.filter(function(o){ return o!==x; });
+    shift(v, itemName(id), x.p, -num(x.h));
+    if (!v.pointage.length && !v.items.length) { window._supInvs = window._supInvs.filter(function(o){ return o!==v; }); await dbD('sup_invoices', v.id); return true; }
+    if (v.pointage.length) stamp(v); else { v.total = invTotal(v); v._saved = new Date().toISOString(); }
+    if (!await dbP('sup_invoices', v)) { Object.keys(v).forEach(function(k){ delete v[k]; }); Object.assign(v, old); T('فشل الحفظ','error'); return false; }
+    return true;
+  }
+
+  window.egPtgAdd = function(id){
+    if (secGuard('sup:'+id, 'حساب المورد')) return;
+    var l = rows(id), last = l[l.length-1] || {};
+    OM('⏱️ يوم عمل — '+((sup(id)||{}).name||''),
+      '<div class="fg"><label>التاريخ *</label><input type="date" id="ptg-d" value="'+today()+'"></div>'
+      + '<div class="fgr"><div class="fg"><label>من</label><input type="time" id="ptg-f" value="08:00" oninput="egPtgCalc()"></div>'
+      + '<div class="fg"><label>إلى</label><input type="time" id="ptg-t" value="17:00" oninput="egPtgCalc()"></div></div>'
+      + '<div class="fgr"><div class="fg"><label>عدد الساعات *</label><input type="text" inputmode="decimal" id="ptg-h" value="9"></div>'
+      + '<div class="fg"><label>سعر الساعة (DA) *</label><input type="number" id="ptg-p" min="0" step="any" value="'+(num(last.p)||'')+'"></div></div>'
+      + '<div class="hint">الساعات تُحسب وحدها من الوقت. غيّرها إذا كانت هناك استراحة.</div>',
+      async function(){
+        var g = function(k){ return document.getElementById('ptg-'+k).value; };
+        if (await add(id, { d:g('d'), f:g('f'), t:g('t'), h:g('h'), p:g('p') })) { CM(); done(id); T('✅ سُجّل اليوم','success'); }
+      }, 'تسجيل');
+  };
+  window.egPtgCalc = function(){ var h = span(document.getElementById('ptg-f').value, document.getElementById('ptg-t').value); document.getElementById('ptg-h').value = h==null ? '' : h; };
+  window.egPtgDel = async function(id, dayId){
+    if (secGuard('sup:'+id, 'حساب المورد')) return;
+    var x = rows(id).find(function(o){ return o.id===dayId; }); if (!x) return;
+    if (!await confirmDel('حذف يوم '+dayName(x.d)+' '+dmy(x.d)+' ('+fN(x.h)+' ساعة)؟')) return;
+    if (await remove(id, dayId)) { done(id); T('✅ تم الحذف','success'); }
+  };
+  window.egPtgStart = function(id){
+    if (secGuard('sup:'+id, 'حساب المورد')) return;
+    var s = sup(id); if (!s) return;
+    OM('📅 تاريخ البداية — '+(s.name||''), '<div class="fg"><label>تاريخ بداية العمل</label><input type="date" id="ptg-s" value="'+esc(s.startDate||'')+'"></div>',
+      async function(){ s.startDate = document.getElementById('ptg-s').value; await dbP('suppliers', s); CM(); done(id); T('✅ تم الحفظ','success'); }, 'حفظ');
+  };
+  window.egPtgPrint = function(id){
+    var s = sup(id); if (!s) return;
+    var a = supplierAccount(id), l = rows(id), pays = supPays.filter(function(p){ return p.supplierId===id; }).sort(function(x,y){ return String(x.date||'').localeCompare(String(y.date||'')); });
+    var b = '<div class="cl-info"><div><div style="font-size:16px;font-weight:900">'+esc(s.name)+'</div><div>'+esc(s.type||'')+(s.product?' · '+esc(s.product):'')+'</div></div>'
+      + '<div>تاريخ البداية: <strong>'+(s.startDate?dmy(s.startDate):'—')+'</strong></div></div>'
+      + '<div class="sec">Pointage — أيام وساعات العمل</div><table><thead><tr><th>اليوم</th><th class="c">التاريخ</th><th class="c">من</th><th class="c">إلى</th><th class="c">الساعات</th><th class="c">سعر الساعة</th><th class="c">المبلغ</th></tr></thead><tbody>';
+    invs(id).sort(function(x,y){ return x.date.localeCompare(y.date); }).forEach(function(v){
+      sorted(v).forEach(function(x){ b += '<tr><td>'+dayName(x.d)+'</td><td class="c">'+dmy(x.d)+'</td><td class="c">'+esc(x.f||'—')+'</td><td class="c">'+esc(x.t||'—')+'</td><td class="c amt">'+fN(x.h)+'</td><td class="c">'+fDA(x.p)+'</td><td class="c amt">'+fDA(egR2(x.h*x.p))+'</td></tr>'; });
+      b += '<tr class="tot"><td colspan="4"><strong>'+esc(v.note||'')+'</strong></td><td class="c amt"><strong>'+fN(invHours(v))+'</strong></td><td></td><td class="c amt"><strong>'+fDA(invTotal(v))+'</strong></td></tr>';
+    });
+    b += '</tbody></table>';
+    if (pays.length) b += '<div class="sec">الدفعات</div><table><thead><tr><th>التاريخ</th><th>النوع</th><th>ملاحظة</th><th class="c">المبلغ</th></tr></thead><tbody>'
+      + pays.map(function(p){ return '<tr><td>'+dmy(p.date)+'</td><td>'+(p.kind==='advance'?'تسبيق':'دفعة')+'</td><td>'+esc(p.note||'')+'</td><td class="c amt">'+fDA(p.amount)+'</td></tr>'; }).join('')+'</tbody></table>';
+    b += '<div class="bil"><div class="bx"><div class="bx-l">المجموع ('+fN(hoursOf(l))+' ساعة)</div><div class="bx-v">'+fDA(a.totalDebt)+'</div></div><div class="bx"><div class="bx-l">المدفوع</div><div class="bx-v">'+fDA(a.paid)+'</div></div>'
+      + '<div class="bx"><div class="bx-l">'+(a.overpaid>0.005?'رصيد لصالح المؤسسة':'الباقي له')+'</div><div class="bx-v">'+fDA(a.overpaid||a.remain)+'</div></div></div>'
+      + '<div class="signs"><div class="sbox">المورد<div class="sline">'+esc(s.name)+'</div></div><div class="sbox">المؤسسة<div class="sline">عبدي يوسف إسلام</div></div></div>';
+    openPrintWin(printHeader('Pointage — '+s.name)+b+'<div class="foot">EGTPH GP · '+new Date().toLocaleString('fr-DZ')+'</div></body></html>');
+  };
+
+  function box(id){
+    var s = sup(id), c = document.getElementById('content'); if (!s || !c) return;
+    var o = document.getElementById('eg-ptg'); if (o) o.remove();
+    var l = rows(id); if (s.type!==TYPE && !l.length) return;
+    var lock = isSecLocked('sup:'+id); if (lock && !l.length && !s.startDate) return;
+    var q = jsA(id), h = '<div class="h"><b>⏱️ Pointage'+(l.length?' · '+fN(hoursOf(l))+' ساعة':'')+'</b><div>'
+      + (l.length?'<button class="btn btn-sec btn-sm" onclick="egPtgPrint(\''+q+'\')">🖨 طباعة</button>':'')
+      + (lock?'':'<button class="btn btn-gold btn-sm" onclick="egPtgAdd(\''+q+'\')">＋ يوم</button>')+'</div></div>'
+      + '<div class="st"><span>📅 تاريخ البداية: <b class="n">'+(s.startDate?dmy(s.startDate):'غير محدد')+'</b></span>'
+      + (lock?'':'<button class="btn btn-sec btn-sm" onclick="egPtgStart(\''+q+'\')">✎ تغيير</button>')+'</div>';
+    invs(id).sort(function(a,b){ return b.date.localeCompare(a.date); }).forEach(function(v){
+      h += '<div class="wk"><span>'+esc(v.note||'')+'</span><span class="n">'+fN(invHours(v))+' h · '+fDA(invTotal(v))+'</span></div>';
+      sorted(v).forEach(function(x){
+        h += '<div class="d"><span><b>'+dayName(x.d)+'</b><small class="n" style="text-align:right">'+dmy(x.d)+'</small></span><span class="n">'+(x.f?esc(x.f)+' – '+esc(x.t):'—')+'</span><span class="n"><b>'+fN(x.h)+' h</b></span><span class="n">'+fDA(egR2(x.h*x.p))+'</span>'
+          + (lock?'<span></span>':'<button class="del-btn" title="حذف" onclick="egPtgDel(\''+q+'\',\''+jsA(x.id)+'\')">✕</button>')+'</div>';
+      });
+      if (Math.abs(invHours(v)-hoursOf(v.pointage))>0.005) h += '<div class="warn">⚠️ الفاتورة فيها '+fN(invHours(v))+' ساعة، وأيام Pointage فيها '+fN(hoursOf(v.pointage))+' ساعة.</div>';
+    });
+    if (!l.length) h += '<div class="emp">لا أيام مسجّلة. اضغط «＋ يوم».</div>';
+    var d = document.createElement('div'); d.id = 'eg-ptg'; d.setAttribute('data-pane','rec inv acc'); d.innerHTML = h;
+    var tabs = document.getElementById('u2-stabs'), hd = document.getElementById('u2-sph');
+    if (tabs) tabs.insertAdjacentElement('afterend', d); else c.insertBefore(d, c.firstChild);
+    var sm = hd && hd.querySelector('.t small'); if (sm && s.startDate) sm.insertAdjacentHTML('beforeend', ' · بدأ <b class="u2-n">'+dmy(s.startDate)+'</b>');
+  }
+  var base = window.renderSupDetail;
+  window.renderSupDetail = function(id){
+    var out = base.apply(this, arguments);
+    try { box(id); } catch(err) { console.error('pointage', err); }
+    return out;
+  };
+  window.EGTPHPointage = { add:add, remove:remove, rows:rows, hours:function(id){ return hoursOf(rows(id)); }, weekOf:weekOf };
+})();
+</script>
 
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
 html:root{--tx3:#8595b3;--tx2:#a9b6cd}

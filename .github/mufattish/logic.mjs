@@ -284,6 +284,19 @@ await test("facture", "2026-12-24T16:24:00+01:00", null, async () => {
   eq("الفواتير الحيّة: لا قراءة قبل مزامنة الفواتير، ولا تحميل بلا جديد", [r.noCloud <= 1, r.idle], [true, 0]); eq("الفواتير الحيّة: المؤقت ينقص والمجموع ثابت", [r.start, r.part], [[[7943, 137], "28845600,00"], [[8043, 37], "28845600,00"]]);
   eq("الفواتير الحيّة: بعد نهاية المؤقت يرتفع الكشف المفتوح وحده", r.over, [[8404], "30002280,00"]); eq("الفواتير الحيّة: كتابة دفعة لا تضيع، ثم يظهر الجديد", [r.typing, r.later], [["5", [8405]], "30005850,00"]);
   eq("الفواتير الحيّة: فتح الكشف يقرأ التسيير فوراً", [r.open, /Gestion du 24\/12 à \d\d:\d\d/.test(r.head)], ["30009420,00", true]); });
+// Pointage المورد (24/12/2026): كل أسبوع فاتورة، المجموع = الساعات × السعر، والحذف يرجع الحساب كما كان
+await test("gestion", "2026-12-24T16:30:00+01:00", null, async () => {
+  suppliers = [{ id: "s1", name: "آلة تجريبية", type: "كراء آلات" }, { id: "s2", name: "نقل تجريبي", type: "نقل" }]; supPays = [{ id: "p1", supplierId: "s1", kind: "payment", amount: 30000, date: "2026-12-13" }]; window._supInvs = []; secLocks = {};
+  const P = EGTPHPointage, days = [["13", "08:00", "17:00"], ["14", "07:00", "17:00"], ["15", "07:00", "17:00"], ["16", "08:00", "17:00"], ["17", "08:00", "16:00"], ["19", "07:00", "17:00"], ["20", "08:00", "14:00"], ["21", "08:00", "17:00"], ["22", "08:00", "12:00"]];
+  for (const [d, f, t] of days) await P.add("s1", { d: "2026-12-" + d, f, t, h: "", p: 1000 });
+  const sum = () => { const a = supplierAccount("s1"); return [P.hours("s1"), a.totalDebt, a.remain]; }, all = sum(), inv = window._supInvs.map((v) => [v.date, v.items.length, v.items[0].qty, v.total]), start = suppliers[0].startDate;
+  const no = [await P.add("s1", { d: "2026-12-22", f: "10:00", t: "13:00", h: "", p: 1000 }), await P.add("s1", { d: "2026-12-23", f: "17:00", t: "08:00", h: "", p: 1000 }), await P.add("s1", { d: "2026-12-23", f: "08:00", t: "17:00", h: "أ", p: 1000 }), await P.add("s1", { d: "2026-12-23", f: "08:00", t: "17:00", h: "", p: 0 })], same = sum();
+  await P.add("s1", { d: "2026-12-23", f: "08:00", t: "16:00", h: "7,5", p: 1200 }); const mixed = [sum(), window._supInvs[1].items.map((i) => [i.qty, i.unitPrice])];
+  await P.remove("s1", P.rows("s1").at(-1).id); const back = sum(); V = "suppliers"; renderSupDetail("s1"); const box = document.querySelectorAll("#eg-ptg .d").length, card = document.getElementById("u2-sph").textContent.includes("13/12/2026"); renderSupDetail("s2");
+  return { all, inv, start, no, same, mixed, back, box, card, other: !!document.getElementById("eg-ptg") };
+}, (r) => { eq("Pointage: 75 ساعة، المجموع والباقي بعد الدفعة", [r.all, r.start], [[75, 75000, 45000], "2026-12-13"]); eq("Pointage: كل أسبوع فاتورة واحدة", r.inv, [["2026-12-17", 1, 46, 46000], ["2026-12-22", 1, 29, 29000]]);
+  eq("Pointage: يوم مكرر أو وقت مقلوب أو ساعات غير مفهومة أو بلا سعر مرفوض", [r.no, r.same], [[false, false, false, false], [75, 75000, 45000]]); eq("Pointage: يوم بسعر آخر لا يغيّر الأيام السابقة، وحذفه يرجع الحساب", [r.mixed, r.back], [[[82.5, 84000, 54000], [[29, 1000], [7.5, 1200]]], [75, 75000, 45000]]);
+  eq("Pointage: الجدول وتاريخ البداية في بطاقة المورد، ولا يظهر لغير كراء الآلات", [r.box, r.card, r.other], [9, true, false]); });
 { // لا eval ولا Function في صفحة تمنعهما سياستها، ولا في الملفات المشتركة
   const EV = /(?<![\w.$])(?:new\s+)?Function\s*\(\s*['"`\w]|(?<![\w.$"'])eval\s*\(\s*[\w'"`]/, hit = [];
   for (const f of fs.readdirSync(ROOT).flatMap((n) => (/^egtph-.*\.js$|\.html$/.test(n) ? [n] : fs.existsSync(path.join(ROOT, n, "index.html")) ? [n + "/index.html"] : []))) { const t = fs.readFileSync(path.join(ROOT, f), "utf8"), csp = (t.match(/Content-Security-Policy[^>]*/) || [""])[0]; if (!/(?<!wasm-)unsafe-eval/.test(csp) && EV.test(t.replace(/^\s*(?:\/\/|\*).*$/gm, ""))) hit.push(f); }

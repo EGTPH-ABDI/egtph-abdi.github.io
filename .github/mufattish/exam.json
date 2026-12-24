@@ -179,5 +179,6 @@
   "name": "كشف العميل المفتوح لا يتبع إدخالات التسيير وحده",
   "find": "setInterval(()=>egGestionLive(),10000);",
   "put": ""
- }
+ },
+{"app": "gestion", "name": "Pointage: يوم بسعر آخر يُجمع مع الأيام السابقة بسعرها", "find": "return i.unit==='ساعة' && num(i.unitPrice)===num(price); });", "put": "return i.unit==='ساعة'; });"}
 ]
