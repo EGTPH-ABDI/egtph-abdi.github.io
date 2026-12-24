@@ -442,7 +442,7 @@ footer{text-align:center;font-size:10px;color:var(--muted);padding:16px 12px 4px
 .mk-ref{appearance:none;border:1px solid var(--line);background:var(--cream);color:var(--ink);border-radius:9px;min-height:34px;padding:4px 10px;font:700 13px 'Saira','Cairo',sans-serif;cursor:pointer;white-space:nowrap;margin:2px 0 2px 4px;}
 .mk-ref.ok{background:var(--ok);color:#fff;border-color:var(--ok);}
 .mk-card p{font-size:12px;line-height:1.7;margin:8px 0;color:var(--ink);}.mk-card a{font-size:12px;font-weight:800;color:var(--gold-dk);}.mk-card em{font-style:normal;font-size:11px;color:var(--muted);margin-inline-start:12px;}
-.mk-bad{margin-top:6px;color:#A3261B;font-size:12px;font-weight:800;line-height:1.6;}.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
+.mk-own{margin:8px 0;padding:10px 12px;border-radius:10px;background:#e8f5ec;color:#14532d;line-height:1.7}.mk-own b{display:block}.mk-own bdi{white-space:nowrap}.mk-bad{margin-top:6px;color:#A3261B;font-size:12px;font-weight:800;line-height:1.6;}.mk-line{margin-top:6px;}.mk-line .mk-ref{font-size:11px;padding:3px 7px;}.mk-ok{display:block;color:var(--ok);font:800 11px 'Cairo',sans-serif;}
 .catalog-source{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:3px;}
 .catalog-total{font-family:'Saira';font-weight:800;color:var(--gold-dk);}
 .catalog-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:10px;}
@@ -855,14 +855,14 @@ const TRK_FILTERS=[
 ['مصفاة زيت المحرك','Filtre à huile moteur','61000070005 (JX0818)','Fleetguard LF3625 / LF4054 · Mann W962 · Baldwin B236 · Wix 51820 · LiuGong SP102047'],
 ['مصفاة الكازوال (رئيسية)','Filtre à gasoil principal','612600081334','Fleetguard FF5622 · Baldwin BF9815 · الصيني CX0815 / CX0815E'],
 ['الفاصل الأولي (ماء/كازوال)','Préfiltre décanteur','612600081294 / 612600081335','عنصر Mann PreLine PL420 / PL420X · WBF219'],
-['مصفاة الهواء','Filtre à air','اقرأ الرقم على العنصر المركّب','K2841 / KW2841 شائع لكن كتالوج HiFi لا يذكره لـSX3255 — قارن القياس قبل الشراء'],
+['مصفاة الهواء (خارجي+داخلي)','Filtre à air (ext.+int.)','🟢 Fleetguard AF25812 (خارجي) + AF25813 (داخلي)','BEST FILTER BF20416 + BF20417 (صنع في الجزائر) — مؤكّد من المسيّر، اشتُري 24/12/2026 · Baldwin PA5445 + PA5446 · قياس الخارجي: القطر 325 مم · الطول 509 مم · ⚠️ K2841 / KW2841 رقم آخر لا يذكره كتالوج HiFi لـSX3255'],
 ['مجفّف الهواء (فرامل)','Cartouche sécheur d’air','حسب المركّب','الشائع: M39×1.5 — Wabco 4324102227 نوعية مرجعية — أكّد اللولب']];
 const EXC_FILTERS=[
 ['مصفاة زيت المحرك','Filtre à huile moteur','Hyundai YUBP-12975 (سيريال 1290-) / YUBP-12404 (-1289) · 📘 مؤكّدان في كتيّب قطع HX220HD','⚠ يحتاج تأكيد — مرجّح (فلتر محرك 6BT): Fleetguard LF3349 · Baldwin B7177 · Donaldson P558615 · Wix 51748 · Fram PH7405 — لم أجد جدول معادلة منشوراً لرقم YUBP نفسه: قارن المقاس'],
 ['مصفاة الكازوال (رئيسية)','Filtre à gasoil principal','Hyundai 11E1-70010 (= YUBP-12402 / Cummins 3903640) · 📘 كتيّب القطع: للسيريال ‎-1289‎ فقط (فلتران) · للسيريال ‎1290-‎ فلتر واحد YUBP-12973 (=1SN6-26011) · شراؤك فلترين (SP1313 + SP1314) يرجّح سيريال ‎-1289‎','⚠ يحتاج تأكيد (معادلات تجارية): Fleetguard FF5052 · Baldwin BF788 · Donaldson P550440 · Wix 33777 · Cummins 3903640 (مؤكّد عند عدة موردين) · ⚠️ FF5018 غير مؤكّد'],
 ['مصفاة الكازوال الثانية','2ème filtre à carburant','Hyundai 1SN6-26015 (= YUBP-12403 · 📘 كتيّب القطع؛ XKDE-01079 غير موجود فيه) للسيريال ‎-1289‎ · 📘 للسيريال ‎1290-‎ لا يوجد فلتر ثانٍ: الوحيد 1SN6-26011 (= YUBP-12973)','— أرقام Hyundai داخلية فقط: اطلبها بالرقم (لا معادل تجاري منشور)'],
 ['الفاصل الأولي بكأس ماء (Prefilter)','Préfiltre séparateur d’eau','🟢 Hyundai 11LB-20310 — عنصر للتجميعة 11LB-20300 «بدون سخان وقود» (W/O FUEL HEATER) · مع سخان الوقود: التجميعة 11NB-70400 (كتالوج HX220HD ص6) · 📘 الدفتر: فرّغ كأس الماء يومياً (أبقِه < ⅓)، وبدّل العنصر كل 500سا · الكأس يُعاد استعماله','⚠ يحتاج تأكيد (معادلات تجارية): Racor R90P (العنصر مع الكأس) · Fleetguard FS19532 · Mann WK1060/3 · Baldwin BF1329-O · Donaldson P551856 · Filtron PP967'],
-['مصفاة الهواء (خارجي+داخلي)','Filtre à air (ext.+int.)','حسب اسم الآلة: Hyundai 11N6-20610 (خارجي) + 11N6-20620 (داخلي) — القطر 230 · الطول 437 · فتحة 122 · ثقب البرغي 16.5 مم · حسب الفلتر الذي صوّرته 23/12/2026: K2342 (طقم) — القطر 235 · الطول 430 · فتحة 134 · ثقب 12 مم · ⚠ يحتاج تأكيد، لا تشترِ قبل قياسين على الحفارة: (1) برغي علبة الهواء: أكبر من 12 مم = 11N6-20610 لأن K2342 لا يدخل فيه · (2) إذا كان 12 مم أو أقل فالفتحة الكبيرة للفلتر المركّب: نحو 122 = 11N6-20610 · نحو 134 = K2342','K2342 = Fleetguard AF25270 + AF25271 · ⚠️ لا تطلب 11N6-27040 / 11N6-27030: أطول'],
+['مصفاة الهواء (خارجي+داخلي)','Filtre à air (ext.+int.)','🟢 الخارجي: FA-2707 JX (ALSAFA) — مؤكّد من المسيّر، اشتُري 24/12/2026 · القطر 230 · الطول 435 · فتحة 122 · ثقب البرغي 11 مم · أصل Hyundai بنفس القطر والفتحة: 11N6-20610 (خارجي) + 11N6-20620 (داخلي)','⚠️ ثقب 11N6-20610 في الكتالوج 16.5 مم وثقب FA-2707 هو 11 مم: الأقرب لحفارتك أن تعيد شراء FA-2707 JX نفسه · ليس K2342 (فتحته 134) · لا تطلب 11N6-27040 / 11N6-27030: أطول'],
 ['فلتر ماء التبريد (Coolant · DCA4)','Filtre de liquide de refroidissement','🟢 Fleetguard WF2076 (= Cummins 3318319) — من فاتورتك · لولب 11/16-16','⚠ يحتاج تأكيد (معادلات تجارية): Baldwin BW5076 · Donaldson P552076 · Wix 24070 — ⚠️ يحوي مضافات DCA4، لا تستعمل عنصراً بلا DCA. للمحرك Cummins 6BT'],
 ['فلتر رجوع الهيدروليك (عنصر)','Élément retour hydraulique','🟢 Hyundai E131-0212 (= E131-0212-A) — من فاتورة شرائك · ⚠ يحتاج تأكيد (غير موجود في كتالوج HX220HD المرفوع)','⚠ يحتاج تأكيد (معادلات تجارية): Fleetguard HF35363 · Donaldson R010109 (J86-30124) · Sakura H-2725 / H-7911 — القياس: Ø150 / داخلي 85 / طول 453مم'],
 ['فلتر خط الـpilote (على كتلة الـsolenoid)','Filtre de ligne pilote','🟢 Hyundai 31Q6-20340 — مؤكّد من فاتورتك · 📘 الدفتر: أول تبديل 250سا ثم كل 1000سا','معادلات 31Q6-20340 الواردة عند مصدرين مستقلين أو أكثر: HiFi SH75160 (Ø56 × 113 مم) · Donaldson P764665 · Fleetguard HF35555 — 📘 31Q6-20340 مؤكّد في كتيّب قطع HX220HD'],
@@ -896,8 +896,8 @@ const JCB_ITEM_PART_REFS={
   eng:'320/B4420 (JCB Genuine؛ يحل محل 320/04133A) — طابق السيريال قبل الشراء',
   fuelf:'320/A7120 (JCB Genuine) — طابق السيريال قبل الشراء',
   fuelfm:'320/A7120 (JCB Genuine) — طابق السيريال قبل الشراء',
-  airfo:'333/D2696 (JCB Genuine) — طابق السيريال/العنصر المركب قبل الشراء',
-  airfi:'32/925683 (JCB Genuine) — طابق السيريال قبل الشراء',
+  airfo:'32/925682 — مؤكّد من المسيّر، اشتُري 24/12/2026 · أو 333/D2696 (JCB Genuine)',
+  airfi:'32/925683 — مؤكّد من المسيّر، اشتُري 24/12/2026',
   hydf:'32/925346 (JCB Genuine) — طابق السيريال قبل الشراء',
   cabfresh:'30/926020 (JCB Genuine Cab Fresh Air Filter) — طابق السيريال قبل الشراء',
   transf:'581/M8563 أو 581/M8565 أو 32/925905 أو 02/100284A — كلها فلاتر ناقل حركة JCB رسمية، لكن النوع الصحيح لهذه الآلة يحتاج مطابقة السيريال/نوع الناقل',
@@ -905,13 +905,13 @@ const JCB_ITEM_PART_REFS={
 };
 // JCB: كل أرقام الفلاتر وإحلالاتها غير موجودة في صفحات الدليل المرفوعة (مراجعة المهندس §11.ج).
 JCB_FILTERS.forEach((r,i)=>{if(i<JCB_FILTERS.length-1)r[2]='⚠ يحتاج تأكيد · '+r[2];});
-Object.keys(JCB_ITEM_PART_REFS).forEach(k=>{JCB_ITEM_PART_REFS[k]='⚠ يحتاج تأكيد · '+JCB_ITEM_PART_REFS[k];});
+Object.keys(JCB_ITEM_PART_REFS).forEach(k=>{if(!/مؤكّد من المسيّر/.test(JCB_ITEM_PART_REFS[k]))JCB_ITEM_PART_REFS[k]='⚠ يحتاج تأكيد · '+JCB_ITEM_PART_REFS[k];});
 // JMC: ملف JMC المرفوع إداري فقط — كل معطيات الصيانة (سعات، زيوت، فلاتر، دوريات) غير مؤكدة (§11.د).
 JMC_OILS.forEach(r=>{r[2]='⚠ يحتاج تأكيد · '+r[2];});
 JMC_FILTERS.forEach((r,i)=>{if(i<JMC_FILTERS.length-1)r[2]='⚠ يحتاج تأكيد · '+r[2];});
 JMC_ITEMS.forEach(it=>{if(it.spec)it.spec='⚠ يحتاج تأكيد · '+it.spec;else if(it.cap&&!/دوريته/.test(it.cap))it.cap='⚠ يحتاج تأكيد · '+it.cap;});
 // Shacman: أرقام الفلاتر غير موجودة في صفحات الدليل المرفوعة (§11.أ).
-TRK_FILTERS.forEach(r=>{r[2]='⚠ يحتاج تأكيد · '+r[2];});
+TRK_FILTERS.forEach(r=>{if(!/AF25812/.test(r[2]))r[2]='⚠ يحتاج تأكيد · '+r[2];});
 function maintenancePartReference(mc,it){if(!mc||!it)return '';if(mc.type==='jcb'&&JCB_ITEM_PART_REFS[it.id])return JCB_ITEM_PART_REFS[it.id];return '';}
 const LIFT={
 loader:[['الحمولة الاسمية (القادوس)','Charge nominale','3000 كغ = 3 طن','🟢 رسمي — دليل Lovol D5.1'],
@@ -936,7 +936,7 @@ jcb:[['HF02b026 ⚠️','فلتر — الوظيفة/الملاءمة تحتاج
 ['32/925994','فلتر وقود/فاصل ماء مشتَرى — ✅ رقم JCB القديم الذي حلّ محله 320/A7120 (Watling JCB)','02','2500','AB Pièces'],
 ['CS00517 ⚠️','فلتر زيت مشتَرى — رقم بائع محلي؛ طابق OEM JCB','02','2800','AB Pièces'],
 ['333/D2696 ⚠️','فلتر هواء خارجي مشتَرى — أكّد الملاءمة بالسيريال','02','4250','AB Pièces']],
-exc:[['FA2607 ⚠️','فلتر هواء (ريح) — أكّد','02','4800','Sté'],
+exc:[['FA2607 ⚠️','فلتر هواء (ريح) — الرقم على الفلتر المؤكّد 24/12/2026 هو FA-2707 JX: راجع الفاتورة','02','4800','Sté'],
 ['SP1313','فلتر مازوت · Filtre gasoil','02','1500','Sté'],
 ['SP1314','فلتر مازوت · Filtre gasoil','02','3500','Sté'],
 ['LE334 ⚠️','فلتر زيت — أكّد','02','1000','Sté'],
@@ -1623,8 +1623,11 @@ const MAKER_XREF={
  '11E1-70010':{r:['HiFi SN 5052']},
  '11LB-20310':{r:['HiFi SN 909030'],d:'يحل محل R90P'},
  'K2342':{r:['HiFi SA 18064','HiFi SA 18065'],d:'الأول خارجي والثاني داخلي · الطقم KA 18337'},
+ 'AF25812':{r:['HiFi SA 18075'],d:'خارجي'},
+ 'AF25813':{r:['HiFi SA 18076'],d:'داخلي'},
  '11N6-20610':{r:['HiFi SA 18343'],d:'خارجي · Ø230 · الطول 437 مم'},
  '11N6-20620':{r:['HiFi SA 18145'],d:'داخلي'},
+ '32/925682':{r:['HiFi SA 16448'],d:'خارجي'},
  'E131-0212':{r:['HiFi SH 60012']},
  '31Q6-01280':{r:['HiFi SH 60012'],d:'نفس فلتر E131-0212 عند HiFi'},
  '31EH-00480':{r:['HiFi SA 12606']},
@@ -1635,19 +1638,19 @@ const MAKER_XREF={
  '32/925346':{r:['HiFi SH 74016']}
 };
 const MAKER_BY_MODEL={
- truck:{exact:1,t:'Shacman SX 3255 · F2000 · محرك WP10.290',u:HIFI_CAT+'application/shannqi/sx-3255',rows:[
-   ['زيت المحرك','HiFi SO 040',''],['المازوت','HiFi SN 25108',''],['الهواء · خارجي','HiFi SA 18075',''],['الهواء · داخلي','HiFi SA 18076',''],['زيت الدركسيون','HiFi SH 60582','من صفحة F2000 العامة']],
-   n:'صفحة F2000 العامة تعطي قياساً آخر للهواء: SA 18228 مع SA 18229. قارن العنصر القديم قبل الشراء. ولا يذكر الكتالوج مجفّف الهواء ولا الرقم 612600081334 لهذه الشاحنة.'},
- exc:{t:'Hyundai HX220HD · رقمان، والقياس على الحفارة هو الحكم',u:HIFI_CAT+'application/hyundai/hx-220-s',rows:[
-   ['الهواء · خارجي · حسب اسم الآلة','HiFi SA 18343','11N6-20610 · فتحة 122 · ثقب 16.5 مم'],['الهواء · داخلي · حسب اسم الآلة','HiFi SA 18145','11N6-20620'],
-   ['الهواء · خارجي · حسب الفلتر المصوَّر','HiFi SA 18064','K2342 · فتحة 134 · ثقب 12 مم'],['الهواء · داخلي · حسب الفلتر المصوَّر','HiFi SA 18065','K2342']],
-   n:'المرجّح حسب الآلة 11N6-20610: كتالوج HiFi يعطيه لآلة HX 220 S بنفس محرك دليلك (6BTAA-5.9 HM5.9، 110 kW)، ودليل حفارتك نفسه يذكر HX210S وHX220S. لكن الفلتر الذي صوّرته ثقبه نحو 11 مم، أي قياس K2342. للتأكيد: صفحة AIR CLEANER في كتيّب القطع، أو القياس على الحفارة: برغي العلبة أكبر من 12 مم يعني 11N6-20610؛ وإذا كان أصغر فالفتحة تحسم (122 أو 134 مم).'},
- loader:{t:'Foton Lovol FL 936',u:HIFI_CAT+'application/foton/fl-936',rows:[
+ truck:{exact:1,t:'Shacman SX 3255 · F2000 · محرك WP10.290',u:HIFI_CAT+'application/shannqi/sx-3255',own:'الهواء: BEST FILTER BF20416 (خارجي) + BF20417 (داخلي) = AF25812 + AF25813',rows:[
+   ['زيت المحرك','HiFi SO 040',''],['المازوت','HiFi SN 25108',''],['الهواء · خارجي','HiFi SA 18075','AF25812 · BF20416'],['الهواء · داخلي','HiFi SA 18076','AF25813 · BF20417'],['زيت الدركسيون','HiFi SH 60582','من صفحة F2000 العامة']],
+   n:'علبة BEST FILTER (AF25812 + AF25813) توافق هذه الصفحة. صفحة F2000 العامة تعطي قياساً آخر: SA 18228 مع SA 18229، فقارن بالقديم إذا كانت الشاحنة من موديل آخر. ولا يذكر الكتالوج مجفّف الهواء ولا الرقم 612600081334 لهذه الشاحنة.'},
+ exc:{t:'Hyundai HX220HD · الهواء',u:HIFI_CAT+'application/hyundai/hx-220-s',own:'الهواء الخارجي: FA-2707 JX (ماركة ALSAFA) · القطر 230 · الطول 435 · فتحة 122 · ثقب 11 مم',rows:[
+   ['الهواء · خارجي','HiFi SA 18343','11N6-20610 · Ø230 · فتحة 122'],['الهواء · داخلي','HiFi SA 18145','11N6-20620']],
+   n:'قطر FA-2707 JX وفتحته هما نفس 11N6-20610 (230 و122)، والطول 435 مقابل 437. الفرق الوحيد ثقب البرغي: 11 مم مقابل 16.5. K2342 مستبعد لأن فتحته 134. كتالوج ALSAFA لا يذكر الحفارة أمام هذا الرقم، فالتأكيد من المسيّر ومن القياس.'},
+ loader:{t:'Foton Lovol FL 936',u:HIFI_CAT+'application/foton/fl-936',own:'الهواء الخارجي للآلتين: FA-2613 JX (ماركة ALSAFA) · القطر 211 · الطول 377 · فتحة 131 · ثقب 9 مم',rows:[
+   ['الهواء · خارجي','HiFi SA 18066','FA-2613 JX = AF25268'],
    ['رجوع الهيدروليك','HiFi SH 60649',''],['شفط الهيدروليك','HiFi SH 60799','']],
-   n:'الكتالوج يكتب FL 936 دون حرف H أو F: قارن القطعة القديمة. ومن فاتورتك (19/05/2026): زيت المحرك 61000070005H، والهواء 13023177 (KW2139).'},
- jcb:{t:'JCB 3CX · كتيّب أطقم الفلاتر من JCB',u:'https://lindstromequipment.com/content/JCB%20-%20Reference/JCB%20Filter%20Kits.pdf',rows:[
-   ['زيت المحرك','320/B4420',''],['الهيدروليك','32/925346',''],['الهواء · خارجي','333/D2696',''],['الهواء · داخلي','32/925683','']],
-   n:'الأرقام الأربعة نفسها في كل أطقم 3CX بالكتيّب، وهو لموديلات أمريكا الشمالية. فلتر الوقود وفلتر ناقل الحركة يختلفان حسب المحرك والعلبة: طابق السيريال.'}
+   n:'فلتر الهواء ليس من صفحة FL 936، بل معادل FA-2613 في كتالوج ALSAFA (Fleetguard AF25268). كتيّب القطع يذكر 13023273، وله في HiFi رقم آخر: SA 18112. لا تخلط بينهما قبل مقارنة القياس. الكتالوج يكتب FL 936 دون حرف H أو F: قارن القطعة القديمة. ومن فاتورتك (19/05/2026): زيت المحرك 61000070005H، والهواء 13023177 (KW2139).'},
+ jcb:{t:'JCB 3CX · كتيّب أطقم الفلاتر من JCB',u:'https://lindstromequipment.com/content/JCB%20-%20Reference/JCB%20Filter%20Kits.pdf',own:'الهواء: 32/925682 (خارجي) + 32/925683 (داخلي)',rows:[
+   ['زيت المحرك','320/B4420',''],['الهيدروليك','32/925346',''],['الهواء · خارجي','32/925682','أو 333/D2696'],['الهواء · داخلي','32/925683','']],
+   n:'الكتيّب يذكر للهواء الخارجي 333/D2696، والرقم 32/925682 يُباع مع نفس الداخلي 32/925683. الأرقام الأربعة نفسها في كل أطقم 3CX بالكتيّب، وهو لموديلات أمريكا الشمالية. فلتر الوقود وفلتر ناقل الحركة يختلفان حسب المحرك والعلبة: طابق السيريال.'}
 };
 function makerXref(oem){
   const t=' '+textOnly(oem).toUpperCase()+' ';
@@ -1656,7 +1659,7 @@ function makerXref(oem){
 /* هواء الحفارة: المسيّر قاس فلتره يوم 23/12/2026 وأكد أن 11N6-27040 / 11N6-27030 خطأ (نحو 481 مم، وفلتره 420). تحذير للعرض فقط، ولا تُعدَّل قائمته. */
 function wrongAirHtml(mc,oem){
   if(!mc||mc.type!=='exc'||!/11N6-270[34]0/.test(textOnly(oem)))return '';
-  return '<div class="mk-bad">'+refText('✕ الرقمان 11N6-27040 و11N6-27030 خطأ لحفارتك: أطول من فلترك. الرقم الصحيح 11N6-20610 أو K2342 حسب القياس على الحفارة: برغي علبة الهواء والفتحة الكبيرة.')+'</div>';
+  return '<div class="mk-bad">'+refText('✕ الرقمان 11N6-27040 و11N6-27030 خطأ لحفارتك: أطول من فلترك. الذي أكّده المسيّر: FA-2707 JX، ويقابله عند Hyundai الرقم 11N6-20610.')+'</div>';
 }
 function makerModel(mc){
   if(!mc)return null;
@@ -1671,7 +1674,7 @@ function refChip(v){const n=v.replace(/^(HiFi|MANN) /,'');return '<button type="
 /* القياس واللولب من اليسار لليمين، وإلا ظهر 1-12 هكذا: 12-1 */
 function ltrDims(v){return esc(v).replace(/Ø[\d.]+(?: × [\d.]+)?|M\d+×[\d.]+|\b\d+-\d+\b/g,'<bdi dir="ltr">$&</bdi>');}
 /* رقم القطعة داخل نص عربي: يُعزل من اليسار لليمين، وإلا ظهر 11N6-20610 مقطّعاً */
-function refText(v){return esc(v).replace(/[A-Z0-9]*[A-Z][A-Z0-9]*[-\/][A-Z0-9][A-Z0-9-]*|\d+\/(?:[A-Z]\d+|\d{5,}[A-Z]?)/g,'<bdi dir="ltr">$&</bdi>');}
+function refText(v){return esc(v).replace(/[A-Z0-9]*[A-Z][A-Z0-9]*[-\/][A-Z0-9][A-Z0-9-]*(?: JX)?|\d+\/(?:[A-Z]\d+|\d{5,}[A-Z]?)/g,'<bdi dir="ltr">$&</bdi>');}
 function makerXrefHtml(oem){
   const xs=makerXref(oem);if(!xs.length)return '';
   return '<div class="mk-line">'+xs.map(x=>'<div><span class="mk-ok">✓ كتالوج الصانع</span>'+x.r.map(refChip).join('')+(x.d?'<small>'+ltrDims(x.d)+'</small>':'')+'</div>').join('')+'</div>';
@@ -1679,7 +1682,7 @@ function makerXrefHtml(oem){
 function makerModelHtml(mc){
   const m=makerModel(mc);if(!m)return mc&&mc.type==='jmc'?'<div class="note">لم أجد لمحرك JX493ZQ4A رقماً في كتالوج صانع. الأرقام أدناه تبقى غير مؤكدة: اقرأ الرقم من الفلتر القديم.</div>':'';
   return '<div class="mk-card"><div class="mk-h"><b>'+(m.exact?'✓ مؤكد من كتالوج الصانع':'من كتالوج الصانع · طابق القطعة القديمة')+'</b><span>'+esc(m.t)+'</span></div>'
-    +m.rows.map(r=>'<div class="mk-row"><span>'+esc(r[0])+(r[2]?'<small>'+(/[A-Z]\d+-\d{4}/.test(r[2])?refText(r[2]):ltrDims(r[2]))+'</small>':'')+'</span>'+refChip(r[1])+'</div>').join('')
+    +(m.own?'<div class="mk-own"><b>✓ مؤكّد من المسيّر · اشتُري 24/12/2026</b>'+refText(m.own)+'</div>':'')+m.rows.map(r=>'<div class="mk-row"><span>'+esc(r[0])+(r[2]?'<small>'+(/[A-Z]\d*-\d{4}|\d\/[A-Z\d]/.test(r[2])?refText(r[2]):ltrDims(r[2]))+'</small>':'')+'</span>'+refChip(r[1])+'</div>').join('')
     +'<p>'+refText(m.n)+'</p><a href="'+esc(m.u)+'" target="_blank" rel="noopener noreferrer">فتح الكتالوج ↗</a><em>اضغط على الرقم لنسخه</em></div>';
 }
 
