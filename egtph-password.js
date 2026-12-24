@@ -210,9 +210,12 @@
       '<p class="m" id="pwM" aria-live="polite"></p><ul id="pwL" hidden></ul><div id="pwA"></div>' +
       '<button type="button" class="lnk" id="pwFg">' + E(t("نسيت كلمة السر الحالية", "Mot de passe actuel oublié")) + '</button><p id="pwR" style="font-size:.86rem"></p>');
     /* هل الرابط الواحد جاهز؟ */
-    C.idToken().then(function (tok) { return tok ? recLoad(projects(C)[0], C.mainDb, tok) : undefined; }).then(function (x) {
-      var e = $("pwR"); if (!e || x === undefined) return;
-      e.textContent = x ? t("✓ إذا نسيتها: يكفي رابط واحد في البريد لكل البرامج.", "✓ En cas d’oubli : un seul lien par e-mail pour tout.") : t("الرابط الواحد غير جاهز بعد: يجهز وحده عند أول دخول بكلمة السر أو Face ID.", "Lien unique pas encore prêt : il le sera à la prochaine connexion par mot de passe ou Face ID.");
+    function has() { return C.idToken().then(function (tok) { return tok ? recLoad(projects(C)[0], C.mainDb, tok) : undefined; }); }
+    has().then(function (x) { var m = C.mem(); return x === null && m ? remember(m.email, m.pw).then(has, function () { return null; }) : x; }).then(function (x) {
+      var e = $("pwR"), w = whyGet(); if (!e || x === undefined) return;
+      e.textContent = (x ? t("✓ إذا نسيتها: يكفي رابط واحد في البريد لكل البرامج.", "✓ En cas d’oubli : un seul lien par e-mail pour tout.") : t("الرابط الواحد غير جاهز بعد: يجهز وحده عند أول دخول بكلمة السر أو Face ID.", "Lien unique pas encore prêt : il le sera à la prochaine connexion par mot de passe ou Face ID.")) +
+        (!x && w.code ? t(" السبب: ", " Cause : ") + why(w.code) + "." : "") +
+        (w.no && w.no.length ? t(" لم تُفتح بنفس الكلمة: ", " Non ouvertes avec ce mot de passe : ") + projects(C).filter(function (p) { return p.ids.some(function (i) { return w.no.indexOf(i) >= 0; }); }).map(nameOf).join("، ") + "." : "");
       e.dataset.ready = x ? "1" : "0";
     }).catch(function () {});
     if (fc) $("pwFace").onclick = function () {
@@ -354,11 +357,28 @@
     }).catch(function (e) { lock(false); paint(); if (L[0].st === "bad" && $("pwL")) $("pwL").hidden = true; say(e.stop || why(e.code || e), "no"); });
   }
 
+  /* نتيجة آخر محاولة تجهيز (رمز السبب وأسماء البرامج فقط، بلا كلمة سر) */
+  function whyGet() { try { return JSON.parse(localStorage.getItem("egtph_rec_why")) || {}; } catch (e) { return {}; } }
+  function whySet(o) { try { localStorage.setItem("egtph_rec_why", JSON.stringify(o)); } catch (e) {} }
+  /* no = البرامج التي لم تقبل هذه الكلمة عند الدخول. إن كانت النسخة المحفوظة بكلمة أخرى فالكلمة تغيّرت من الرابط:
+     لا نمسح القديمة، بل نكمل التغيير في بقية البرامج */
+  var pend = Promise.resolve();
+  function remember(email, pw, no) { /* واحدة بعد أخرى: محاولتان معاً قد تحذف إحداهما نسخة الأخرى */
+    var r = pend.then(function () { return rememberOne(email, pw, no); }); pend = r.catch(function () {}); return r;
+  }
+  function rememberOne(email, pw, no) {
+    var p = projects(C)[0], fresh = !!no; no = no || whyGet().no || []; /* بلا فحص جديد: تبقى الأسماء السابقة */
+    return (fresh && no.length ? signIn(p, email, pw).then(function (d) { return recLoad(p, C.mainDb, d.idToken); }) : Promise.resolve(null)).then(function (x) {
+      if (x && x.pw !== pw) { if (!box || box.hidden) { C.email = email; forgot(true); $("pwN1").value = pw; spread(pw); } return false; }
+      return recSave(p, C.mainDb, email, pw).then(function () { whySet({ no: no }); return true; });
+    }).catch(function (e) { whySet({ code: String((e && (e.code || e.name)) || e), no: no }); throw e; });
+  }
+
   global.EGPW = {
     core: CORE,
     setup: function (cfg) { C = cfg; },
     /* تُستدعى بعد كل دخول ناجح بكلمة السر أو Face ID: تجهّز الرابط الواحد */
-    remember: function (email, pw) { return recSave(projects(C)[0], C.mainDb, email, pw); },
+    remember: remember,
     open: function (mode) { if (!C) return; if (C.viewer()) return C.toast(t("حساب العرض لا يغيّر كلمة السر.", "Le compte lecture ne peut pas changer le mot de passe.")); C.email = C.getEmail(); mode === "forgot" ? forgot() : mode === "finish" ? forgot(true) : change(); }
   };
 })(typeof window !== "undefined" ? window : globalThis);

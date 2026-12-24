@@ -326,7 +326,7 @@ if (!process.env.ONLY || process.env.ONLY.split(",").includes("dashboard")) { AP
     await c.route((u) => u.host !== HOST, async (r) => {
       const u = new URL(r.request().url()); if (u.host !== "identitytoolkit.googleapis.com") {
         const q = r.request(), H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }, n = /egtph-apps\/_recovery(?:\/([\w-]+))?\.json/.exec(u.pathname);
-        if (n) { if (q.method() === "OPTIONS") return r.fulfill({ status: 200, headers: H }); if (w.down) return r.abort(); if (q.method() === "PUT") { const v = JSON.parse(q.postData()); if (n[1]) w.db[n[1]] = v; else w.db = v; } return r.fulfill({ headers: H, json: n[1] ? w.db[n[1]] || null : w.db }); }
+        if (n) { if (q.method() === "OPTIONS") return r.fulfill({ status: 200, headers: H }); if (w.down) return r.abort(); if (w.deny) return r.fulfill({ status: 401, headers: H, json: { error: "Permission denied" } }); if (q.method() === "PUT") { const v = JSON.parse(q.postData()); if (n[1]) w.db[n[1]] = v; else w.db = v; } return r.fulfill({ headers: H, json: n[1] ? w.db[n[1]] || null : w.db }); }
         return /settings\/bases\.json/.test(u.pathname) ? r.fulfill({ headers: H, json: set.bases || null }) : r.abort();
       }
       const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: H });
@@ -371,6 +371,14 @@ if (!process.env.ONLY || process.env.ONLY.split(",").includes("dashboard")) { AP
   eq("نسيت كلمة السر: انقطاع في الوسط ثم إعادة تكمل الكل دون رسالة أخرى", [Object.values(x.w.pw).filter((v) => v === "Third-pass-3").length, x.w.mails.length], [10, 1]); await x.c.close();
   x = await world(); await x.p.goto(`http://${HOST}/apps.html?password=finish`); await x.p.waitForSelector("#pwEnd"); x.w.pw[MAIN] = "New-pass-2"; await end(x, "New-pass-2"); await x.p.waitForSelector("#pwMail"); const none = [x.w.updates, /لا توجد نسخة استرجاع/.test(await x.msg())]; await x.p.click("#pwMail"); await x.p.waitForSelector("#pwOk");
   eq("نسيت كلمة السر: بلا نسخة استرجاع يقولها ولا يغيّر شيئاً، ثم رسالة لكل برنامج", [none, x.w.mails.length, x.w.updates], [[0, true], 9, 0]); await x.c.close();
+  // 24/12/2026: التجهيز كان يفشل بصمت بعد دخول حقيقي: السبب يُذكر، والمحاولة تُعاد
+  const line = async (x) => { await x.p.evaluate(() => { document.getElementById("pwR")?.remove(); EGPW.open("change"); }); await x.until(() => document.getElementById("pwR").dataset.ready); return x.p.evaluate(() => { const e = document.getElementById("pwR"); return [e.dataset.ready, e.textContent]; }); };
+  x = await world({ pw: { [pay]: "Other-9" } }); x.w.deny = true; await login(x, "Old-pass-1"); const l1 = await line(x); x.w.deny = false; const l2 = await line(x);
+  eq("الرابط الواحد: سبب الفشل يظهر، ثم يجهز وحده، والبرنامج المختلف يُسمّى", [l1[0], /HTTP_401/.test(l1[1]), l2[0], /سجل الأجور الشهري/.test(l2[1]), Object.keys(x.w.db).length], ["0", true, "1", true, 1]); await x.c.close();
+  x = await world(); await login(x, "Old-pass-1"); const l3 = await line(x); await again(x); x.w.pw[MAIN] = "New-pass-2"; await login(x, "New-pass-2"); await x.p.waitForSelector("#pwOk");
+  eq("نسيت كلمة السر: دخول اللوحة بالكلمة الجديدة بعد الرابط يغيّر البقية وحده", [l3[0], x.now(), Object.keys(x.w.db).length], ["1", "10/10", 1]); await x.c.close();
+  x = await world(); const fit = []; for (const [w, l] of [[390, "ar"], [600, "ar"], [1280, "ar"], [390, "fr"]]) { await x.p.setViewportSize({ width: w, height: 844 }); fit.push(await x.p.evaluate((l) => { document.documentElement.dir = l === "ar" ? "rtl" : "ltr"; const m = document.getElementById("quickMenu"); if (!m.classList.contains("show")) document.getElementById("moreButton").click(); const r = m.getBoundingClientRect(), z = m.offsetWidth; m.classList.remove("show"); if (!z) return "لم تُفتح"; return r.width > 100 && r.left >= 0 && r.right <= innerWidth; }, l)); }
+  eq("اللوحة: قائمة الخيارات كاملة داخل الشاشة", fit, [true, true, true, true]); await x.c.close();
 } catch (e) { fail("تعذّر فحص كلمة السر: " + e.message.split("\n")[0]); console.log("❌ كلمة السر — " + e.message.split("\n").slice(0, 3).join(" ")); } }
 if (!process.env.ONLY) { // اللوحة تُفتح على لوحة التحكم، لا على آخر برنامج
   APP = "dashboard"; const c = await b.newContext({ serviceWorkers: "block" }); await c.route((u) => u.host !== HOST, (r) => r.abort()); const p = await c.newPage(), got = [];
