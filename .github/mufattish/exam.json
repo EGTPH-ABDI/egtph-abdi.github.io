@@ -186,5 +186,12 @@
   "name": "التسبيق الزائد يُخصم من الساعات والمكافآت (قاعدة أُلغيت 24/12/2026)",
   "find": "const over=0;return{abs:abs,debt:debt,over:over}}",
   "put": "const over=Math.round(Math.min(Math.max(0,amount-abs-debt),advOverNow(wid,rt).total));return{abs:abs,debt:debt,over:over}}"
+ },
+ {
+  "app": "dashboard",
+  "file": "egtph-password.js",
+  "name": "كلمة السر: فشل برنامج لا يُرجع القديمة في البقية",
+  "find": "return setPw(p, p.neu.idToken, p.oldPw)",
+  "put": "return Promise.resolve()"
  }
 ]

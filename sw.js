@@ -3,8 +3,8 @@
 //   (ثم تُحدَّث النسخة في الخلفية) — حتى لا تبقى الشاشة سوداء مع LTE ضعيف.
 // - مكتبات Firebase والخطوط (ثابتة برقم إصدار): من النسخة المحفوظة مباشرة.
 // - لا يحفظ بيانات Firebase (تبقى مزامنتها كما هي).
-var CACHE = "egtph-v58";
-var CORE = ["/apps.html", "/egtph-auth.js", "/egtph-company.js", "/egtph-lock.js", "/egtph-clean.js", "/manifest.webmanifest", "/icons/icon-180.png"];
+var CACHE = "egtph-v59";
+var CORE = ["/apps.html", "/egtph-auth.js", "/egtph-password.js", "/egtph-company.js", "/egtph-lock.js", "/egtph-clean.js", "/manifest.webmanifest", "/icons/icon-180.png"];
 var EXTERNAL = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com\/firebasejs\/|cdnjs\.cloudflare\.com\/ajax\/libs\/|cdn\.jsdelivr\.net\/npm\/|unpkg\.com\/)/;
 var HEAVY = /onnxruntime|ppocr|tesseract|traineddata|\.onnx|\.wasm/i; // نماذج قراءة النصوص: كبيرة جداً، تبقى من الإنترنت
 // كل البرامج تُحمَّل مسبقاً على الهاتف لتُفتح دون إنترنت حتى لو لم تُفتح من قبل

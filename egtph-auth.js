@@ -112,6 +112,7 @@
       "</form>" +
       '<div class="eg-err" id="egtphAuthErr"></div>' +
       '<a href="#" id="egtphAuthOther" style="display:inline-block;margin-top:10px;color:#9a9ea6;font-size:12px">حساب آخر</a>' +
+      '<br><a href="/apps.html?password=forgot" target="_top" style="display:inline-block;margin-top:12px;color:#8fc0ff;font-size:13px">نسيت كلمة السر؟</a>' +
       "</div>";
     document.body.appendChild(wrap);
     return wrap;
