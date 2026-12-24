@@ -211,11 +211,12 @@
       '<button type="button" class="lnk" id="pwFg">' + E(t("نسيت كلمة السر الحالية", "Mot de passe actuel oublié")) + '</button><p id="pwR" style="font-size:.86rem"></p>');
     /* هل الرابط الواحد جاهز؟ */
     function has() { return C.idToken().then(function (tok) { return tok ? recLoad(projects(C)[0], C.mainDb, tok) : undefined; }); }
-    has().then(function (x) { var m = C.mem(); return x === null && m ? remember(m.email, m.pw).then(has, function () { return null; }) : x; }).then(function (x) {
-      var e = $("pwR"), w = whyGet(); if (!e || x === undefined) return;
+    has().then(function (x) { var m = C.mem(); return (x === null || (x && (whyGet().no || []).length)) && m ? remember(m.email, m.pw).then(has, function () { return x; }) : x; }).then(function (x) {
+      var e = $("pwR"), w = whyGet(), odd = oddOnes(w.no); if (!e || x === undefined) return;
       e.textContent = (x ? t("✓ إذا نسيتها: يكفي رابط واحد في البريد لكل البرامج.", "✓ En cas d’oubli : un seul lien par e-mail pour tout.") : t("الرابط الواحد غير جاهز بعد: يجهز وحده عند أول دخول بكلمة السر أو Face ID.", "Lien unique pas encore prêt : il le sera à la prochaine connexion par mot de passe ou Face ID.")) +
         (!x && w.code ? t(" السبب: ", " Cause : ") + why(w.code) + "." : "") +
-        (w.no && w.no.length ? t(" لم تُفتح بنفس الكلمة: ", " Non ouvertes avec ce mot de passe : ") + projects(C).filter(function (p) { return p.ids.some(function (i) { return w.no.indexOf(i) >= 0; }); }).map(nameOf).join("، ") + "." : "");
+        (odd.length ? t(" ما عدا: ", " Sauf : ") + odd.map(nameOf).join("، ") + t("، كلمتها مختلفة عن اللوحة.", " (mot de passe différent).") : "");
+      if (odd.length) unify(e, odd);
       e.dataset.ready = x ? "1" : "0";
     }).catch(function () {});
     if (fc) $("pwFace").onclick = function () {
@@ -362,16 +363,29 @@
   function whySet(o) { try { localStorage.setItem("egtph_rec_why", JSON.stringify(o)); } catch (e) {} }
   /* no = البرامج التي لم تقبل هذه الكلمة عند الدخول. إن كانت النسخة المحفوظة بكلمة أخرى فالكلمة تغيّرت من الرابط:
      لا نمسح القديمة، بل نكمل التغيير في بقية البرامج */
+  function oddOnes(no) { return projects(C).filter(function (p) { return p.ids.some(function (i) { return (no || []).indexOf(i) >= 0; }); }); }
+  /* توحيد مرة واحدة: رابط لكل مشروع كلمته مختلفة، يكتب فيه المسير كلمة اللوحة نفسها */
+  function unify(after, odd) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "w"; b.id = "pwUni";
+    b.textContent = t("توحيدها: أرسل رابطها إلى بريدي", "Unifier : recevoir le lien par e-mail"); after.insertAdjacentElement("afterend", b);
+    b.onclick = function () {
+      if (busy) return; lock(true); say(t("جارٍ الإرسال…", "Envoi…"));
+      Promise.all(odd.map(function (p) { return sendReset(p, C.email, C.lang()); })).then(function () { lock(false); b.remove(); say(t("✓ أُرسل. افتح الرابط واكتب فيه كلمة سر اللوحة نفسها.", "✓ Envoyé. Ouvrez le lien et saisissez-y le même mot de passe que le tableau."), "ok"); },
+        function (e) { lock(false); say(t("لم يُرسل الرابط: ", "Lien non envoyé : ") + why(e.code), "no"); });
+    };
+  }
   var pend = Promise.resolve();
   function remember(email, pw, no) { /* واحدة بعد أخرى: محاولتان معاً قد تحذف إحداهما نسخة الأخرى */
     var r = pend.then(function () { return rememberOne(email, pw, no); }); pend = r.catch(function () {}); return r;
   }
   function rememberOne(email, pw, no) {
-    var p = projects(C)[0], fresh = !!no; no = no || whyGet().no || []; /* بلا فحص جديد: تبقى الأسماء السابقة */
-    return (fresh && no.length ? signIn(p, email, pw).then(function (d) { return recLoad(p, C.mainDb, d.idToken); }) : Promise.resolve(null)).then(function (x) {
+    var p = projects(C)[0], fresh = !!no;
+    if (!fresh) { var o = oddOnes(whyGet().no); if (o.length) return check(o, email, pw).then(function () { return keep([].concat.apply([], o.filter(function (q) { return q.st !== "ok"; }).map(function (q) { return q.ids; }))); }); }
+    return keep(no || []);
+    function keep(no) { return (fresh && no.length ? signIn(p, email, pw).then(function (d) { return recLoad(p, C.mainDb, d.idToken); }) : Promise.resolve(null)).then(function (x) {
       if (x && x.pw !== pw) { if (!box || box.hidden) { C.email = email; forgot(true); $("pwN1").value = pw; spread(pw); } return false; }
       return recSave(p, C.mainDb, email, pw).then(function () { whySet({ no: no }); return true; });
-    }).catch(function (e) { whySet({ code: String((e && (e.code || e.name)) || e), no: no }); throw e; });
+    }).catch(function (e) { whySet({ code: String((e && (e.code || e.name)) || e), no: no }); throw e; }); }
   }
 
   global.EGPW = {
