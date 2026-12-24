@@ -265,6 +265,25 @@ await test("gestion", "2026-12-24T15:51:00+01:00", null, async () => {
 }, (r) => { eq("التسيير: 90 في خانة الشاحنة = 90 مع منع eval", [r.evalBlocked, ...r.ok], [true, ...Array(9).fill(90)]); eq("التسيير: الحساب داخل الخانة صحيح", r.op, [24, 5, 5, 14, 6, 12.5, 12.5, 14, 20, 2.5, 5, 0.3, 5]);
   eq("التسيير: الخلط والسالب والحروف والفاصلة الغامضة مرفوضة", r.no, ["syntax", "syntax", "syntax", "range", "chars", "ambiguous", "ambiguous", "syntax", "syntax", "syntax", "syntax", "range"]);
   eq("التسيير: الخانة تحفظ 90 وزر ＋ يزيدها، والمرفوض رسالة واحدة تُظهر النص", [r.good, r.plus, r.rej, r.shows, r.inj], [["90", 90, 0], 91, ["", 0, 1], true, false]); });
+// أمر المسير (24/12/2026): كل إدخال في التسيير يحدّث الفواتير وكشف العميل المفتوح وحده؛ المؤقت ينقص إلى الصفر ثم يرتفع الحساب
+await test("facture", "2026-12-24T16:24:00+01:00", null, async () => {
+  const wait = (n) => new Promise((r) => setTimeout(r, n)); await wait(50); let full = 0, stamp = 1; const real = window.fetch;
+  const g = { clients: [{ id: "gc", name: "Z" }], records: [{ id: "gr", clientId: "gc", name: "R", type: "trucks" }], prices: [{ id: "m", recordId: "gr", type: "mat_def", name: "TUF", price: 3000, priceUnit: "رحلة", priceStatus: "confirmed" }], entries: [{ id: "e0", recordId: "gr", materialId: "m", type: "truck", date: "2026-12-17", cols: { A: 7943 } }], payments: [], advances: [] };
+  const gz = async (t) => { const b = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); let z = ""; b.forEach((c) => (z += String.fromCharCode(c))); return btoa(z); }, at = () => new Date(Date.UTC(2026, 11, 24, 15, stamp)).toISOString();
+  window.fetch = async (u, o) => { u = String(u); if (!u.includes("egtph_gp_v13")) return real(u, o); if (u.includes("/savedAt.json")) return new Response(JSON.stringify(at())); full++; return new Response(JSON.stringify({ savedAt: at(), gz: await gz(JSON.stringify(g)) })); };
+  _authToken = window._authToken = () => "t"; window.saveDB = () => {};
+  db.clients = [{ id: "c", name: "CLIENT EXEMPLE", docs: ["d"] }]; db.documents = [{ id: "d", type: "PROFORMA", num: "NT 02/2026", date: "2026-11-24", clientId: "c", clientName: "CLIENT EXEMPLE", tvaRate: "0.19", garantieRate: "0", deductions: [], items: [{ desig: "Chargement et transport de matériaux : TUF", qty: "7943", unit: "U", pu: "3000", avancement: 100 }, { desig: "TUF (provisoire)", qty: "137", unit: "U", pu: "3000", avancement: 100 }], gLink: { rec: "gr", stage: "all", item: 0, gp: 3000 }, gProv: { rec: "gr", base: 7300, total: 780, used: 643, left: 137 } }];
+  const sum = () => (document.querySelector("#egReleveModal .egr-k.main b") || {}).textContent.replace(/[^\d,]/g, ""), its = () => db.documents[0].items.map((i) => +i.qty), out = {};
+  egReleve("c"); await wait(300); out.noCloud = full; window.__egCloudOk = true; await wait(1500); out.start = [its(), sum()]; const f0 = full;
+  await wait(10500); out.idle = full - f0;
+  const put = (q) => { g.entries[1] = { id: "e1", recordId: "gr", materialId: "m", type: "truck", date: "2026-12-24", cols: q }; stamp++; };
+  put({ A: 100 }); await wait(10800); out.part = [its(), sum()]; put({ A: 371, B: 90 }); await wait(10800); out.over = [its(), sum()];
+  document.getElementById("egr-a").value = "5"; put({ A: 372, B: 90 }); await wait(10800); out.typing = [document.getElementById("egr-a").value, its()]; document.getElementById("egr-a").value = ""; await wait(10800); out.later = sum();
+  out.head = document.querySelector("#egReleveModal .egr-hd small").textContent; document.getElementById("egReleveModal").remove(); put({ A: 373, B: 90 }); egReleve("c"); await wait(400); out.open = sum(); return out;
+}, (r) => {
+  eq("الفواتير الحيّة: لا قراءة قبل مزامنة الفواتير، ولا تحميل بلا جديد", [r.noCloud <= 1, r.idle], [true, 0]); eq("الفواتير الحيّة: المؤقت ينقص والمجموع ثابت", [r.start, r.part], [[[7943, 137], "28845600,00"], [[8043, 37], "28845600,00"]]);
+  eq("الفواتير الحيّة: بعد نهاية المؤقت يرتفع الكشف المفتوح وحده", r.over, [[8404], "30002280,00"]); eq("الفواتير الحيّة: كتابة دفعة لا تضيع، ثم يظهر الجديد", [r.typing, r.later], [["5", [8405]], "30005850,00"]);
+  eq("الفواتير الحيّة: فتح الكشف يقرأ التسيير فوراً", [r.open, /Gestion du 24\/12 à \d\d:\d\d/.test(r.head)], ["30009420,00", true]); });
 { // لا eval ولا Function في صفحة تمنعهما سياستها، ولا في الملفات المشتركة
   const EV = /(?<![\w.$])(?:new\s+)?Function\s*\(\s*['"`\w]|(?<![\w.$"'])eval\s*\(\s*[\w'"`]/, hit = [];
   for (const f of fs.readdirSync(ROOT).flatMap((n) => (/^egtph-.*\.js$|\.html$/.test(n) ? [n] : fs.existsSync(path.join(ROOT, n, "index.html")) ? [n + "/index.html"] : []))) { const t = fs.readFileSync(path.join(ROOT, f), "utf8"), csp = (t.match(/Content-Security-Policy[^>]*/) || [""])[0]; if (!/(?<!wasm-)unsafe-eval/.test(csp) && EV.test(t.replace(/^\s*(?:\/\/|\*).*$/gm, ""))) hit.push(f); }

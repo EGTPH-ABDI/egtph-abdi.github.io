@@ -224,7 +224,7 @@ th{background:var(--x-s2)!important;color:var(--x-tx2)!important;border-color:va
 }
 /* relevé */
 body .egr{--bg:#f6f7f3;--s1:#fff;--s2:#f1f4f1;--ln:#e4e8e3;--ln2:#d5dcd6;--tx:#132320;--tx2:#5b6b67;--tx3:#8d9a96;--ok:#15803d;--wa:#b45309;--er:#dc2626}
-.egr-hd{background:linear-gradient(135deg,#0f766e,#0b4f4a)!important}.egr-x{background:rgba(255,255,255,.15)!important}
+.egr-hd{background:linear-gradient(135deg,#0f766e,#0b4f4a)!important}html body .egr-hd h3{color:#fff!important}html body .egr-hd h3 small{color:#d9ebe8!important}.egr-x{background:rgba(255,255,255,.15)!important}
 .egr-k.main{background:linear-gradient(135deg,#0f766e,#0b4f4a)!important;border-color:transparent!important;color:#fff}.egr-k.main span{color:#bfe9df!important}.egr-k.main b{color:#fff!important}
 .egr-b{background:linear-gradient(135deg,#14b8a6,#0f766e)!important;color:#fff!important}.egr-b.sec{background:#fff!important;color:#132320!important;border:1px solid #d5dcd6!important}
 .egr-card,.egr-k{box-shadow:0 1px 2px rgba(16,48,44,.04),0 8px 24px rgba(16,48,44,.06)}
@@ -1836,7 +1836,7 @@ async function cloudSync(manual){
     // Marque uniquement après une lecture Firebase réussie (et après le PUT si nécessaire).
     // Cela garantit qu'une ancienne base v9.5 contenant le PDF soit envoyée au moins une fois.
     if(!db.cloudSyncInitialized){db.cloudSyncInitialized=true;_storeDBSilently();}
-    updateStats();populateClientDatalist();renderHistory();renderClients();
+    updateStats();populateClientDatalist();renderHistory();renderClients();window.__egCloudOk=true;
     const restored=Math.max(0,db.documents.length-localBefore);
     _setDot('🟢','Synchronisation sécurisée OK '+new Date().toLocaleTimeString('fr-FR'));
     setCloudStatus('ok',restored?'تم استرجاع '+restored+' سجل من السحابة ودمجه بأمان.':'تم التحقق من النسخة السحابية دون فقدان بيانات.','متزامن');
@@ -1974,7 +1974,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
 /* ربط بند فاتورة بسجل في برنامج التسيير: الكمية تُحدَّث تلقائياً من الرحلات المسجلة في المرحلة المختارة */
 (function(){
   const G_PATH='/egtph_gp_v13_EGTPH-Chlef-2026-x7Kq94RvTzM3pWd8.json';
-  let gCache=null,gAt=0;
+  let gCache=null,gAt=0,gStamp='',gDone='',gRun=null; // gStamp: طابع نسخة التسيير المقروءة، gDone: الطابع الذي طُبّق على الوثائق
   const AUTO=[]; // plus de phases automatiques : le registre lié reste un seul compte cumulatif
   async function loadG(force){
     if(!force&&gCache&&Date.now()-gAt<60000)return gCache;
@@ -1983,7 +1983,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     const d=await r.json();if(!d||!d.gz)return null;
     const bin=Uint8Array.from(atob(d.gz),c=>c.charCodeAt(0));
     const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-    gCache=JSON.parse(txt);gAt=Date.now();window.__egG=gCache;window.__egRange=rangeOf;try{if(db.currentDocId)syncPrint();}catch(e){}try{if(window.egHome&&document.getElementById('sec-home').classList.contains('active'))egHome();}catch(e){}return gCache;
+    gCache=JSON.parse(txt);gAt=Date.now();gStamp=String(d.savedAt||'');window.__egG=gCache;window.__egGSaved=gStamp;window.__egRange=rangeOf;try{if(db.currentDocId)syncPrint();}catch(e){}try{if(window.egHome&&document.getElementById('sec-home').classList.contains('active'))egHome();}catch(e){}return gCache;
   }
   const arr=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
   function addDay(d,n){const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
@@ -2110,7 +2110,7 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
   window.egRefreshGestionLinks=async function(manual){
     try{
       const g=await loadG(!!manual);if(!g){if(manual)toast('⚠️ تعذرت قراءة برنامج التسيير','error');return;}
-      let n=0;
+      gDone=gStamp;let n=0;
       // ربط تلقائي: سجل المعامرية فقط (حالياً)
       AUTO.forEach(cfg=>{
         const all=(db.documents||[]).filter(d=>d&&d.gLink&&d.gLink.rec===cfg.rec);
@@ -2221,7 +2221,30 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     };
   };
   function auto(){if(_authToken())egRefreshGestionLinks(false);}
-  setTimeout(auto,6000);setInterval(auto,300000);
+  // بعد كل تحديث: الكشف المفتوح والصفحة الرئيسية يعرضان الرقم الجديد وحدهما
+  const refresh0=window.egRefreshGestionLinks;
+  window.egRefreshGestionLinks=async function(manual){
+    await refresh0(manual);
+    try{if(window.egReleveLive)egReleveLive();}catch(e){}
+    try{if(window.egHome&&document.getElementById('sec-home').classList.contains('active'))egHome();}catch(e){}
+  };
+  // متابعة حيّة: نقرأ طابع التسيير فقط (بضع بايتات)، ولا نحمّل بياناته إلا إذا سُجّل فيه شيء جديد.
+  // لا تبدأ قبل نجاح أول مزامنة للفواتير، ولا تعمل والبرنامج مخفي، ولا أثناء الكتابة في خانة.
+  window.egGestionLive=function(force){
+    if(gRun)return gRun;
+    gRun=(async()=>{
+      const t=_authToken();if(!t||!window.__egCloudOk||document.hidden||!window.innerWidth)return false;
+      const r=await fetch(_CLOUD_URL+G_PATH.replace('.json','/savedAt.json')+'?auth='+encodeURIComponent(t));if(!r.ok)return false;
+      const v=String(await r.json()||'');
+      if(v&&v===gDone){if(window.__egReleveStale&&window.egReleveLive)egReleveLive();return false;}
+      const a=document.activeElement;if(!force&&!document.getElementById('egReleveModal')&&db.currentDocId&&a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false; // وثيقة مفتوحة يُكتب فيها
+      gAt=0;await egRefreshGestionLinks(false);return true;
+    })().catch(()=>false).finally(()=>{gRun=null;});
+    return gRun;
+  };
+  const first=setInterval(()=>{if(gDone)return clearInterval(first);if(window.__egCloudOk&&!_cloudBusy)egGestionLive();},700);
+  setInterval(()=>egGestionLive(),10000);window.addEventListener('resize',()=>egGestionLive());
+  setTimeout(()=>{if(!gDone)auto();},6000);setInterval(auto,300000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(auto,1500);});
 })();
 </script>
@@ -2426,9 +2449,19 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     }catch(e){}
   };
   const pill=l=>!l.deb?'<span class="egr-p cr">Crédit</span>':(l.etat==='PAYÉ'?'<span class="egr-p ok">✔ Payé</span>':l.etat==='PARTIEL'?'<span class="egr-p pa">◐ Partiel</span>':'<span class="egr-p no">● Impayé · '+l.age+' j</span>');
+  // إعادة عرض الكشف المفتوح في مكانه؛ تُؤجَّل إذا كان المستعمل يكتب دفعة حتى لا تضيع
+  window.egReleveLive=function(){
+    const m=document.getElementById('egReleveModal');if(!m||!m.dataset.cid){window.__egReleveStale=false;return;}
+    const a=document.activeElement,busy=(a&&m.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||['egr-a','egr-des','egr-ch','egr-o'].some(i=>{const x=document.getElementById(i);return x&&x.value;});
+    window.__egReleveStale=busy;if(busy)return;
+    const y=(m.querySelector('.egr-bd')||{}).scrollTop||0;egReleve(m.dataset.cid,1);
+    const n=document.getElementById('egReleveModal');if(!n)return;n.style.animation='none';const sh=n.querySelector('.egr-sh'),bd=n.querySelector('.egr-bd');if(sh)sh.style.animation='none';if(bd)bd.scrollTop=y;
+  };
+  // «Gestion 16:24» = وقت آخر إدخال وصل من التسيير
+  const gSeen=()=>{const v=window.__egG&&window.__egGSaved?new Date(window.__egGSaved):null;if(!v||isNaN(v))return window.__egG?'':' · lecture de la Gestion…';const z=x=>String(x).padStart(2,'0');return ' · Gestion du '+z(v.getDate())+'/'+z(v.getMonth()+1)+' à '+z(v.getHours())+':'+z(v.getMinutes());};
   window.egReleve=function(cid,_r){
     const cl=db.clients.find(c=>c.id===cid);if(!cl)return;
-    if(!_r&&window.egLoadGestion&&(clientDocs(cid).some(d=>d.gLink)||A(cl.gRecs).length)){egLoadGestion(false).then(g=>{if(g&&document.getElementById('egReleveModal'))egReleve(cid,1);}).catch(()=>{});}
+    if(!_r&&window.egLoadGestion&&(clientDocs(cid).some(d=>d.gLink)||A(cl.gRecs).length)){Promise.resolve(window.egGestionLive&&egGestionLive(true)).then(()=>egLoadGestion(false)).then(g=>{if(g)egReleveLive();}).catch(()=>{});}
     const C=calc(cl),{L,si,deb,cre,solde}=C;
     const tips=[];
     if(C.oldest)tips.push(['','⏰ Plus ancienne dette : '+E(C.oldest.des.split(' — ')[0])+' · '+C.oldest.age+' j · '+F(C.oldest.rest)]);
@@ -2447,9 +2480,9 @@ window.addEventListener('online',function(){ if(!PDF_ONLY_MODE){try{startCloudSt
     let run=si;const OP=egOpt(cid);const LV=egFilter(L,OP);
     const rows=LV.map(l=>{run+=l.deb-(OP.on?(l.paid||0):l.cre);return `<div class="egr-op ${l.cre?'cr':''}"><div class="egr-op1"><span class="d">${fr(l.date)}</span><span style="display:flex;gap:6px;align-items:center">${l.hasTva?`<button class="egr-b sec sm" style="padding:3px 9px;font-weight:800;${l.tax==='TTC'?'border-color:#0f766e!important;color:#0f766e!important':''}" onclick="egSetTax('${cid}','${l.doc}')">${l.tax}</button>`:(l.deb?'<span class="egr-p cr">HT</span>':'')}${pill(l)}</span></div><div class="egr-op2"><div class="egr-opt"><b>${E(l.des)}</b>${l.ph?`<span class="sub" style="color:#0f766e;font-weight:600">◆ ${E(l.ph)}</span>`:''}${l.ch?`<span class="sub">📍 ${E(l.ch)}</span>`:''}${l.obs&&l.obs!=='Proforma'?`<span class="sub">${E(l.obs)}</span>`:''}${l.etat==='PARTIEL'?`<span class="sub">Reste : ${F(l.rest)}</span>`:''}</div><div class="egr-opa"><b class="${l.cre?'c':''}">${l.cre?'− '+F(l.cre):'+ '+F(l.deb)}</b><span class="sub">Solde ${F(run)}</span></div></div><div class="egr-op3">${l.doc?`<button class="egr-b sec sm" onclick="document.getElementById('egReleveModal').remove();loadDocById('${l.doc}')">Ouvrir</button>`:''}${l.reg?`<button class="egr-b sec sm" onclick="egDelReg('${cid}','${l.reg}')">Supprimer</button>`:''}</div></div>`;}).join('')||'<div class="egr-card" style="text-align:center;color:#8a8a86">Aucune opération</div>';
     let m=document.getElementById('egReleveModal');if(m)m.remove();
-    m=document.createElement('div');m.id='egReleveModal';m.className='egr egr-ov no-print';m.onclick=e=>{if(e.target===m)m.remove();};document.body.appendChild(m);
+    m=document.createElement('div');m.id='egReleveModal';m.dataset.cid=cid;m.className='egr egr-ov no-print';m.onclick=e=>{if(e.target===m)m.remove();};document.body.appendChild(m);
     m.innerHTML=`<div class="egr-sh" dir="ltr">
-      <div class="egr-hd"><h3>${E(cl.name)}<small>Fiche client · relevé au ${fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10))}</small></h3><button class="egr-x" onclick="document.getElementById('egReleveModal').remove()">✕</button></div>
+      <div class="egr-hd"><h3>${E(cl.name)}<small>Fiche client · relevé au ${fr(new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).toISOString().slice(0,10))}${clientDocs(cid).some(d=>d.gLink)||A(cl.gRecs).length?gSeen():''}</small></h3><button class="egr-x" onclick="document.getElementById('egReleveModal').remove()">✕</button></div>
       <div class="egr-bd">
         ${(()=>{const OP=egOpt(cid);if(!OP.on)return `<div class="egr-kpis"><div class="egr-k main"><span>${solde<0?'Avance du client':'Reste à payer'}</span><b>${F(Math.abs(solde))} DA</b></div><div class="egr-k"><span>Total facturé (débit)</span><b>${F(deb)}</b></div><div class="egr-k"><span>Total réglé (crédit)</span><b>${F(cre)}</b></div><div class="egr-k"><span>Solde initial</span><b>${F(si)}</b></div></div>`;const V=egFilter(L,OP),d=V.reduce((a,l)=>a+l.deb,0),pd=V.reduce((a,l)=>a+(l.paid||0),0);return `<div class="egr-kpis"><div class="egr-k main"><span>Reste (sélection)</span><b>${F(d-pd)} DA</b></div><div class="egr-k"><span>Montant (sélection)</span><b>${F(d)}</b></div><div class="egr-k"><span>Réglé (sélection)</span><b>${F(pd)}</b></div><div class="egr-k"><span>Solde total du client</span><b>${F(solde)}</b></div></div>`;})()}
         <div class="egr-tips">${tips.map(t=>`<span class="egr-tip ${t[0]}">${t[1]}</span>`).join('')}</div>

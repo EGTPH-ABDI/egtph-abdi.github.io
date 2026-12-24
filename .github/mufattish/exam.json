@@ -173,5 +173,11 @@
   "name": "خانة الشاحنة ترفض كل رقم لأن الحاسبة تستعمل Function الممنوعة",
   "find": "value = _egtphArith(text);",
   "put": "value = Function('return (' + text + ')')();"
+ },
+ {
+  "app": "facture",
+  "name": "كشف العميل المفتوح لا يتبع إدخالات التسيير وحده",
+  "find": "setInterval(()=>egGestionLive(),10000);",
+  "put": ""
  }
 ]
