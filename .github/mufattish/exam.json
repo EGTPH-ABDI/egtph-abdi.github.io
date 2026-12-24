@@ -167,5 +167,11 @@
   "name": "عدّاد الآجال لا يحسب اليوم الأخير",
   "find": "r=addD(e,1).getTime()-t;",
   "put": "r=e.getTime()-t;"
+ },
+ {
+  "app": "gestion",
+  "name": "خانة الشاحنة ترفض كل رقم لأن الحاسبة تستعمل Function الممنوعة",
+  "find": "value = _egtphArith(text);",
+  "put": "value = Function('return (' + text + ')')();"
  }
 ]

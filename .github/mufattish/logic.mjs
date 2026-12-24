@@ -249,6 +249,27 @@ await test("facture", "2026-12-22T10:00:00+01:00", null, () => {
   localStorage.setItem(DB_KEY, JSON.stringify({ clients: [{ id: "cli_x", name: "CLIENT EXEMPLE", docs: ["doc_x"], _mod: 5 }], documents: [doc], currentDocId: "doc_x", pdf102Seeded: true })); loadDB();
   const d = db.documents[0], t = calcTotals(d); return { fresh, kept: [db.clients.length, db.documents.length, d.id, d.items[0].qty, d.items[0].pu, d.deductions[0].amount], cur: db.currentDocId, nums: Object.values(t).some((v) => Math.abs(v - 382000) < 0.001) };
 }, (r) => { eq("الفواتير: هاتف جديد لا يجد وثيقة زبون مزروعة في الكود", r.fresh, [0, 0]); eq("الفواتير: وثيقة محفوظة على الهاتف تبقى كما هي", [r.kept, r.cur, r.nums], [[1, 1, "doc_x", "153.2", "2500", "1000"], "doc_x", true]); });
+// خطأ المسير (24/12/2026): كتب 90 في خانة الشاحنة فرُفضت. الحاسبة كانت تستعمل Function وسياسة CSP تمنعها. الانتظار قبل الحساب ضروري: Playwright يسمح بـ eval داخل evaluate قبل أول await فيخفي الخطأ
+await test("gestion", "2026-12-24T15:51:00+01:00", null, async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)); await wait(50); let evalBlocked = false; try { Function("return 1")(); } catch (e) { evalBlocked = true; }
+  const calc = (v) => { const r = EGTPHTripArithmetic.calc(v); return r.ok ? r.value : r.reason; };
+  const ok = ["90", "٩٠", " 90 ", "090", "\u200e90", "\u202a90\u202c", "90\u061c", "90+", "90،"].map(calc), op = ["14+10", "10-5", "10−5", "14++", "2×3", "12.5", "12،5", "2+3*4", "(2+3)*4", "20/8", "10-3-2", "0.1+0.2", "(-5+10)"].map(calc);
+  const no = ["+*14", "14+*", "*90", "-90", "90ر", "12,500", "1٬250", "90*", "(90", "2(3)", "1.2.3", "5/0"].map(calc);
+  clients = [{ id: "c1", name: "زبون" }]; records = [{ id: "r1", clientId: "c1", name: "سجل", type: "trucks" }]; trucks = ["A", "B"];
+  prices = [{ id: "m1", recordId: "r1", type: "mat_def", name: "TUF", price: 1000, priceUnit: "رحلة" }]; entries = [{ id: "e1", recordId: "r1", materialId: "m1", date: "2026-12-24", type: "truck", cols: {} }];
+  openCid = "c1"; activeRid = "r1"; V = "clients"; renderCD("c1"); egtphCDTab("trips"); await wait(600);
+  const cell = (t) => document.querySelector(`#u2-trips .u2-tr[data-truck="${t}"] input.ti`), tc = document.getElementById("tc");
+  const type = async (t, v) => { tc.innerHTML = ""; const i = cell(t); i.focus(); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); i.blur(); await wait(400); return [cell(t).value, (entries[0].cols || {})[t] || 0, tc.children.length]; };
+  const good = await type("A", "90"), rej = await type("B", "90<b>ر"), msg = tc.textContent, inj = !!tc.querySelector("b"); cell("A").parentNode.querySelector('[data-step="1"]').click(); await wait(400);
+  return { evalBlocked, ok, op, no, good, rej, shows: msg.includes("90<b>ر"), inj, plus: entries[0].cols.A };
+}, (r) => { eq("التسيير: 90 في خانة الشاحنة = 90 مع منع eval", [r.evalBlocked, ...r.ok], [true, ...Array(9).fill(90)]); eq("التسيير: الحساب داخل الخانة صحيح", r.op, [24, 5, 5, 14, 6, 12.5, 12.5, 14, 20, 2.5, 5, 0.3, 5]);
+  eq("التسيير: الخلط والسالب والحروف والفاصلة الغامضة مرفوضة", r.no, ["syntax", "syntax", "syntax", "range", "chars", "ambiguous", "ambiguous", "syntax", "syntax", "syntax", "syntax", "range"]);
+  eq("التسيير: الخانة تحفظ 90 وزر ＋ يزيدها، والمرفوض رسالة واحدة تُظهر النص", [r.good, r.plus, r.rej, r.shows, r.inj], [["90", 90, 0], 91, ["", 0, 1], true, false]); });
+{ // لا eval ولا Function في صفحة تمنعهما سياستها، ولا في الملفات المشتركة
+  const EV = /(?<![\w.$])(?:new\s+)?Function\s*\(\s*['"`\w]|(?<![\w.$"'])eval\s*\(\s*[\w'"`]/, hit = [];
+  for (const f of fs.readdirSync(ROOT).flatMap((n) => (/^egtph-.*\.js$|\.html$/.test(n) ? [n] : fs.existsSync(path.join(ROOT, n, "index.html")) ? [n + "/index.html"] : []))) { const t = fs.readFileSync(path.join(ROOT, f), "utf8"), csp = (t.match(/Content-Security-Policy[^>]*/) || [""])[0]; if (!/(?<!wasm-)unsafe-eval/.test(csp) && EV.test(t.replace(/^\s*(?:\/\/|\*).*$/gm, ""))) hit.push(f); }
+  APP = "gestion"; eq("كل البرامج: لا eval حيث تمنعه سياسة الصفحة", hit, []);
+}
 if (!process.env.ONLY) { // اللوحة تُفتح على لوحة التحكم، لا على آخر برنامج
   APP = "dashboard"; const c = await b.newContext({ serviceWorkers: "block" }); await c.route((u) => u.host !== HOST, (r) => r.abort()); const p = await c.newPage(), got = [];
   for (const u of ["apps.html", "apps.html#facture", "apps.html?open=gestion"]) { await p.goto(`http://${HOST}/${u}`); await p.evaluate(() => localStorage.setItem("egtph_apps_shell_last_v4", "facture")); await p.goto("about:blank"); await p.goto(`http://${HOST}/${u}`); await p.waitForTimeout(800); got.push(await p.evaluate(() => !document.getElementById("dashboard").hidden)); }

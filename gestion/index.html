@@ -11092,8 +11092,32 @@ if (document.readyState === 'loading') {
 (function(){
   'use strict';
 
+  // حاسبة + − × ÷ والأقواس بلا Function/eval: سياسة CSP في الصفحة تمنعهما، فكانت كل خانة تُرفض حتى «90» (24/12/2026)
+  function _egtphArith(s){
+    var t = s.match(/\d+\.?\d*|\.\d+|[-+*\/()]/g) || [], i = 0;
+    if (t.join('') !== s) throw new Error('syntax');
+    function atom(){
+      var x = t[i++];
+      if (x === '-') return -atom();
+      if (x === '+') return atom();
+      if (x === '(') { var v = sum(); if (t[i++] !== ')') throw new Error('syntax'); return v; }
+      if (x === undefined || !/\d/.test(x)) throw new Error('syntax');
+      return Number(x);
+    }
+    function prod(){ var v = atom(); while (t[i] === '*' || t[i] === '/') { if (t[i++] === '*') v *= atom(); else v /= atom(); } return v; }
+    function sum(){ var v = prod(); while (t[i] === '+' || t[i] === '-') { if (t[i++] === '+') v += prod(); else v -= prod(); } return v; }
+    var out = sum();
+    if (i !== t.length) throw new Error('syntax');
+    return out;
+  }
+
   function _egtphTripCalc(raw){
-    var text = String(raw == null ? '' : raw).trim()
+    var text = String(raw == null ? '' : raw)
+      // علامات اتجاه غير مرئية (لوحة عربية أو لصق): ليست جزءاً من الرقم
+      .replace(/[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '').trim()
+      .replace(/[\uFF10-\uFF19]/g, function(d){ return String(d.charCodeAt(0) - 0xFF10); })
+      .replace(/[\u060C\u066C]/g, ',')
+      .replace(/[\u2010-\u2015\u2212\uFE63\uFF0D]/g, '-').replace(/\uFF0B/g, '+')
       // أرقام عربية/فارسية (لوحة مفاتيح iPhone بالعربية) ← أرقام عادية، و«٫» فاصلة عشرية
       .replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0) - 0x06F0); })
@@ -11102,8 +11126,8 @@ if (document.readyState === 'loading') {
     if (/^\d{1,3}(,\d{3})+$/.test(text.replace(/\s+/g,''))) return { ok:false, reason:'ambiguous' };
     text = text
       .replace(/,/g,'.')
-      .replace(/[×x]/g,'*')
-      .replace(/[÷]/g,'/');
+      .replace(/[×xX\u2715\u2716\uFF0A]/g,'*')
+      .replace(/[÷\u2044\u2215\uFF0F]/g,'/');
     text = text.replace(/\s+/g,'');
     if (text === '') return { ok:true, value:0, display:'' };
 
@@ -11130,13 +11154,31 @@ if (document.readyState === 'loading') {
     text = text.replace(/(^|[^0-9.])0+(?=\d)/g, '$1');
     var value;
     try {
-      value = Function('"use strict"; return (' + text + ');')();
+      value = _egtphArith(text);
     } catch(e) {
       return { ok:false, reason:'syntax' };
     }
     if (!Number.isFinite(value) || value < 0) return { ok:false, reason:'range' };
     value = Math.round((value + Number.EPSILON) * 1000000) / 1000000;
     return { ok:true, value:value, display:String(value) };
+  }
+
+  // رسالة واحدة لكل إدخال مرفوض، وفيها النص المرفوض نفسه وسببه
+  var _warned = { raw:null, at:0 };
+  function _egtphTripWarn(raw, result){
+    raw = String(raw == null ? '' : raw);
+    var now = performance.now();
+    if (_warned.raw === raw && now - _warned.at < 2500) return;
+    _warned = { raw:raw, at:now };
+    var h = function(v){ return '«<bdi dir="ltr">' + String(v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }) + '</bdi>»'; };
+    var why;
+    if (result.reason === 'ambiguous') why = 'رقم غامض. اكتب 12500 بلا فاصلة، أو 12.5 للعدد العشري';
+    else if (result.reason === 'range') why = 'العدد لا يكون أقل من صفر';
+    else if (result.reason === 'chars') {
+      var bad = raw.match(/[^\s\d.,+\-*\/()×÷xX\u0660-\u0669\u06F0-\u06F9]/);
+      why = (bad ? 'فيه ' + h(bad[0]) + '. ' : '') + 'المقبول: أرقام و + − × ÷';
+    } else why = 'علامة في غير مكانها. مثال صحيح: 14+10 أو 10-5';
+    try { T('لم يُحفظ ' + h(raw.slice(0, 24)) + ': ' + why, 'warning', 6000); } catch(_) {}
   }
 
   function _egtphIsTruckTripInput(el){
@@ -11149,9 +11191,7 @@ if (document.readyState === 'loading') {
     if (!_egtphIsTruckTripInput(el)) return null;
     var result = _egtphTripCalc(el.value);
     if (!result.ok) {
-      if (showWarning) {
-        try { T('⚠️ أدخل رقماً أو عملية صحيحة: 14+10، 10-5، أو 14++ فقط. الخلط مثل +*14 غير مقبول.','warning'); } catch(_) {}
-      }
+      if (showWarning) _egtphTripWarn(el.value, result);
       return result;
     }
     // Critical fix: rewrite the original cell itself before inline onchange/updateTruck runs.
@@ -11176,7 +11216,7 @@ if (document.readyState === 'loading') {
     var wrapped = async function(recId, date, matId, truck, value, cid){
       var result = _egtphTripCalc(value);
       if (!result.ok) {
-        try { T(result.reason==='ambiguous' ? '⚠️ الرقم «'+value+'» غامض: اكتب 12500 بلا فاصلة، أو 12.5 للعدد العشري' : '⚠️ أدخل رقماً أو عملية صحيحة: 14+10، 10-5، أو 14++ فقط. الخلط مثل +*14 غير مقبول.','warning'); } catch(_) {}
+        _egtphTripWarn(value, result);
         return;
       }
       return originalUpdateTruck.call(this, recId, date, matId, truck, result.value, cid);
@@ -11200,14 +11240,14 @@ if (document.readyState === 'loading') {
     if (!el || !el.id || el.id.indexOf('etd_') !== 0 || !el.classList || !el.classList.contains('ti')) return;
     var result = _egtphTripCalc(el.value);
     if (!result.ok) {
-      try { T('⚠️ أدخل رقماً أو عملية صحيحة: 14+10، 10-5، أو 14++ فقط. الخلط مثل +*14 غير مقبول.','warning'); } catch(_) {}
+      _egtphTripWarn(el.value, result);
       return;
     }
     el.value = result.display;
     el.classList.toggle('hv', !!result.display);
   }, true);
 
-  window.EGTPHTripArithmetic = { calc:_egtphTripCalc, normalizeTruckInput:_egtphNormalizeTruckInputElement };
+  window.EGTPHTripArithmetic = { calc:_egtphTripCalc, warn:_egtphTripWarn, normalizeTruckInput:_egtphNormalizeTruckInputElement };
 })();
 </script>
 <style id="egtph-account-project-upgrade-v141-css">
@@ -12465,7 +12505,7 @@ if (document.readyState === 'loading') {
   function confirmCell(){
     if (!active) return;
     var el = active, r = calc(el.value);
-    if (!r.ok) { try { T('⚠️ عملية غير صحيحة: مثال 14+10','warning'); } catch(_) {} return; }
+    if (!r.ok) { try { window.EGTPHTripArithmetic.warn(el.value, r); } catch(_) {} return; }
     el.value = r.display;
     el.classList.toggle('hv', !!el.value);
     try { el.dispatchEvent(new Event('change', {bubbles:true})); } catch(_) {}
