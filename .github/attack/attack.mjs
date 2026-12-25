@@ -31,7 +31,7 @@ const c1 = await st(S + "/facture/cachet.png"), c2 = await st(S + "/index-ancien
 if (!(c1 === 404 && c2 === 404 && c3 === 404)) { bad++; flag("site", `ملف حساس منشور: ختم ${c1} صفحة قديمة ${c2} إعدادات ${c3}`); }
 console.log(`${c1 === 404 && c2 === 404 && c3 === 404 ? "✓" : "✗"} الموقع: الختم ${c1} · صفحة قديمة ${c2} · ملف الإعدادات ${c3}`);
 const leak = [];
-for (const pg of ["/", "/apps.html", "/facture/", "/commande/", "/gestion/", "/egtph-rh/", "/dossier/", "/Semaine/", "/parc_document/", "/service/", "/lapayeparmois/", "/caution/", "/qanun/", "/compta/"]) {
+for (const pg of ["/", "/apps.html", "/facture/", "/commande/", "/gestion/", "/egtph-rh/", "/dossier/", "/Semaine/", "/parc_document/", "/service/", "/lapayeparmois/", "/caution/", "/qanun/", "/compta/", "/calcul/"]) {
   const t = (await (await fetch(S + pg)).text()).replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/g, "");
   if (/(?<![\d.])\d{18}(?![\d.])|(?<![\d.])\d{20}(?![\d.])|(?<![\d.])\d{15}(?![\d.])|(?<!\d)\d{10}\/\d{2}(?!\d)|cachet\.png/.test(t)) leak.push(pg);
 }
