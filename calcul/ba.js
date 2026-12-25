@@ -472,7 +472,7 @@ var LANG = {
 };
 
 // textes fixes de la page : arabe → français
-var FR_TX = { "أسياخ/قنطار يدوي": "Barres/quintal (manuel)", "المشاريع": "Projets", "الأسعار الظاهرة أمثلة: اكتب أسعارك. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix d'exemple : saisir les vôtres. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "حاسبة الخرسانة المسلحة — Calcul Béton Armé v5.2 — Oued Sly, Chlef": "Calcul Béton Armé v5.2 — Oued Sly, Chlef", "جدول الأقطار · enrobage · وحدات · طول الأسياخ · منطقة التشابك": "Tableau des diamètres · Enrobage · Unités · Longueur des barres · Recouvrement", "جدول الأقطار — أسياخ / قنطار": "Tableau des diamètres — barres / quintal", "طول السيخ القياسي (م)": "Longueur standard des barres (m)", "6 م": "6 m", "12 م": "12 m", "مخصص": "Autre", "طول مخصص (م)": "Longueur personnalisée (m)", "أسياخ/قنطار تلقائي": "Barres/quintal (auto)", "أسياخ/قنطار يدوي ": "Barres/quintal (manuel )", "حفظ": "Enregistrer", "إعادة تعيين": "Réinitialiser", "إعدادات الحساب": "Paramètres de calcul", "Enrobage (مم) — تغطية الحديد": "Enrobage (mm)", "30 مم": "30 mm", "40 مم": "40 mm", "50 مم": "50 mm", "وحدة النتائج": "Unité des résultats", "قنطار": "Quintal", "كيلوغرام": "Kilogramme", "منطقة التشابك (Recouvrement)": "Longueur de recouvrement", "رجوع الأسياخ الأفقية في زوايا الجدران": "Retour des barres horizontales dans les angles", "كثافة الخرسانة (kg/m³)": "Densité du béton armé (kg/m³)", "نوع الخطافات الافتراضية": "Type de crochets", "خطافات الأسياخ الرئيسية": "Crochets des barres principales", "4 جدران + أرضية + ثقوب أنابيب — حساب دقيق مع كادرات وتشابكات": "4 parois + radier + passages de tuyaux, avec cadres et recouvrements", "احسب": "Calculer", "الأبعاد (سم)": "Dimensions (cm)", "الأبعاد تلقائية =": "Dimensions automatiques =", "(المقياس الخارجي للمشعب)": "(dimensions extérieures du regard)", "مثال: L=100cm + 2×e=20cm → Dalle =": "Exemple : L=100cm + 2×e=20cm → Dalle =", "المنتصف": "Centré", "إزاحة": "Décalé", "Passages de tuyaux — ثقوب الأنابيب": "Passages de tuyaux", "Ferraillage — الجدران": "Ferraillage — Parois", "Nombre de nappes (جدران)": "Nombre de nappes (parois)", "Cadres / Étriers (طبقتان)": "Cadres / Étriers (2 nappes)", "اسحب للتدوير · عجلة للتكبير": "Glisser pour tourner · Molette ou pincement pour zoomer", "إطار خرساني مسلح — Tampon fonte 850×850 D400 + مقابض الرفع": "Cadre BA pour tampon fonte 850×850 D400 + poignées de manutention", "أبعاد الإطار (سم)": "Dimensions du cadre (cm)", "غطاء Tampon fonte 850×850 D400 — الإطار يحمله": "Tampon fonte 850×850 D400 porté par le cadre", "بدون": "Sans", "2 مقبض": "2 poignées", "4 مقابض": "4 poignées", "صندوق التوصيل الخرساني": "Boîte de branchement en béton armé", "ثقوب التوصيل": "Passages de tuyaux", "خزان مياه خرساني مسلح مستطيل الشكل": "Réservoir d'eau rectangulaire en béton armé", "الأبعاد (م)": "Dimensions (m)", "حسابات دقيقة للأنظمة الدائرية (anneaux + barres verticales)": "Anneaux + barres verticales", "سقف أو أرضية خرسانية مسلحة": "Dalle ou plancher en béton armé", "غرفة خرسانية مستطيلة أو مربعة أو دائرية": "Chambre BA rectangulaire ou carrée", "غرفة خرسانية مستطيلة أو مربعة": "Chambre BA rectangulaire ou carrée", "ثقوب الأنابيب": "Passages de tuyaux", "حوض مع جدران داخلية اختيارية وثقوب قنوات": "Bassin avec cloisons intérieures et passages de tuyaux", "ثقوب قنوات": "Passages de tuyaux", "بلاطة خرسانية مسلحة مع غطاء حديد زهر مدمج — حساب دقيق مع انقطاع الأسياخ عند الفتحة": "Dalle BA avec tampon fonte intégré, barres interrompues à l'ouverture", "أبعاد البلاطة (سم)": "Dimensions de la dalle (cm)", "Tampon fonte — الغطاء الحديدي": "Tampon fonte", "الغطاء حديد زهر مدمج في البلاطة أثناء الصب — مثل الصورة": "Tampon fonte posé dans la dalle au coulage", "نوع الغطاء": "Type de tampon", "موضع الغطاء": "Position du tampon", "ثقوب الرفع — Trous de levage": "Trous de levage", "4 ثقوب (كالصورة)": "4 trous", "2 ثقوب": "2 trous", "نعم (موصى به)": "Oui (recommandé)", "لا": "Non", "معاينة الأبعاد": "Aperçu des dimensions", "أساس خطي مسلح تحت الجدران": "Fondation filante sous murs", "عمود خرساني مسلح مستطيل أو مربع أو دائري": "Poteau BA rectangulaire, carré ou circulaire", "شكل العمود": "Forme du poteau", "مستطيل": "Rectangulaire", "مربع": "Carré", "دائري": "Circulaire", "حفرة تجميع المياه أو الصرف الصحي": "Fosse de collecte des eaux", "حاسبة التكلفة التقديرية": "Coût estimatif", "أدخل أسعار المواد الحالية للحصول على تكلفة تقريبية": "Saisir les prix actuels pour obtenir un coût approché", "أسعار المواد (بالدينار الجزائري)": "Prix des matériaux (DA)", "سعر الحديد (DA/قنطار)": "Acier (DA/quintal)", "سعر الإسمنت (DA/كيس 50كغ)": "Ciment (DA/sac 50 kg)", "سعر الرمل (DA/م³)": "Sable (DA/m³)", "سعر الحصى (DA/م³)": "Gravier (DA/m³)", "سعر العمالة الصب (DA/م³)": "Main d'œuvre coulage (DA/m³)", "نسبة التحفظ والاحتياط (%)": "Marge et imprévus (%)", "الأسعار للتقدير الأولي فقط — تحقق من السوق المحلي. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix indicatifs à vérifier sur le marché local. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "الكميات المراد تسعيرها": "Quantités à chiffrer", "حجم الخرسانة (م³)": "Volume de béton (m³)", "وزن الحديد (كغ)": "Poids d'acier (kg)", "يمكنك نسخ النتائج من أي حساب وإدخالها هنا مباشرة": "Les résultats de n'importe quel calcul peuvent être repris ici", "احسب التكلفة": "Calculer le coût", "استيراد آخر حساب": "Importer le dernier calcul", "النتائج التفصيلية": "Résultat détaillé", "أدخل الكميات واضغط احسب": "Saisir les quantités puis Calculer", "ملخص المشروع": "Récapitulatif du projet", "مقارنة تراكمية لكل الهياكل المحسوبة في الجلسة الحالية": "Cumul de tous les ouvrages ajoutés", "تصدير CSV": "Exporter CSV", "مسح": "Effacer", "إضافة هيكل يدوياً": "Ajouter un ouvrage à la main", "اسم الهيكل": "Nom de l'ouvrage", "خرسانة (م³)": "Béton (m³)", "حديد (كغ)": "Acier (kg)", "أضف": "Ajouter", "أضف آخر حساب تلقائياً": "Ajouter le dernier calcul", "جدول الكميات التراكمي": "Tableau cumulé des quantités", "الهيكل": "Ouvrage", "حديد (قنطار)": "Acier (quintal)", "معدل تسليح (كغ/م³)": "Taux d'armature (kg/m³)", "حذف": "Suppr.", "لا توجد هياكل مضافة بعد — احسب أي هيكل ثم اضغط \"أضف آخر حساب\"": "Aucun ouvrage. Calculer un ouvrage puis « Ajouter le dernier calcul »", "حفظ / تحميل المشروع": "Enregistrer / Charger le projet", "احفظ كل المدخلات الحالية في ملف JSON وأعد تحميلها لاحقاً": "Enregistrer toute la saisie dans un fichier JSON et la recharger plus tard", "حفظ المشروع": "Enregistrer le projet", "اسم المشروع": "Nom du projet", "المكتب / المؤسسة": "Bureau / Entreprise", "الوصف (اختياري)": "Description (facultatif)", "حفظ كملف JSON": "Enregistrer (JSON)", "مشروع جديد": "Nouveau projet", "يحفظ جميع الإعدادات: جدول الأقطار، Enrobage، وحدات، Zone، وجميع أبعاد الهياكل": "Enregistre tous les paramètres et toutes les dimensions", "تحميل مشروع محفوظ": "Charger un projet enregistré", "اختر ملف JSON محفوظ سابقاً": "Choisir un fichier JSON", "اختر ملف JSON لتحميل المشروع": "Choisir un fichier JSON à charger", "تحميل مشروع سيستبدل جميع المدخلات الحالية": "Le chargement remplace toute la saisie actuelle", "المشاريع المحفوظة في هذا الجهاز": "Projets enregistrés sur cet appareil", "تحديث": "Actualiser", "مثال: Regard R1": "Exemple : Regard R1", "مثال: مشروع شبكة الصرف — بوكاط": "Exemple : réseau d'assainissement", "ملاحظات...": "Remarques..." };
+var FR_TX = { "العدد": "Nombre", "كل الهياكل بعددها، والحديد الذي تشتريه للمشروع كله": "Ouvrages avec leur nombre, et acier à acheter pour tout le projet", "أسياخ/قنطار يدوي": "Barres/quintal (manuel)", "المشاريع": "Projets", "الأسعار الظاهرة أمثلة: اكتب أسعارك. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix d'exemple : saisir les vôtres. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "حاسبة الخرسانة المسلحة — Calcul Béton Armé v5.2 — Oued Sly, Chlef": "Calcul Béton Armé v5.2 — Oued Sly, Chlef", "جدول الأقطار · enrobage · وحدات · طول الأسياخ · منطقة التشابك": "Tableau des diamètres · Enrobage · Unités · Longueur des barres · Recouvrement", "جدول الأقطار — أسياخ / قنطار": "Tableau des diamètres — barres / quintal", "طول السيخ القياسي (م)": "Longueur standard des barres (m)", "6 م": "6 m", "12 م": "12 m", "مخصص": "Autre", "طول مخصص (م)": "Longueur personnalisée (m)", "أسياخ/قنطار تلقائي": "Barres/quintal (auto)", "أسياخ/قنطار يدوي ": "Barres/quintal (manuel )", "حفظ": "Enregistrer", "إعادة تعيين": "Réinitialiser", "إعدادات الحساب": "Paramètres de calcul", "Enrobage (مم) — تغطية الحديد": "Enrobage (mm)", "30 مم": "30 mm", "40 مم": "40 mm", "50 مم": "50 mm", "وحدة النتائج": "Unité des résultats", "قنطار": "Quintal", "كيلوغرام": "Kilogramme", "منطقة التشابك (Recouvrement)": "Longueur de recouvrement", "رجوع الأسياخ الأفقية في زوايا الجدران": "Retour des barres horizontales dans les angles", "كثافة الخرسانة (kg/m³)": "Densité du béton armé (kg/m³)", "نوع الخطافات الافتراضية": "Type de crochets", "خطافات الأسياخ الرئيسية": "Crochets des barres principales", "4 جدران + أرضية + ثقوب أنابيب — حساب دقيق مع كادرات وتشابكات": "4 parois + radier + passages de tuyaux, avec cadres et recouvrements", "احسب": "Calculer", "الأبعاد (سم)": "Dimensions (cm)", "الأبعاد تلقائية =": "Dimensions automatiques =", "(المقياس الخارجي للمشعب)": "(dimensions extérieures du regard)", "مثال: L=100cm + 2×e=20cm → Dalle =": "Exemple : L=100cm + 2×e=20cm → Dalle =", "المنتصف": "Centré", "إزاحة": "Décalé", "Passages de tuyaux — ثقوب الأنابيب": "Passages de tuyaux", "Ferraillage — الجدران": "Ferraillage — Parois", "Nombre de nappes (جدران)": "Nombre de nappes (parois)", "Cadres / Étriers (طبقتان)": "Cadres / Étriers (2 nappes)", "اسحب للتدوير · عجلة للتكبير": "Glisser pour tourner · Molette ou pincement pour zoomer", "إطار خرساني مسلح — Tampon fonte 850×850 D400 + مقابض الرفع": "Cadre BA pour tampon fonte 850×850 D400 + poignées de manutention", "أبعاد الإطار (سم)": "Dimensions du cadre (cm)", "غطاء Tampon fonte 850×850 D400 — الإطار يحمله": "Tampon fonte 850×850 D400 porté par le cadre", "بدون": "Sans", "2 مقبض": "2 poignées", "4 مقابض": "4 poignées", "صندوق التوصيل الخرساني": "Boîte de branchement en béton armé", "ثقوب التوصيل": "Passages de tuyaux", "خزان مياه خرساني مسلح مستطيل الشكل": "Réservoir d'eau rectangulaire en béton armé", "الأبعاد (م)": "Dimensions (m)", "حسابات دقيقة للأنظمة الدائرية (anneaux + barres verticales)": "Anneaux + barres verticales", "سقف أو أرضية خرسانية مسلحة": "Dalle ou plancher en béton armé", "غرفة خرسانية مستطيلة أو مربعة أو دائرية": "Chambre BA rectangulaire ou carrée", "غرفة خرسانية مستطيلة أو مربعة": "Chambre BA rectangulaire ou carrée", "ثقوب الأنابيب": "Passages de tuyaux", "حوض مع جدران داخلية اختيارية وثقوب قنوات": "Bassin avec cloisons intérieures et passages de tuyaux", "ثقوب قنوات": "Passages de tuyaux", "بلاطة خرسانية مسلحة مع غطاء حديد زهر مدمج — حساب دقيق مع انقطاع الأسياخ عند الفتحة": "Dalle BA avec tampon fonte intégré, barres interrompues à l'ouverture", "أبعاد البلاطة (سم)": "Dimensions de la dalle (cm)", "Tampon fonte — الغطاء الحديدي": "Tampon fonte", "الغطاء حديد زهر مدمج في البلاطة أثناء الصب — مثل الصورة": "Tampon fonte posé dans la dalle au coulage", "نوع الغطاء": "Type de tampon", "موضع الغطاء": "Position du tampon", "ثقوب الرفع — Trous de levage": "Trous de levage", "4 ثقوب (كالصورة)": "4 trous", "2 ثقوب": "2 trous", "نعم (موصى به)": "Oui (recommandé)", "لا": "Non", "معاينة الأبعاد": "Aperçu des dimensions", "أساس خطي مسلح تحت الجدران": "Fondation filante sous murs", "عمود خرساني مسلح مستطيل أو مربع أو دائري": "Poteau BA rectangulaire, carré ou circulaire", "شكل العمود": "Forme du poteau", "مستطيل": "Rectangulaire", "مربع": "Carré", "دائري": "Circulaire", "حفرة تجميع المياه أو الصرف الصحي": "Fosse de collecte des eaux", "حاسبة التكلفة التقديرية": "Coût estimatif", "أدخل أسعار المواد الحالية للحصول على تكلفة تقريبية": "Saisir les prix actuels pour obtenir un coût approché", "أسعار المواد (بالدينار الجزائري)": "Prix des matériaux (DA)", "سعر الحديد (DA/قنطار)": "Acier (DA/quintal)", "سعر الإسمنت (DA/كيس 50كغ)": "Ciment (DA/sac 50 kg)", "سعر الرمل (DA/م³)": "Sable (DA/m³)", "سعر الحصى (DA/م³)": "Gravier (DA/m³)", "سعر العمالة الصب (DA/م³)": "Main d'œuvre coulage (DA/m³)", "نسبة التحفظ والاحتياط (%)": "Marge et imprévus (%)", "الأسعار للتقدير الأولي فقط — تحقق من السوق المحلي. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix indicatifs à vérifier sur le marché local. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "الكميات المراد تسعيرها": "Quantités à chiffrer", "حجم الخرسانة (م³)": "Volume de béton (m³)", "وزن الحديد (كغ)": "Poids d'acier (kg)", "يمكنك نسخ النتائج من أي حساب وإدخالها هنا مباشرة": "Les résultats de n'importe quel calcul peuvent être repris ici", "احسب التكلفة": "Calculer le coût", "استيراد آخر حساب": "Importer le dernier calcul", "النتائج التفصيلية": "Résultat détaillé", "أدخل الكميات واضغط احسب": "Saisir les quantités puis Calculer", "ملخص المشروع": "Récapitulatif du projet", "مقارنة تراكمية لكل الهياكل المحسوبة في الجلسة الحالية": "Cumul de tous les ouvrages ajoutés", "تصدير CSV": "Exporter CSV", "مسح": "Effacer", "إضافة هيكل يدوياً": "Ajouter un ouvrage à la main", "اسم الهيكل": "Nom de l'ouvrage", "خرسانة (م³)": "Béton (m³)", "حديد (كغ)": "Acier (kg)", "أضف": "Ajouter", "أضف آخر حساب تلقائياً": "Ajouter le dernier calcul", "جدول الكميات التراكمي": "Tableau cumulé des quantités", "الهيكل": "Ouvrage", "حديد (قنطار)": "Acier (quintal)", "معدل تسليح (كغ/م³)": "Taux d'armature (kg/m³)", "حذف": "Suppr.", "لا توجد هياكل مضافة بعد — احسب أي هيكل ثم اضغط \"أضف آخر حساب\"": "Aucun ouvrage. Calculer un ouvrage puis « Ajouter le dernier calcul »", "حفظ / تحميل المشروع": "Enregistrer / Charger le projet", "احفظ كل المدخلات الحالية في ملف JSON وأعد تحميلها لاحقاً": "Enregistrer toute la saisie dans un fichier JSON et la recharger plus tard", "حفظ المشروع": "Enregistrer le projet", "اسم المشروع": "Nom du projet", "المكتب / المؤسسة": "Bureau / Entreprise", "الوصف (اختياري)": "Description (facultatif)", "حفظ كملف JSON": "Enregistrer (JSON)", "مشروع جديد": "Nouveau projet", "يحفظ جميع الإعدادات: جدول الأقطار، Enrobage، وحدات، Zone، وجميع أبعاد الهياكل": "Enregistre tous les paramètres et toutes les dimensions", "تحميل مشروع محفوظ": "Charger un projet enregistré", "اختر ملف JSON محفوظ سابقاً": "Choisir un fichier JSON", "اختر ملف JSON لتحميل المشروع": "Choisir un fichier JSON à charger", "تحميل مشروع سيستبدل جميع المدخلات الحالية": "Le chargement remplace toute la saisie actuelle", "المشاريع المحفوظة في هذا الجهاز": "Projets enregistrés sur cet appareil", "تحديث": "Actualiser", "مثال: Regard R1": "Exemple : Regard R1", "مثال: مشروع شبكة الصرف — بوكاط": "Exemple : réseau d'assainissement", "ملاحظات...": "Remarques..." };
 function trStatic(lang){
   var w=document.createTreeWalker(document.querySelector('.wrap').parentNode,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement;return p&&!p.closest('script,style,[data-i18n],[id$="-ro"],[id$="-co"],#ai-panel,#prix-res .rgrid,#prix-res table')?1:2;}});
@@ -587,10 +587,12 @@ function optimCut(pieces,bl){
   });
   all.sort((a,b)=>b-a);
   const bars=[];
+  let k=0,prev=NaN; // نفس نتيجة البحث من البداية: القطعة المساوية للسابقة لا يمكن أن تدخل سيخاً رفضها من قبل
   all.forEach(pc=>{
-    let placed=false;
-    for(const b of bars){if(b.rem>=pc-.001){b.cuts.push(pc);b.rem-=pc;placed=true;break;}}
-    if(!placed)bars.push({cuts:[pc],rem:Math.max(0,bl-pc)});
+    if(pc!==prev){k=0;prev=pc;}
+    while(k<bars.length&&bars[k].rem<pc-.001)k++;
+    if(k<bars.length){const b=bars[k];b.cuts.push(pc);b.rem-=pc;}
+    else bars.push({cuts:[pc],rem:Math.max(0,bl-pc)});
   });
   const tw=bars.reduce((s,b)=>s+b.rem,0);
   return{bars,total:bars.length,waste:tw,wPct:bars.length?tw/(bars.length*bl)*100:0,totLen:all.reduce((s,l)=>s+l,0)};
@@ -2962,62 +2964,69 @@ function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){retur
 // ============================================================
 // RECAP — ملخص المشروع
 // ============================================================
-var RECAP_ITEMS = [];
-
+var RECAP_ITEMS = []; // {nom, vol, kg: للوحدة ؛ n: العدد ؛ p: {قطر: [[طول القطعة, عددها]]} لوحدة واحدة}
+function pieces(rows){ // القطع مجموعة حسب القطر والطول
+  var o={};rows.forEach(function(r){var m=o[r.d]=o[r.d]||{};pcs(r).forEach(function(x){var q=Math.round(+x.qty);if(!(x.len>0)||!(q>0))return;var k=String(+(+x.len).toFixed(4));m[k]=(m[k]||0)+q;});});
+  Object.keys(o).forEach(function(d){var m=o[d];o[d]=Object.keys(m).map(function(k){return[+k,m[k]];});});return o;
+}
+function cleanRecap(a){return a.map(function(r){var p=null,n=Math.round(+r.n);if(r.p&&typeof r.p==='object'){p={};Object.keys(r.p).forEach(function(d){if(RW[d]&&Array.isArray(r.p[d]))p[d]=r.p[d].map(function(x){return[+x[0]||0,Math.round(+x[1])||0];}).filter(function(x){return x[0]>0&&x[1]>0;});});}return{nom:String(r.nom||''),vol:+r.vol||0,kg:+r.kg||0,n:n>0?n:1,p:p};});}
 function addRecapItem(){
-  var nom = document.getElementById('recap-nom').value.trim() || (t('m_struct') + (RECAP_ITEMS.length+1));
-  var vol = parseFloat(document.getElementById('recap-vol').value)||0;
-  var kg = parseFloat(document.getElementById('recap-kg').value)||0;
-  RECAP_ITEMS.push({nom: nom, vol: vol, kg: kg});
-  document.getElementById('recap-nom').value = '';
-  document.getElementById('recap-vol').value = '0';
-  document.getElementById('recap-kg').value = '0';
+  var N=function(id){return CALC.num(document.getElementById(id).value)||0;};
+  RECAP_ITEMS.push({nom:document.getElementById('recap-nom').value.trim()||(t('m_struct')+(RECAP_ITEMS.length+1)),vol:N('recap-vol'),kg:N('recap-kg'),n:1,p:null});
+  document.getElementById('recap-nom').value='';document.getElementById('recap-vol').value='0';document.getElementById('recap-kg').value='0';
   renderRecap();
 }
-
 function addLastCalcToRecap(){
   if(!LAST_CALC){ showToast(t('m_need')); return; }
-  RECAP_ITEMS.push({nom: LAST_CALC.label, vol: LAST_CALC.conc, kg: LAST_CALC.steel});
+  var R=RES[LAST_CALC.sec];
+  RECAP_ITEMS.push({nom:LAST_CALC.label,vol:LAST_CALC.conc,kg:LAST_CALC.steel,n:1,p:R?pieces(R.data.rows):null});
   showToast(t('m_added') + LAST_CALC.label);
   renderRecap();
 }
-
-function removeRecapItem(i){
-  RECAP_ITEMS.splice(i, 1);
-  renderRecap();
+function removeRecapItem(i){RECAP_ITEMS.splice(i,1);renderRecap();}
+function setRecapN(i,v){var n=Math.round(CALC.num(v));RECAP_ITEMS[i].n=n>0&&n<10000?n:1;renderRecap();}
+// شراء الحديد لكل المشروع: كل القطع من كل الهياكل تُقطَّع معاً، فتقل البقايا
+function achatAcier(){
+  var all={},sep={},sans=[];
+  RECAP_ITEMS.forEach(function(it){
+    if(!it.p){if(it.kg>0)sans.push(it.nom);return;}
+    Object.keys(it.p).forEach(function(d){var L=it.p[d].map(function(x){return{len:x[0],qty:x[1]};});sep[d]=(sep[d]||0)+optimCut(L,S.barLen).total*it.n;(all[d]=all[d]||[]).push.apply(all[d],L.map(function(x){return{len:x.len,qty:x.qty*it.n};}));});
+  });
+  var rows=Object.keys(all).map(Number).sort(function(a,b){return a-b;}).map(function(d){var c=optimCut(all[d],S.barLen);return{d:d,net:c.totLen*RW[d],bars:c.total,kg:c.total*S.barLen*RW[d],sep:sep[d],w:c.wPct};});
+  return{rows:rows,sans:sans,net:rows.reduce(function(a,x){return a+x.net;},0),kg:rows.reduce(function(a,x){return a+x.kg;},0)};
 }
-
+function achatTexte(){
+  var A=achatAcier(),F=CUR_LANG==='fr',n=function(x,d){return x.toFixed(d).replace('.',',');};
+  return(F?'Commande acier':'طلبية حديد')+' - '+(document.getElementById('proj-name').value.trim()||'EGTPH')+'\n'+A.rows.map(function(r){return'Ø'+r.d+': '+r.bars+(F?' barres de ':' سيخ ')+n(S.barLen,S.barLen%1?1:0)+' m = '+n(r.kg,1)+' kg';}).join('\n')+'\n'+(F?'Total: ':'المجموع: ')+n(A.kg,1)+' kg = '+n(A.kg/100,2)+(F?' quintaux':' قنطار');
+}
+function copieAchat(){
+  var x=achatTexte(),ok=function(){showToast(CUR_LANG==='fr'?'Commande copiée':'نُسخت الطلبية، الصقها في الرسالة');},ko=function(){var a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(e){}a.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x).then(ok,ko);else ko();
+}
 function renderRecap(){
-  var tbody = document.getElementById('recap-tbody');
-  var tfoot = document.getElementById('recap-tfoot');
-  var empty = document.getElementById('recap-empty');
-  if(!RECAP_ITEMS.length){
-    autoSave();
-    tbody.innerHTML = '';
-    tfoot.innerHTML = '';
-    if(empty) empty.style.display = 'block';
-    return;
-  }
-  if(empty) empty.style.display = 'none';
-  var totalVol = 0, totalKg = 0; autoSave();
-  tbody.innerHTML = RECAP_ITEMS.map(function(it, i){
-    totalVol += it.vol; totalKg += it.kg;
-    var ratio = it.vol > 0 ? (it.kg / it.vol).toFixed(0) : '—';
-    return '<tr><td><span class="badge bo2">' + (i+1) + '</span></td>' +
-      '<td style="text-align:start;font-weight:600">' + esc(it.nom) + '</td>' +
-      '<td class="hi">' + it.vol.toFixed(3) + '</td>' +
-      '<td>' + it.kg.toFixed(1) + '</td>' +
-      '<td>' + (it.kg/100).toFixed(3) + '</td>' +
-      '<td><span class="badge ' + (parseFloat(ratio)>180?'br2':parseFloat(ratio)>120?'bo2':'bg2') + '">' + ratio + '</span></td>' +
-      '<td><button onclick="removeRecapItem(' + i + ')" style="background:none;border:none;color:var(--rd);cursor:pointer;font-size:1rem"></button></td></tr>';
+  var tbody=document.getElementById('recap-tbody'),tfoot=document.getElementById('recap-tfoot'),empty=document.getElementById('recap-empty'),ach=document.getElementById('recap-achat'),F=CUR_LANG==='fr',x=function(a,f){return F?f:a;};
+  autoSave();
+  if(!RECAP_ITEMS.length){tbody.innerHTML='';tfoot.innerHTML='';if(empty)empty.style.display='block';if(ach)ach.innerHTML='';return;}
+  if(empty)empty.style.display='none';
+  var V=0,K=0,NB=0;
+  tbody.innerHTML=RECAP_ITEMS.map(function(it,i){
+    var v=it.vol*it.n,k=it.kg*it.n;V+=v;K+=k;NB+=it.n;
+    var ratio=it.vol>0?(it.kg/it.vol).toFixed(0):'—';
+    return '<tr><td><span class="badge bo2">'+(i+1)+'</span></td>'+
+      '<td style="text-align:start;font-weight:600">'+esc(it.nom).replace(/\d+(?:[×x]\d+)+/g,'<bdi dir="ltr">$&</bdi>')+'</td>'+
+      '<td><input class="fi nb" type="text" inputmode="numeric" value="'+it.n+'" aria-label="'+x('العدد','Nombre')+'" onchange="setRecapN('+i+',this.value)"></td>'+
+      '<td class="hi">'+v.toFixed(3)+'</td><td>'+k.toFixed(1)+'</td><td>'+(k/100).toFixed(3)+'</td>'+
+      '<td><span class="badge '+(parseFloat(ratio)>180?'br2':parseFloat(ratio)>120?'bo2':'bg2')+'">'+ratio+'</span></td>'+
+      '<td><button type="button" class="del" onclick="removeRecapItem('+i+')" aria-label="'+x('حذف','Supprimer')+'"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>';
   }).join('');
-  tfoot.innerHTML = '<tr style="background:rgba(17,17,17,.08)">' +
-    '<td colspan="2" class="hi">' + t('res_total') + ' (' + RECAP_ITEMS.length + ')</td>' +
-    '<td class="hi">' + totalVol.toFixed(3) + '</td>' +
-    '<td class="hi">' + totalKg.toFixed(1) + '</td>' +
-    '<td class="hi">' + (totalKg/100).toFixed(3) + '</td>' +
-    '<td class="hi">' + (totalVol>0?(totalKg/totalVol).toFixed(0):'—') + '</td>' +
-    '<td></td></tr>';
+  tfoot.innerHTML='<tr style="background:rgba(17,17,17,.08)"><td colspan="2" class="hi">'+t('res_total')+'</td><td class="hi">'+NB+'</td>'+
+    '<td class="hi">'+V.toFixed(3)+'</td><td class="hi">'+K.toFixed(1)+'</td><td class="hi">'+(K/100).toFixed(3)+'</td><td class="hi">'+(V>0?(K/V).toFixed(0):'—')+'</td><td></td></tr>';
+  if(ach){
+    var A=achatAcier(),B=A.rows.reduce(function(a,r){return a+r.bars;},0),G=A.rows.reduce(function(a,r){return a+(r.sep-r.bars)*S.barLen*RW[r.d];},0);
+    ach.innerHTML=!A.rows.length?'':'<div class="card"><div class="ct">'+x('الحديد الذي تشتريه لكل المشروع','Acier à acheter (projet)')+'</div><p class="sub">'+x('كل القطع تُقطَّع معاً من أسياخ '+S.barLen+' م، فتقل البقايا.','Débit commun de toutes les pièces, barres de '+S.barLen+' m.')+'</p><div class="tw"><table class="rt"><thead><tr><th>Ø</th><th>'+x('أسياخ','Barres')+'</th><th>'+x('وزن الشراء (كغ)','Poids acheté (kg)')+'</th><th>'+x('قنطار','Quintaux')+'</th><th>'+x('الوزن الصافي (كغ)','Net (kg)')+'</th><th>'+x('البقايا','Chutes')+'</th></tr></thead><tbody>'+A.rows.map(function(r){return'<tr><td><span class="badge bb2">Ø'+r.d+'</span></td><td class="hi">'+r.bars+'</td><td>'+r.kg.toFixed(1)+'</td><td>'+(r.kg/100).toFixed(2)+'</td><td>'+r.net.toFixed(1)+'</td><td>'+r.w.toFixed(1)+' %</td></tr>';}).join('')+'</tbody><tfoot><tr><td>'+t('res_total')+'</td><td>'+B+'</td><td>'+A.kg.toFixed(1)+'</td><td>'+(A.kg/100).toFixed(2)+'</td><td>'+A.net.toFixed(1)+'</td><td></td></tr></tfoot></table></div>'+
+      (G>.05?CALC.chks([['ok',x('التقطيع المشترك يوفّر ','Débit commun : économie de ')+CALC.nf(G,1)+x(' كغ مقارنة بشراء كل هيكل وحده.',' kg.')]]):'')+(A.sans.length?CALC.chks([['w',x('غير داخل في هذا الجدول (أضيف باليد بلا قطع): ','Hors tableau (saisi à la main) : ')+A.sans.join('، ')]]):'')+'<div class="bbar"><button type="button" class="btn bp" onclick="copieAchat()">'+x('انسخ الطلبية للمورد','Copier la commande')+'</button></div></div>';
+    virg(ach);
+  }
   virg(tbody);virg(tfoot);
 }
 
@@ -3032,13 +3041,14 @@ function exportRecapCSV(){
   // séparateur « ; » et virgule décimale : s'ouvre en colonnes dans Excel français
   var q=function(x){return '"'+String(x).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"';},n=function(x,d){return x.toFixed(d).replace('.',',');};
   var F=CUR_LANG==='fr';
-  var lines=['\uFEFF'+(F?['#','Ouvrage','Béton m3','Acier kg','Acier quintal','Taux kg/m3']:['#','الهيكل','خرسانة م3','حديد كغ','حديد قنطار','معدل التسليح كغ/م3']).join(';')];
+  var lines=['\uFEFF'+(F?['#','Ouvrage','Nombre','Béton m3','Acier kg','Acier quintal','Taux kg/m3']:['#','الهيكل','العدد','خرسانة م3','حديد كغ','حديد قنطار','معدل التسليح كغ/م3']).join(';')];
   var tV=0,tK=0;
   RECAP_ITEMS.forEach(function(it,i){
-    tV+=it.vol;tK+=it.kg;
-    lines.push([i+1,q(it.nom),n(it.vol,3),n(it.kg,1),n(it.kg/100,3),it.vol>0?n(it.kg/it.vol,0):''].join(';'));
+    var v=it.vol*it.n,k=it.kg*it.n;tV+=v;tK+=k;
+    lines.push([i+1,q(it.nom),it.n,n(v,3),n(k,1),n(k/100,3),it.vol>0?n(it.kg/it.vol,0):''].join(';'));
   });
-  lines.push([q(t('res_total')),'',n(tV,3),n(tK,1),n(tK/100,3),tV>0?n(tK/tV,0):''].join(';'));
+  lines.push([q(t('res_total')),'','',n(tV,3),n(tK,1),n(tK/100,3),tV>0?n(tK/tV,0):''].join(';'));
+  var A=achatAcier();if(A.rows.length){lines.push('');lines.push((F?['Ø','Barres','Longueur m','Poids acheté kg','Net kg']:['Ø','أسياخ للشراء','طول السيخ م','وزن الشراء كغ','الوزن الصافي كغ']).join(';'));A.rows.forEach(function(r){lines.push([r.d,r.bars,n(S.barLen,1),n(r.kg,1),n(r.net,1)].join(';'));});}
   var blob = new Blob([lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -3083,7 +3093,7 @@ function applyProject(proj){
   if(proj.inputs)applyAllInputs(proj.inputs);
   if(S.barMode==='c')document.getElementById('custL').value=S.barLen;
   DIAMS.forEach(function(d){diamManual[d]=(proj.diamManual&&+proj.diamManual[d])||null;});
-  if(Array.isArray(proj.recap))RECAP_ITEMS=proj.recap.map(function(r){return{nom:String(r.nom||''),vol:+r.vol||0,kg:+r.kg||0};});
+  if(Array.isArray(proj.recap))RECAP_ITEMS=cleanRecap(proj.recap);
   if(window.CALC)CALC.setState(proj.tech);
   rebuildDT();syncToggles();renderRecap();
   var on=document.querySelector('.sec.on');if(on)upd3d(on.id.slice(4));

@@ -51,8 +51,10 @@
 
   // ───────── قراءة مزدوجة مع تحقق، وثالثة عند الاختلاف ─────────
   // body: طلب /ai (json:true). opts.keys: الحقول التي تُقارن (أرقام، تواريخ، مبالغ)،
+  // opts.prep(data): توحيد كل قراءة (الوحدات، الصيغة) قبل المقارنة.
   // أو opts.sig(data): بصمة نصية للقراءة كلها (مثل أسطر الكشف). يرجع {data, providers, agree, conflicts, note}.
-  var READERS = ["gemini", "openrouter", "cfai"];
+  // cfai2: قارئ احتياطي (نموذج آخر) عندما تتوقف خدمة، حتى تبقى قراءة ثالثة تحسم الاختلاف
+  var READERS = ["gemini", "openrouter", "cfai", "cfai2"];
   function normV(v) {
     if (v == null) return "";
     if (typeof v === "number") return String(Math.round(v * 100));
@@ -68,9 +70,9 @@
       if (tried >= READERS.length) return Promise.resolve(null);
       var who = READERS[tried++];
       if (opts.onStep) opts.onStep(reads.length + 1, who);
-      return api("/ai", Object.assign({}, body, { only: who })).then(function (d) {
+      return api("/ai", Object.assign({}, body, { only: who, avoid: reads.map(function (r) { return r.provider; }) })).then(function (d) {
         if (!d || !d.data) throw new Error("قراءة فارغة");
-        reads.push({ data: d.data, provider: d.provider || who }); return true;
+        reads.push({ data: opts.prep ? opts.prep(d.data) : d.data, provider: d.provider || who }); return true;
       }).catch(function () { return next(); });
     }
     return next().then(function () { return next(); }).then(function () {
@@ -395,7 +397,7 @@
         return;
       }
       log.innerHTML = c.msgs.map(function (m, i) {
-        if (m.role === "user") return '<div class="egm-m egm-me">' + (m.thumb ? '<img src="' + m.thumb + '" alt="">' : "") + esc(m.content).replace(/\n/g, "<br>") + '</div>';
+        if (m.role === "user") return '<div class="egm-m egm-me">' + (m.thumb ? '<img src="' + m.thumb + '" alt="">' : "") + esc(m.content).replace(/\d+(?:[.,]\d+)?(?:\s?[×x*]\s?\d+(?:[.,]\d+)?)+/g, '<bdi dir="ltr">$&</bdi>').replace(/\n/g, "<br>") + '</div>';
         var meta = "";
         if (m.sources && m.sources.length) meta += '<div class="egm-meta"><b>المصادر:</b><br>' + m.sources.map(function (s) { return '[' + s.n + '] <a href="' + esc(s.url || "#") + '" target="_blank" rel="noopener">' + esc(s.title) + ' — المادة ' + esc(s.article) + '</a>'; }).join("<br>") + '</div>';
         if (m.provider) meta += '<div class="egm-meta">أجاب: ' + esc(m.provider) + '</div>';

@@ -5,8 +5,9 @@
 "use strict";
 var g = 9.81, RHO = 1000, BAR = 1e5 / (RHO * g); // 1 bar = 10,194 م عمود ماء (g = 9,81)
 function F(x) { return typeof x === "number" && isFinite(x); }
-function need(o, ks) { ks.forEach(function (k) { if (!F(o[k])) throw new Error("ناقص: " + k); }); }
-function pos(o, ks) { need(o, ks); ks.forEach(function (k) { if (!(o[k] > 0)) throw new Error("يجب أن تكون القيمة أكبر من صفر: " + k); }); }
+var NM = { Q: "التدفق", D: "القطر الداخلي", L: "الطول", l: "العرض", i: "الميل", K: "معامل الجريان", h: "الارتفاع", h1: "المنسوب أو الارتفاع في البداية", z2: "منسوب الوصول", hg: "فرق المنسوب", eta: "المردود", e: "السماكة", V: "السرعة", S: "المساحة", H: "الارتفاع", R: "نصف القطر", d: "قطر الحديد", t: "التباعد", pop: "عدد السكان", dot: "حصة الفرد", C: "المعامل", A: "المساحة", vb: "حجم الخرسانة", hw: "ارتفاع الماء الجوفي", zr: "منسوب النقطة المعلومة", lr: "القراءة", fe: "منسوب fil d'eau", pas: "الخطوة", dn: "القطر الداخلي", od: "القطر الخارجي", dv: "قطر الحديد العمودي", tv: "تباعد العمودي", dh: "قطر الحديد الأفقي", th: "تباعد الأفقي", ha: "ارتفاع السحب", dha: "ضياع السحب" };
+function need(o, ks) { ks.forEach(function (k) { if (!F(o[k])) throw new Error("قيمة ناقصة: " + (NM[k] || k)); }); }
+function pos(o, ks) { need(o, ks); ks.forEach(function (k) { if (!(o[k] > 0)) throw new Error("يجب أن تكون القيمة أكبر من صفر: " + (NM[k] || k)); }); }
 function bis(f, a, b, n) { var fa = f(a), i, m, fm; for (i = 0; i < (n || 100); i++) { m = (a + b) / 2; fm = f(m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } } return (a + b) / 2; }
 
 /* ───── 1. الميل والمناسيب ───── */
@@ -42,8 +43,9 @@ function nivellement(z0, rows, zfin) {
 }
 
 /* ───── 2. خندق الأنبوب والمقطع الطولي ───── */
-// العرض الأدنى للخندق حسب NF EN 1610 (جدار عمودي): حسب القطر، ثم حسب العمق، والأكبر منهما
-function largeurTranchee(dn, od, h) { var a = dn <= 0.225 ? .4 : dn <= .35 ? .5 : dn <= .7 ? .7 : dn <= 1.2 ? .85 : 1, b = h < 1 ? 0 : h <= 1.75 ? .8 : h <= 4 ? .9 : 1; return Math.max(od + a, b); }
+// العرض الأدنى للخندق حسب NF EN 1610: حسب القطر الاسمي DN (لا الداخلي)، ثم حسب العمق، والأكبر منهما.
+// m: ميل الجدار أفقي/عمودي. جدار بزاوية 60° أو أقل (m ≥ 0,577): OD + 0,40 لكل الأقطار
+function largeurTranchee(dn, od, h, m) { var a = dn <= 0.225 || m >= .5773 ? .4 : dn <= .35 ? .5 : dn <= .7 ? .7 : dn <= 1.2 ? .85 : 1, b = h < 1 ? 0 : h <= 1.75 ? .8 : h <= 4 ? .9 : 1; return Math.max(od + a, b); }
 function section(b, m, h) { return b * h + m * h * h; } // m: ميل الجدار أفقي/عمودي
 // profil: regs [{nom,x,tn}] بالترتيب، reach [{i,dn(m int),od(m ext),chute}] بين كل اثنين
 function profil(o) {
@@ -56,7 +58,7 @@ function profil(o) {
     var t = T[k], L = R[k + 1].x - R[k].x, ch = R[k + 1].chute || 0, fa = fe, fb = fe - t.i * L; if (!F(t.i)) throw new Error("المقطع " + (k + 1) + ": الميل ناقص"); pos(t, ["dn", "od"]);
     var ep = (t.od - t.dn) / 2, h1 = R[k].tn - fa + ep + lit, h2 = R[k + 1].tn - fb + ep + lit, hm = (h1 + h2) / 2;
     if (Math.min(h1, h2) < t.od + lit) throw new Error("المقطع " + (k + 1) + ": الأنبوب فوق الأرض الطبيعية أو يلامسها");
-    var b = F(o.largeur) && o.largeur > 0 ? o.largeur : largeurTranchee(t.dn, t.od, Math.max(h1, h2)); if (b < t.od) throw new Error("عرض الخندق أصغر من القطر الخارجي للأنبوب");
+    var b = F(o.largeur) && o.largeur > 0 ? o.largeur : largeurTranchee(F(t.dnn) ? t.dnn : t.dn, t.od, Math.max(h1, h2), m); if (b < t.od) throw new Error("عرض الخندق أصغر من القطر الخارجي للأنبوب");
     var hs = lit + t.od + enr, deb = L / 6 * (section(b, m, h1) + 4 * section(b, m, hm) + section(b, m, h2)), tu = Math.PI / 4 * t.od * t.od * L, sab, x;
     // الرمل لا يتجاوز سطح الأرض
     if (Math.min(h1, h2) >= hs) sab = section(b, m, hs) * L - tu; else { sab = 0; for (x = 0; x < 200; x++) { var h = h1 + (h2 - h1) * (x + .5) / 200; sab += section(b, m, Math.min(h, hs)) * L / 200; } sab -= tu; }
@@ -115,7 +117,7 @@ var CAT = {
   pe16: Object.keys(PE).map(function (d) { return [+d, +(d - 2 * PE[d][1]).toFixed(1), +d]; }),
   fonte: [[60, 77], [80, 98], [100, 118], [125, 144], [150, 170], [200, 222], [250, 274], [300, 326], [350, 378], [400, 429], [500, 532], [600, 635]].map(function (x) { return [x[0], x[0], x[1]]; })
 };
-function tube(mat, dn) { var r = (CAT[mat] || []).filter(function (x) { return x[0] === +dn; })[0]; if (!r) throw new Error("القطر غير موجود في هذا النوع"); return { dn: r[0], D: r[1] / 1000, od: r[2] / 1000, e: (r[2] - r[1]) / 2000 }; }
+function tube(mat, dn) { var r = (CAT[mat] || []).filter(function (x) { return x[0] === +dn; })[0]; if (!r) throw new Error("القطر غير موجود في هذا النوع"); return { dn: r[0], dnn: r[0] / 1000, D: r[1] / 1000, od: r[2] / 1000, e: (r[2] - r[1]) / 2000 }; }
 function choixPression(o) { // أصغر قطر PEHD يحترم السرعة والضغط المطلوب
   pos(o, ["Q", "L"]); need(o, ["h1", "z2"]); var pn = o.pn || 10, out = [], best = null; Object.keys(PE).map(Number).sort(function (a, b) { return a - b; }).forEach(function (dn) { var D = peInt(dn, pn), r = aval(Object.assign({}, o, { D: D })), ok = r.V <= (o.vmax || 1.5) && r.bar >= (o.pmin || 0); if (ok && !best) best = dn; out.push({ dn: dn, D: D, V: r.V, dh: r.tot, bar: r.bar, ok: ok }); });
   var i = out.findIndex(function (x) { return x.dn === best; }); return { best: best, table: best ? out.slice(Math.max(0, i - 2), i + 3) : out.slice(-4), stat: (o.h1 - o.z2) / BAR };
@@ -178,6 +180,31 @@ function proj(h, p) { var w = h[6] * p[0] + h[7] * p[1] + h[8]; return [(h[0] * 
 function ordre(P) { var c = P.reduce(function (a, p) { return [a[0] + p[0] / 4, a[1] + p[1] / 4]; }, [0, 0]); var s = P.slice().sort(function (a, b) { return Math.atan2(a[1] - c[1], a[0] - c[0]) - Math.atan2(b[1] - c[1], b[0] - c[0]); }), k = 0, m = 1e18; s.forEach(function (p, i) { if (p[0] + p[1] < m) { m = p[0] + p[1]; k = i; } }); return s.slice(k).concat(s.slice(0, k)); }
 function photo(coins, w, h) { var o = ordre(coins), H = homog(o, [[0, 0], [w, 0], [w, h], [0, h]]); return function (a, b) { var p = proj(H, a), q = proj(H, b); return Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2)); }; }
 
-var TK = { g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
+/* ───── 11. تفسير ما قرأه الذكاء في الصورة: هو ينسخ المكتوب، والكود يحوّل الوحدات ويطرح ويراقب ───── */
+function nombre(v) { // «4,40 m» ← {v:4.4, u:"m", d:true}
+  if (F(v)) return { v: v, u: "", d: v % 1 !== 0 }; var m = String(v == null ? "" : v).replace(/[\s\u00a0\u202f]+(?=\d{3}(\D|$))/g, "").match(/(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?(?![a-z²³2-3])/i); return m ? { v: +m[1].replace(",", "."), u: (m[2] || "").toLowerCase(), d: /[.,]/.test(m[1]) } : null;
+}
+function enCm(v, k, u) { // k: "L" بُعد، "e" سماكة أو تباعد ؛ u وحدة المخطط إن كُتبت. الوحدة المكتوبة بجانب الرقم تسبق، ثم المعقول
+  var n = nombre(v); if (!n || !(n.v > 0)) return null; var x = n.v, w = n.u; if (!w) w = k === "e" ? (x < 1 ? "m" : x >= 100 || u === "mm" && x >= 50 ? "mm" : "cm") : x < 12 ? "m" : u === "mm" && x >= 100 ? "mm" : "cm"; return +(w === "m" ? x * 100 : w === "mm" ? x / 10 : x).toFixed(3);
+}
+function diam(v) { var m = String(v == null ? "" : v).match(/\d+(?:[.,]\d+)?/); return m ? +m[0].replace(",", ".") : null; }
+function lireBA(d) { // قراءة مخطط ← أبعاد داخلية بالسنتيمتر + تناقضات
+  d = d || {}; var o = { type: String(d.type || "").trim(), alertes: [], lu: d.lu, flou: d.flou }, u = /^(mm|cm|m)$/.test(d.u) ? d.u : "", ep = ["e", "ef", "es"].map(function (k) { return nombre(d[k]); }); if (!u && ep.some(function (x) { return x && !x.u && x.v >= 100; })) u = "mm";
+  var c = function (k, t) { return enCm(d[k], t || "L", u); }, moins = function (a, b) { return a !== null && b !== null && a - b > 0 ? +(a - b).toFixed(3) : null; };
+  o.e = c("e", "e"); o.ef = c("ef", "e"); o.es = c("es", "e"); var dbl = o.e === null ? null : 2 * o.e;
+  // بُعد واحد فقط: لا أحد من القارئات يعرف بثقة هل هو داخلي أم خارجي (اختبار 25/12/2026) ← q: يحدده المستعمل بالنظر إلى الأسهم
+  o.q = []; [["L", "Lo"], ["l", "lo"], ["D", "Do"]].forEach(function (p) { var a = c(p[0]), b = c(p[1]), t; if (a !== null && b !== null && a > b) { t = a; a = b; b = t; } if (a !== null && b !== null && a !== b) { o[p[0]] = a; if (dbl !== null && Math.abs(b - dbl - a) > .6) o.alertes.push(p[0] + ": الخارجي " + b + " − 2×" + o.e + " ≠ الداخلي " + a); } else { o[p[0]] = a !== null ? a : b; if (o[p[0]] !== null) o.q.push(p[0]); } });
+  var H = c("H"), HT = c("HT"), k = o.ef === null && o.es === null ? null : (o.ef || 0) + (o.es || 0); if (H !== null && HT !== null && H > HT) { var y = H; H = HT; HT = y; } o.H = H !== null ? H : moins(HT, k); if (H === null && o.H !== null) o.alertes.push("H = الارتفاع الكلي " + HT + " − الأرضية والسقف " + k); if (H !== null && HT !== null && HT !== H && k !== null && Math.abs(HT - k - H) > .6) o.alertes.push("H: الكلي " + HT + " − الأرضية والسقف " + k + " ≠ " + H);
+  if (o.type === "resC") { if (o.D === null && o.L !== null && (o.l === null || o.l === o.L)) { o.D = o.L; if (o.q.indexOf("L") >= 0) o.q.push("D"); } o.L = o.l = null; o.q = o.q.indexOf("D") >= 0 ? ["D"] : []; } else { if (o.L !== null && o.l !== null && o.l > o.L) { var t = o.L; o.L = o.l; o.l = t; } o.D = null; o.q = o.q.filter(function (x) { return x !== "D"; }); if (o.type === "dall") o.q = []; }
+  o.dv = diam(d.dv); o.dh = diam(d.dh); o.tv = enCm(d.tv, "e", ""); o.th = enCm(d.th, "e", ""); var n = /double|deux|2/i.test(d.nap) ? 2 : /simple|une?\b|1/i.test(d.nap) ? 1 : null; o.nap = n; return o;
+}
+function lireProfil(d) { // أسطر الجدول ← مسافة متراكمة + مراقبة: TN − FE = العمق المكتوب
+  var N = function (v) { var n = nombre(v); return n ? n.v : null; }, R = ((d || {}).rows || []).map(function (r) { return { n: String(r.n == null ? "" : r.n), x: r.x === 0 ? 0 : N(r.x), d: N(r.d), tn: N(r.tn), fe: N(r.fe), p: N(r.p) }; }), al = [], cum = R.length > 1 && R.slice(1).every(function (r) { return r.x !== null; }), par = R.length > 1 && R.slice(0, -1).every(function (r) { return r.d !== null; }), x = 0;
+  if (cum && R[0].x === null) R[0].x = 0; if (cum) cum = R.every(function (r, i) { return !i || r.x > R[i - 1].x; });
+  R.forEach(function (r, i) { if (cum && par && i && Math.abs(r.x - R[i - 1].x - R[i - 1].d) > .011) al.push(r.n + ": المسافة المتراكمة لا توافق الجزئية"); if (!cum) { r.x = i === 0 ? 0 : par ? +(x += R[i - 1].d).toFixed(3) : null; } if (r.tn !== null && r.fe !== null && r.p !== null && Math.abs(r.tn - r.fe - r.p) > .011) al.push(r.n + ": TN − FE = " + (r.tn - r.fe).toFixed(2) + " والعمق المكتوب " + r.p); });
+  return { rows: R.map(function (r) { return { n: r.n, x: r.x, tn: r.tn, fe: r.fe }; }), alertes: al, flou: (d || {}).flou, tube: (d || {}).tube ? String((d || {}).tube) : "" };
+}
+
+var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
 root.TK = TK; if (typeof module !== "undefined" && module.exports) module.exports = TK;
 })(typeof window !== "undefined" ? window : globalThis);
