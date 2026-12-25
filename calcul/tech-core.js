@@ -71,6 +71,29 @@ function profil(o) {
   return { regs: reg, tr: tr, sum: sum };
 }
 
+// أعماق المشاعب ← عمق كل نقطة بينها، وحدود الميل والعمق. العمق p = منسوب الأرض − fil d'eau
+// rows [{nom,x,p|null,tn|null}] ؛ D داخلي، od خارجي، K، lit فرشة، pas. العمق الفارغ يُحسب بميل ثابت بين المعلومين حوله
+// الحدود: ممنوع تحت التنظيف الذاتي (0,60 م/ث عند Qps/10) أو فوق 4 م/ث ؛ مريح: 0,70 م/ث على الأقل و3 م/ث على الأكثر
+function limitesPente(D, K) { var r = ecoul(D, .01, K, pleine(D, .01, K).Q / 2), f = function (v, w) { return .01 * Math.pow(v / w, 2); }; return { min: f(.6, r.V10), max: f(4, r.Vps), cmin: f(.7, r.V10), cmax: f(3, r.Vps) }; }
+function profondeurs(o) {
+  var R = o.rows.map(function (r) { return Object.assign({}, r); }), n = R.length, sansTN = R.every(function (r) { return !F(r.tn); }), ep = (o.od - o.D) / 2, k, j;
+  if (n < 2) throw new Error("أدخل مشعبين على الأقل"); if (!(o.pas > 0)) throw new Error("الخطوة أكبر من صفر");
+  R.forEach(function (r, i) { if (!F(r.x)) throw new Error("المشعب " + (i + 1) + ": اكتب المسافة"); if (i && !(r.x > R[i - 1].x)) throw new Error("المشعب " + (i + 1) + ": المسافة المتراكمة يجب أن تكون أكبر من السابقة"); if (sansTN) r.tn = 0; else if (!F(r.tn)) throw new Error("المشعب " + (i + 1) + ": اكتب منسوب الأرض لكل المشاعب، أو اتركه فارغاً في كلها"); if (F(r.p) && !(r.p > 0)) throw new Error("المشعب " + (i + 1) + ": العمق أكبر من صفر"); });
+  if (!F(R[0].p) || !F(R[n - 1].p)) throw new Error("اكتب عمق المشعب الأول وعمق الأخير"); if ((R[n - 1].x - R[0].x) / o.pas > 3000) throw new Error("الخطوة صغيرة جداً");
+  R.forEach(function (r) { r.donne = F(r.p); r.fe = r.donne ? r.tn - r.p : null; });
+  for (k = 0; k < n; k++) if (R[k].fe === null) { for (j = k; R[j].fe === null; j++); R[k].fe = R[k - 1].fe + (R[j].fe - R[k - 1].fe) * (R[k].x - R[k - 1].x) / (R[j].x - R[k - 1].x); R[k].p = R[k].tn - R[k].fe; }
+  var i1 = (R[0].fe - R[n - 1].fe) / (R[n - 1].x - R[0].x), lim = limitesPente(o.D, o.K), tr = [], pts = [];
+  R.forEach(function (r) { r.p1 = r.tn - (R[0].fe - i1 * (r.x - R[0].x)); r.fouille = r.p + ep + o.lit; });
+  for (k = 0; k < n - 1; k++) {
+    var a = R[k], b = R[k + 1], L = b.x - a.x, i = (a.fe - b.fe) / L, d = a.p + b.tn - a.tn, couv = Math.min(a.p, b.p) - (o.od - ep), q = function (s) { return d + s * L; }, eps = 1e-9;
+    var et = i < lim.min - eps || i > lim.max + eps || couv <= 0 ? "non" : i < lim.cmin - eps || i > lim.cmax + eps || couv < .8 - eps ? "oui" : "bien";
+    tr.push({ de: a.nom, a: b.nom, L: L, i: i, couv: couv, etat: et, pmin: q(lim.min), pmax: q(lim.max), cmin: q(lim.cmin), cmax: q(lim.cmax), hmax: Math.max(a.fouille, b.fouille) });
+    for (var x = a.x, m = 0; x < b.x - 1e-6; x = a.x + ++m * o.pas) { var t = (x - a.x) / L, tn = a.tn + (b.tn - a.tn) * t, fe = a.fe - i * (x - a.x); pts.push({ x: x, nom: m ? "" : a.nom, tn: tn, fe: fe, p: tn - fe, fouille: tn - fe + ep + o.lit }); }
+  }
+  b = R[n - 1]; pts.push({ x: b.x, nom: b.nom, tn: b.tn, fe: b.fe, p: b.p, fouille: b.fouille });
+  return { regs: R, tr: tr, pts: pts, lim: lim, i1: i1, sansTN: sansTN };
+}
+
 /* ───── 3. الجريان الحر (Manning-Strickler) ───── */
 function manning(K, A, P, i) { return K * A * Math.pow(A / P, 2 / 3) * Math.sqrt(i); }
 function circ(D, h) { if (h >= D) return { A: Math.PI * D * D / 4, P: Math.PI * D, B: 0 }; var th = 2 * Math.acos(1 - 2 * h / D); return { A: D * D / 8 * (th - Math.sin(th)), P: D * th / 2, B: D * Math.sin(th / 2) }; }
@@ -205,6 +228,6 @@ function lireProfil(d) { // أسطر الجدول ← مسافة متراكمة 
   return { rows: R.map(function (r) { return { n: r.n, x: r.x, tn: r.tn, fe: r.fe }; }), alertes: al, flou: (d || {}).flou, tube: (d || {}).tube ? String((d || {}).tube) : "" };
 }
 
-var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
+var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, profondeurs: profondeurs, limitesPente: limitesPente, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
 root.TK = TK; if (typeof module !== "undefined" && module.exports) module.exports = TK;
 })(typeof window !== "undefined" ? window : globalThis);

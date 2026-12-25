@@ -121,3 +121,4 @@ html body.calc .toast{color:#fff!important}
 
 .phi{display:block;min-width:64px;min-height:48px;border:1px solid var(--u-ln);border-radius:12px;padding:0;background:#fff;margin:4px 0 12px;max-width:100%;overflow:auto;cursor:zoom-in}.phi img{display:block;max-height:240px;max-width:100%}.phi.big{cursor:zoom-out;max-height:80vh}.phi.big img{max-height:none;max-width:none;width:220%}
 .qx{border:2px solid var(--or);border-radius:12px;padding:12px 14px;margin:12px 0}.qx .bbar{margin-top:8px}
+.g-d{grid-template-columns:.9fr 1.1fr 1fr 1.1fr 34px}
