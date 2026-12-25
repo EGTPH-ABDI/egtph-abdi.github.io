@@ -3,7 +3,7 @@
 //   (ثم تُحدَّث النسخة في الخلفية) — حتى لا تبقى الشاشة سوداء مع LTE ضعيف.
 // - مكتبات Firebase والخطوط (ثابتة برقم إصدار): من النسخة المحفوظة مباشرة.
 // - لا يحفظ بيانات Firebase (تبقى مزامنتها كما هي).
-var CACHE = "egtph-v74";
+var CACHE = "egtph-v75";
 var CORE = ["/apps.html", "/egtph-auth.js", "/egtph-password.js", "/egtph-company.js", "/egtph-lock.js", "/egtph-clean.js", "/manifest.webmanifest", "/icons/icon-180.png", "/icons/map-lines.svg", "/icons/fleet.webp"];
 var EXTERNAL = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com\/firebasejs\/|cdnjs\.cloudflare\.com\/ajax\/libs\/|cdn\.jsdelivr\.net\/npm\/|unpkg\.com\/)/;
 var HEAVY = { test: function (u) { return !/\/vendor\/epanet\//.test(u) && /onnxruntime|ppocr|tesseract|traineddata|\.onnx|\.wasm/i.test(u); } }; // محرك EPANET صغير (265 ك.ب) فيُحفظ // نماذج قراءة النصوص: كبيرة جداً، تبقى من الإنترنت

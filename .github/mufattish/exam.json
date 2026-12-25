@@ -222,5 +222,11 @@
   "name": "اللوحة: قائمة ⋮ لا تُمرَّر على الشاشة القصيرة",
   "find": "max-height:calc(var(--fill,100dvh) - var(--top)",
   "put": "max-width:calc(var(--fill,100dvh) - var(--top)"
+ },
+ {
+  "app": "dashboard",
+  "name": "اللوحة: برنامجان بنفس الأيقونة",
+  "find": "icon:\"scales\"",
+  "put": "icon:\"shield\""
  }
 ]
