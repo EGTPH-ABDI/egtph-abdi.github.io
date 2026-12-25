@@ -228,5 +228,33 @@
   "name": "اللوحة: برنامجان بنفس الأيقونة",
   "find": "icon:\"scales\"",
   "put": "icon:\"shield\""
+ },
+ {
+  "app": "gestion",
+  "file": "gestion/index.html",
+  "name": "التسيير: شريط الجدول يبقى في كل الشاشات",
+  "find": "    if (old && c && !c.contains(old)) { old.remove(); old = null; }\n    if (old) return;\n    var tw = document.querySelector('.tw'); if (!tw) return;\n    var wrap = tw.closest('.cp') || tw.parentNode;\n    if (wrap === c) wrap = tw;",
+  "put": "    if (old) return;\n    var tw = document.querySelector('.tw'); if (!tw) return;\n    var wrap = tw.closest('.cp') || tw.parentNode;"
+ },
+ {
+  "app": "lapayeparmois",
+  "file": "lapayeparmois/index.html",
+  "name": "الأجور: «دج» مكتوبة مرتين",
+  "find": "white-space:nowrap\">${fmt(r.amount)}</div>",
+  "put": "white-space:nowrap\">${fmt(r.amount)} دج</div>"
+ },
+ {
+  "app": "service",
+  "file": "service/index.html",
+  "name": "الصيانة: مبلغ 9600 مكتوب 9,600",
+  "find": "return n==null?'—':n.toLocaleString('fr-DZ',{minimumFractionDigits:2,maximumFractionDigits:2})",
+  "put": "return n==null?'—':n.toLocaleString('en-US')"
+ },
+ {
+  "app": "dashboard",
+  "file": "egtph-auth.js",
+  "name": "كل البرامج: رفض Firebase يمر بصمت",
+  "find": "else if (res && res.status !== 412 &&",
+  "put": "else if (false &&"
  }
 ]

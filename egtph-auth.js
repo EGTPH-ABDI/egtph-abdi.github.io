@@ -497,7 +497,7 @@
 // ════════════════════════════════════════════════════════════
 // مراقبة الإرسال إلى Firebase (لكل البرامج) — مراقبة فقط، دون إعادة إرسال
 // كل برنامج يحفظ نسخته على الهاتف ويدمجها مع Firebase بنفسه عند عودة الشبكة.
-// هنا: نعدّ عمليات الحفظ التي لم تصل (انقطاع الشبكة)، ونُبلغ لوحة التحكم،
+// هنا: نعدّ عمليات الحفظ التي لم تصل (انقطاع الشبكة أو رفض Firebase)، ونُبلغ لوحة التحكم،
 // ونحتفظ بنسخة أمان من آخر محتوى لم يُرسل (IndexedDB egtph_safety) لاسترجاعه عند الحاجة.
 // ════════════════════════════════════════════════════════════
 (function (global) {
@@ -532,6 +532,8 @@
     return orig(input, init).then(function (res) {
       // حُفظ في Firebase: تُمحى العلامة
       if (res && res.ok) { var p = load(); if (p[path]) { delete p[path]; save(p); tell(); } }
+      // رفض (جلسة منتهية، قواعد…): لم يُحفظ. 412 = نسخة أحدث، يعيد البرنامج الدمج وحده؛ وحساب العرض لا يكتب أصلاً
+      else if (res && res.status !== 412 && !document.documentElement.classList.contains("egtph-viewer")) { var q = load(); q[path] = { app: APP, at: Date.now(), method: method, status: res.status }; save(q); safety(path, body); tell(); }
       return res;
     }, function (err) {
       var p = load(); p[path] = { app: APP, at: Date.now(), method: method }; save(p); safety(path, body); tell();

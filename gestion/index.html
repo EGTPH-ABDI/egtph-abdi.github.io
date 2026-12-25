@@ -6214,7 +6214,10 @@ function fbStatus(state, title) {
   const b = document.getElementById('fb-btn'); if (!b) return;
   const map = { ok:'☁️✓', sync:'☁️…', off:'☁️', err:'☁️!', new:'☁️↓' };
   const col = { ok:'var(--green)', sync:'var(--orange)', off:'var(--tx3)', err:'var(--red)', new:'var(--blue)' };
-  b.innerHTML = '<span style="color:'+(col[state]||'var(--tx3)')+';font-size:13px">'+(map[state]||'☁️')+'</span>';
+  // «لم يُرسل» فقط إذا بقي تعديل لم يصل؛ وإلا فالقراءة وحدها تعذّرت
+  const unsent = state === 'err' && typeof _fbDirty !== 'undefined' && !!_fbDirty;
+  b.classList.toggle('fb-err', state === 'err'); b.classList.toggle('fb-soft', state === 'err' && !unsent);
+  b.innerHTML = state === 'err' ? '<span>'+(unsent ? 'لم يُرسل' : 'غير متصل')+'</span>' : '<span style="color:'+(col[state]||'var(--tx3)')+';font-size:13px">'+(map[state]||'☁️')+'</span>';
   b.title = title || 'المزامنة السحابية';
 }
 
@@ -16731,9 +16734,13 @@ body[data-gz="sm"] .tw table th{font-size:10.5px!important}
   }
 
   function injectBar(){
-    if (document.getElementById('eg-gridbar')) return;
+    // الشريط داخل الصفحة دائماً: كان يوضع خارجها فيبقى في كل الشاشات بعد أول جدول
+    var c = document.getElementById('content'), old = document.getElementById('eg-gridbar');
+    if (old && c && !c.contains(old)) { old.remove(); old = null; }
+    if (old) return;
     var tw = document.querySelector('.tw'); if (!tw) return;
     var wrap = tw.closest('.cp') || tw.parentNode;
+    if (wrap === c) wrap = tw;
     var b = document.createElement('div');
     b.id = 'eg-gridbar';
     var curRec = (typeof activeRid!=='undefined' && activeRid && typeof records!=='undefined')
@@ -20427,5 +20434,9 @@ body.light-mode .eg-tbl .acts .r,body.light-mode #eg-rectbl .chip.due,body.light
 .aud-badge,.rem-badge{background:#c81e1e!important}
 html body *,html body *::before,html body *::after{letter-spacing:0!important}
 @media(max-width:900px){html body .btn-xs,html body .btn-sm,html body .tab,html body .del-btn,html body select.ts{min-height:34px}html body .btn-xs{padding-inline:10px}html body #content button{min-height:34px}html body .del-btn{min-width:34px}}
+
+/* مراجعة 25/12/2026: أزرار أكبر للإصبع، ونوافذ تُمرَّر، وفشل الحفظ واضح */
+#fb-btn.fb-err{width:auto!important;padding:0 10px!important;background:#b3261e!important;border-color:#ff8a80!important;color:#fff!important}#fb-btn.fb-err span{color:#fff!important;font-size:12.5px;font-weight:700;white-space:nowrap}#fb-btn.fb-err.fb-soft{background:var(--bg3)!important;border-color:rgba(251,146,60,.6)!important}#fb-btn.fb-err.fb-soft span{color:#fdba74!important}
+#content #eg-gridbar button{min-height:40px!important;min-width:44px;padding:6px 12px!important}
 </style>
 </body></html>
