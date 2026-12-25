@@ -45,6 +45,8 @@ for (const pg of PAGES) {
   } catch (e) { add(app, "الصفحة لم تُفتح: " + e.message.split("\n")[0].slice(0, 150)); }
   await ctx.close();
 }
+// GitHub Pages (Jekyll) لا ينشر ملفاً أو مجلداً يبدأ اسمه بـ«_»: يعمل هنا ويغيب في الموقع (محرك EPANET في 25/12/2026)
+(function walk(d) { for (const n of fs.readdirSync(path.join(ROOT, d || "."))) { const f = path.join(d, n); if (n[0] === "." || n === "node_modules") continue; if (n[0] === "_") add(d.split(path.sep)[0] || "index.html", "ملف لا ينشره GitHub Pages لأن اسمه يبدأ بـ _ : " + f); else if (fs.statSync(path.join(ROOT, f)).isDirectory()) walk(f); } })("");
 await browser.close(); srv.close();
 fs.writeFileSync("results-pages.json", JSON.stringify({ pages: PAGES.length, bad: out.length })); fs.writeFileSync("findings-pages.txt", out.join("\n") + (out.length ? "\n" : ""));
 console.log(out.length ? out.join("\n") : "فحص الأسبوع: كل البرامج سليمة (" + PAGES.length + " صفحة)");

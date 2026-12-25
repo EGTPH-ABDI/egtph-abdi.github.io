@@ -234,7 +234,7 @@ function layout() { // ترتيب بسيط بالطبقات من الخزان
 }
 var EP = null;
 function epanet(txt) { // نفس محرك EPANET 2.2 الرسمي (WebAssembly، محلي في vendor/epanet)
-  EP = EP || import("../vendor/epanet/_engine.mjs").then(function (m) { return m.default({ locateFile: function (p) { return new URL("../vendor/epanet/" + p, location.href).href; } }); }).catch(function (e) { EP = null; throw e; });
+  EP = EP || import("../vendor/epanet/engine.mjs").then(function (m) { return m.default({ locateFile: function (p) { return new URL("../vendor/epanet/" + p, location.href).href; } }); }).catch(function (e) { EP = null; throw e; });
   return EP.then(function (E) {
     var pp = E._malloc(4), d = E._malloc(8), ip = E._malloc(4), str = function (s) { var p = E._malloc(s.length + 1), i; for (i = 0; i < s.length; i++) E.setValue(p + i, s.charCodeAt(i) & 127, "i8"); E.setValue(p + s.length, 0, "i8"); return p; }, ck = function (c) { if (c > 100) { var b = E._malloc(256); E._EN_geterror(c, b, 255); throw new Error("EPANET " + c + ": " + E.UTF8ToString(b)); } return c; };
     E.FS.writeFile("n.inp", txt); ck(E._EN_createproject(pp)); var ph = E.getValue(pp, "i32");
