@@ -3,7 +3,7 @@
 //   (ثم تُحدَّث النسخة في الخلفية) — حتى لا تبقى الشاشة سوداء مع LTE ضعيف.
 // - مكتبات Firebase والخطوط (ثابتة برقم إصدار): من النسخة المحفوظة مباشرة.
 // - لا يحفظ بيانات Firebase (تبقى مزامنتها كما هي).
-var CACHE = "egtph-v82";
+var CACHE = "egtph-v83";
 var CORE = ["/apps.html", "/egtph-auth.js", "/egtph-password.js", "/egtph-package.js", "/egtph-company.js", "/egtph-lock.js", "/egtph-clean.js", "/manifest.webmanifest", "/icons/icon-180.png", "/icons/map-lines.svg", "/icons/fleet.webp"];
 var EXTERNAL = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|www\.gstatic\.com\/firebasejs\/|cdnjs\.cloudflare\.com\/ajax\/libs\/|cdn\.jsdelivr\.net\/npm\/|unpkg\.com\/)/;
 var HEAVY = { test: function (u) { return !/\/vendor\/epanet\//.test(u) && /onnxruntime|ppocr|tesseract|traineddata|\.onnx|\.wasm/i.test(u); } }; // محرك EPANET صغير (265 ك.ب) فيُحفظ // نماذج قراءة النصوص: كبيرة جداً، تبقى من الإنترنت
@@ -11,7 +11,7 @@ var HEAVY = { test: function (u) { return !/\/vendor\/epanet\//.test(u) && /onnx
 var WARM = ["/gestion/", "/facture/", "/caution/", "/commande/", "/egtph-rh/", "/lapayeparmois/", "/Semaine/", "/parc_document/", "/parc_document/memoire.html", "/dossier/", "/vendor/pdf-lib.min.js", "/vendor/pdfjs/pdf.min.js", "/vendor/pdfjs/pdf.worker.min.js",
   "/vendor/fonts/amiri-arabic-400-normal.woff2", "/vendor/fonts/amiri-arabic-700-normal.woff2", "/vendor/fonts/crimson-text-latin-400-normal.woff2", "/vendor/fonts/crimson-text-latin-600-normal.woff2", "/vendor/fonts/crimson-text-latin-400-italic.woff2", "/service/",
   "/egtph-scan.js", "/egtph-doc.js", "/parc_document/egtph-inbox.js", "/egtph-rh/egtph-rh-docs.js", "/egtph-ocr.js", "/egtph-ai.js", "/egtph-assistant.js", "/egtph-facts.js", "/egtph-savoir.js", "/egtph-mostashar.js", "/compta/", "/qanun/", "/vendor/jspdf.umd.min.js", "/vendor/html2canvas.min.js",
-  "/vendor/xlsx-0.20.3.full.min.js", "/amana/", "/amana/rules.js", "/amana/docx.js", "/amana/store.js", "/amana/intake.js", "/amana/company.js", "/amana/app.js", "/amana/work.js", "/amana/worker.js", "/amana/reader.js", "/amana/net.bin", "/amana/tpl/ar-0.docx", "/amana/tpl/ar-1.docx", "/amana/tpl/ar-2.docx", "/amana/tpl/fr-0.docx", "/amana/tpl/fr-1.docx", "/amana/tpl/fr-2.docx", "/amana/tpl/fr-2c.docx", "/vendor/fflate-0.8.2.min.js",
+  "/vendor/xlsx-0.20.3.full.min.js", "/amana/", "/amana/rules.js", "/amana/docx.js", "/amana/store.js", "/amana/intake.js", "/amana/company.js", "/amana/view.js", "/vendor/docx-preview-0.3.min.js", "/amana/app.js", "/amana/work.js", "/amana/worker.js", "/amana/reader.js", "/amana/net.bin", "/amana/tpl/ar-0.docx", "/amana/tpl/ar-1.docx", "/amana/tpl/ar-2.docx", "/amana/tpl/fr-0.docx", "/amana/tpl/fr-1.docx", "/amana/tpl/fr-2.docx", "/amana/tpl/fr-2c.docx", "/vendor/fflate-0.8.2.min.js",
   "/calcul/", "/calcul/calc.css", "/calcul/ba.js", "/calcul/tech-core.js", "/calcul/comprends.js", "/calcul/tech-ui.js", "/calcul/dxf.js", "/calcul/smart.js", "/calcul/nav.js", "/vendor/three-0.128.min.js", "/vendor/epanet/engine.mjs", "/vendor/epanet/EpanetEngine.wasm", "/vendor/JsBarcode.all.min.js", "/vendor/html2pdf.bundle.min.js", "/vendor/tesseract-5.1.1.min.js",
   "/vendor/firebase/firebase-app-compat.js", "/vendor/firebase/firebase-auth-compat.js", "/vendor/firebase/firebase-database-compat.js",
   "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"];
