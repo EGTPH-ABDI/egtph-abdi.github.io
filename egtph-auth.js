@@ -67,13 +67,16 @@
     });
   }
 
+  // لا شبكة (أو الخادم مشغول) ليس رفضاً للدخول: الجلسة تبقى والبرنامج يفتح بما حُفظ في الهاتف، ثم يعاد التجديد عند رجوع الشبكة
+  function netErr() { var x = new Error("NO_NETWORK"); x.net = true; return x; }
   function refreshToken(apiKey, refreshTok) {
     var body = "grant_type=refresh_token&refresh_token=" + encodeURIComponent(refreshTok);
     return fetch("https://securetoken.googleapis.com/v1/token?key=" + apiKey, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body
-    }).then(function (r) {
+    }).catch(function (e) { throw netErr(e); }).then(function (r) {
+      if (r.status === 429 || r.status >= 500) throw netErr();
       if (!r.ok) throw new Error("REFRESH_FAILED");
       return r.json();
     }).then(function (d) {
@@ -312,13 +315,13 @@
     return token;
   }
 
-  function scheduleRefresh(appId) {
+  function scheduleRefresh(appId, wait) {
     var s = sessions[appId];
     if (!s) return;
     if (s.refreshTimer) clearTimeout(s.refreshTimer);
     var sess = loadSession(appId);
     if (!sess) return;
-    var delay = Math.max(5000, sess.expiresAt - Date.now() - 5000);
+    var delay = Math.max(wait || 5000, sess.expiresAt - Date.now() - 5000);
     s.refreshTimer = setTimeout(function () {
       var cur = loadSession(appId);
       if (!cur || !cur.refreshToken) return;
@@ -328,7 +331,8 @@
         s.token = d.idToken;
         if (s.opts.onTokenChange) try { s.opts.onTokenChange(d.idToken); } catch (e) {}
         scheduleRefresh(appId);
-      }).catch(function () {
+      }).catch(function (e) {
+        if (e && e.net) { scheduleRefresh(appId, 30000); return; }
         clearSession(appId);
         ensureLogin(appId, s.opts);
       });
@@ -390,7 +394,8 @@
       return refreshToken(opts.apiKey, sess.refreshToken).then(function (d) {
         saveSession(appId, d);
         return ready(appId, opts, d.idToken);
-      }).catch(function () {
+      }).catch(function (e) {
+        if (e && e.net) return ready(appId, opts, sess.idToken || "offline");
         clearSession(appId);
         return promptLoginSso(opts).then(function (token) { return ready(appId, opts, token); });
       });
@@ -428,7 +433,7 @@
     }
     if (cur && cur.refreshToken && !tooOld(cur)) {
       p = refreshToken(opts.apiKey, cur.refreshToken).then(function (d) { saveSession(appId, d); return adopt(d.idToken); })
-        .catch(function () { clearSession(appId); return promptLoginSso(opts).then(adopt); });
+        .catch(function (e) { if (e && e.net) { scheduleRefresh(appId, 30000); return cur.idToken || "offline"; } clearSession(appId); return promptLoginSso(opts).then(adopt); });
     } else {
       clearSession(appId);
       p = promptLoginSso(opts).then(adopt);

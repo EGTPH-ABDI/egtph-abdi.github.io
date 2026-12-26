@@ -353,8 +353,10 @@ $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();}
 /* ---------------- Firebase (REST) ---------------- */
 const tok=app=>{try{return EGTPHAuth.getToken(app)||"";}catch(e){return "";}};
 const viewer=()=>{try{return EGTPHAuth.isViewer("dossier");}catch(e){return false;}};
-async function fget(c,path,q){const r=await fetch(c.url+path+".json?auth="+encodeURIComponent(tok(c.app))+(q||""),{cache:"no-store"});if(!r.ok)throw new Error("GET "+r.status+" "+path);return r.json();}
-async function fput(c,path,val,method){if(viewer())throw new Error("viewer");const r=await fetch(c.url+path+".json?auth="+encodeURIComponent(tok(c.app))+"&print=silent",{method:method||"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(val)});if(!r.ok)throw new Error((method||"PUT")+" "+r.status+" "+path);return true;}
+/* أثناء فتح البرنامج فقط: كل قراءة تُحفظ في الهاتف، وإذا لم توجد شبكة تُؤخذ آخر نسخة محفوظة ويصير البرنامج للعرض والطباعة (S.off) حتى ترجع الشبكة */
+async function fget(c,path,q){const boot=!S.loaded,ck="g:"+c.app+path+(q||"");let r;try{if(boot&&S.off)throw new Error("offline");r=await fetch(c.url+path+".json?auth="+encodeURIComponent(tok(c.app))+(q||""),{cache:"no-store"});}catch(e){const v=boot?await cget(ck):undefined;if(v===undefined)throw e;S.off=true;return v.v;}
+  if(!r.ok)throw new Error("GET "+r.status+" "+path);const j=await r.json();if(boot)await cset(ck,{v:j});return j;}
+async function fput(c,path,val,method){if(viewer())throw new Error("viewer");if(S.off)throw new Error("لا إنترنت: الملف الآن للعرض والطباعة فقط");const r=await fetch(c.url+path+".json?auth="+encodeURIComponent(tok(c.app))+"&print=silent",{method:method||"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(val)});if(!r.ok)throw new Error((method||"PUT")+" "+r.status+" "+path);return true;}
 function baseConf(i){const b=(S.settings.bases||[])[i]||{};return i===0?DOSSIER:{app:"dossier_b"+i,url:b.url,key:b.key};}
 
 /* ---------------- cache local (IndexedDB) ---------------- */
@@ -446,7 +448,8 @@ function defaultOpts(){const ys=byCat("bilan").map(p=>p.year).filter(Boolean).so
   return {years:ys.slice(0,n),rib:S.choices.rib||(byCat("rib")[0]||{}).id,roles:Object.fromEntries(S.workers.map(w=>[w.id,roleOf(w)])),
     veh:Object.fromEntries(vehicles().map(e=>[e.id,vehIncluded(e)])),docs:JSON.parse(JSON.stringify(S.choices.docs||{})),
     poste:Object.assign({},S.choices.poste||{}),dip:Object.assign({},S.choices.dip||{}),abe:Object.assign({},S.choices.abe||{}),
-    smallEq:S.settings.smallEq!==false,limit:"",skip:{}};}
+    smallEq:S.settings.smallEq!==false,limit:"",skip:{},opt:{}};}
+const optOn=(o,p)=>!p.opt||o.optAll||!!(o.opt&&o.opt[p.id]);   /* وثيقة اختيارية: تُحفظ وتظهر، ولا تُطبع مع مناقصة إلا إذا اختيرت */
 function buildPlan(o){
   const L=[],miss=[];
   const sep=(ar,fr,x)=>L.push(Object.assign({t:"sep",ar,fr,level:1},x||{}));
@@ -455,7 +458,7 @@ function buildPlan(o){
   const gen=(kind,ar,label,data,x)=>L.push(Object.assign({t:"doc",src:"g",kind,id:"gen:"+kind+(data&&data.wid?":"+data.wid:""),ar,label,data:data||{},duplex:true,layout:"single",fin:"",v:"auto"},x||{}));
   L.push({t:"cover"});
   sep(...CATS.qual);byCat("qual").forEach(p=>dp(p));need(S.pieces.qualif,"شهادة التأهيل");
-  sep(...CATS.jur);byCat("jur").forEach(p=>dp(p));need(S.pieces.rc,"السجل التجاري");need(S.pieces.nif,"NIF");need(S.pieces.nis,"NIS");
+  sep(...CATS.jur);byCat("jur").filter(p=>optOn(o,p)).forEach(p=>dp(p));need(S.pieces.rc,"السجل التجاري");need(S.pieces.nif,"NIF");need(S.pieces.nis,"NIS");
   sep(...CATS.fis);byCat("fis").forEach(p=>dp(p));need(S.pieces.role,"مستخرج الجداول");
   sep(...CATS.para);
   const rhc=(k,lab,ar)=>{if(S.rhFiles[k]&&!S.rhFiles[k].deleted)L.push({t:"doc",src:"r",id:"rh:"+k,key:k,label:lab,ar,ms:S.rhFiles[k].ms,duplex:true,layout:"single",fin:(S.ext["rh:"+k]||{}).fin||""});else miss.push(ar);};
@@ -733,7 +736,7 @@ function cdcChecks(o,pl){const r=o.cdcR;if(!r)return [];const W=[];const nAbe=pl
   if(r.years&&o.years.length<r.years)W.push(`الدفتر يطلب حصائل ${r.years} سنوات — المختار ${o.years.length}`);
   const bil=byCat("bilan").filter(p=>o.years.includes(p.year)&&p.ca),avg=bil.reduce((a,p)=>a+p.ca,0)/Math.max(1,bil.length);if(r.caMin&&avg<r.caMin)W.push(`متوسط رقم الأعمال للسنوات المختارة ${money(avg)} دج أقل من المطلوب ${money(r.caMin)} دج`);
   if(r.cat&&r.catOk===false)W.push(`الصنف المطلوب ${r.cat} أعلى من صنفكم (IV)`);return W;}
-function vDos(){const o=defaultOpts();o.years=byCat("bilan").map(p=>p.year);Object.keys(o.abe).forEach(k=>o.abe[k]=true);const pl=buildPlan(o);
+function vDos(){const o=defaultOpts();o.optAll=true;o.years=byCat("bilan").map(p=>p.year);Object.keys(o.abe).forEach(k=>o.abe[k]=true);const pl=buildPlan(o);
   const R=readiness(),lvl=R.score>=90?"ok":R.score>=70?"wa":"er",docs=pl.items.filter(x=>x.t==="doc"),cnt={ok:0,soon:0,exp:0};
   docs.forEach(x=>{const st=state(x.fin);if(st)cnt[st]++;});const bad=cnt.exp+pl.miss.length,C=2*Math.PI*30;
   const secs=[];let cur=null;pl.items.forEach(it=>{if(it.t==="sep"||it.t==="fin"){cur={ar:it.ar,sub:it.sub_ar,lv:it.level||1,items:[]};secs.push(cur);}else if(it.t==="doc"&&cur)cur.items.push(it);});
@@ -769,7 +772,7 @@ function renewHtml(){const lim=addDays(today(),31),L=[];
 
 function openSrc(s){window.open(s==="p"?"../parc_document/":"../egtph-rh/","_blank");}
 async function refreshSrc(){await loadAll();render();toast("تم التحديث ✓");}
-async function viewItem(id){const o=defaultOpts();o.years=byCat("bilan").map(p=>p.year);Object.keys(o.veh).forEach(k=>o.veh[k]=true);Object.keys(o.roles).forEach(k=>{if(o.roles[k]==="off")o.roles[k]="ouvrier";});
+async function viewItem(id){const o=defaultOpts();o.optAll=true;o.years=byCat("bilan").map(p=>p.year);Object.keys(o.veh).forEach(k=>o.veh[k]=true);Object.keys(o.roles).forEach(k=>{if(o.roles[k]==="off")o.roles[k]="ouvrier";});
   const it=buildPlan(o).items.find(x=>x.id===id);if(!it)return;prog("تحميل…",0.3);let ps=[];try{ps=await srcPages(it);}catch(e){}prog(false);
   VPDF=null;modal(`<h3>${esc(it.ar||it.label)}</h3><div class="mu">${esc(it.label)}</div>${ps.map(p=>`<img src="${p.src}" style="width:100%;margin:6px 0;border:1px solid #ddd">`).join("")||'<div class="errbox">لا توجد صفحات</div>'}<div class="vbar">${ps.length?`${canSharePdf()?`<button class="b p" id="vShare" disabled onclick="viewShare()">${VIC.share}<span>مشاركة PDF</span></button>`:""}<button class="b" id="vDl" disabled onclick="viewDownload()">${VIC.dl}<span>تحميل PDF</span></button>`:""}<button class="b" onclick="closeModal()">إغلاق</button></div>`);
   if(!ps.length)return;const me=VPDF={};
@@ -806,6 +809,7 @@ function vSub(){if(!SUB)SUB=defaultOpts();const o=SUB;const ys=byCat("bilan").ma
    ${o.cdcNote?`<div class="warnbox" style="margin-top:8px">${o.cdcNote}</div>`:""}</div>
    <div class="sec">شهادات حسن التنفيذ <span class="mu" id="abeSum">${nOn.length}/${abes.length} · ${money(tot)} دج</span></div>
    <div class="card"><div class="chips" style="margin-bottom:6px"><button class="b" onclick="abeSel('all')">الكل</button><button class="b" onclick="abeSel('none')">لا شيء</button><button class="b" onclick="abeSel('abe_ass')">التطهير فقط</button><button class="b" onclick="abeSel('abe_aep')">AEP فقط</button><button class="b" onclick="abeSel('recent')">آخر 5 سنوات</button></div>${abeRows}</div>
+   ${byCat("jur").some(p=>p.opt)?`<div class="sec">وثائق اختيارية (إذا طلبها دفتر الشروط)</div><div class="card chips">${byCat("jur").filter(p=>p.opt).map(p=>`<label><input type="checkbox" ${optOn(o,p)?"checked":""} onchange="(SUB.opt=SUB.opt||{})['${esc(p.id)}']=this.checked">${esc(p.ar)}</label>`).join("")}</div>`:""}
    <div class="sec">الحصائل المالية</div><div class="card chips">${ys.map(y=>`<label><input type="checkbox" ${o.years.includes(y)?"checked":""} onchange="togYear(${y},this.checked)">${y}</label>`).join("")}</div>
    <div class="sec">الحساب البنكي (RIB)</div><div class="card chips">${byCat("rib").map(p=>`<label><input type="radio" name="rib" ${o.rib===p.id?"checked":""} onchange="SUB.rib='${p.id}'">${esc(p.bank||p.fr)}</label>`).join("")}</div>
    <div class="sec">المستخدمون: الدور · المنصب · الشهادة</div><div class="card">${wRows}<p class="mu">يُنشئ البرنامج تلقائياً القائمة الاسمية وشهادة العمل لكل مستخدم بالختم والإمضاء، ويضيف الانتساب والشهادة المختارة.</p></div>
@@ -840,7 +844,7 @@ async function doPrint(){const skip={};let rep=null;document.querySelectorAll("[
   try{out=await generate(pl.items,Object.assign({mode:"print",printer:mode},deco));}catch(e){prog(false);modal(`<div class="errbox">تعذّر إنشاء الملف: ${esc(e.message)}</div><button class="b" onclick="closeModal()">إغلاق</button>`);return;}
   const sid="s"+Date.now();
   const rec={name:SUB.name||"بدون اسم",t:Date.now(),date:today(),limit:SUB.limit||"",mode,faces:out.faces,sheets:out.sheets,pages:out.nScreen,
-    opts:{years:SUB.years,rib:SUB.rib,roles:SUB.roles,veh:SUB.veh,docs:SUB.docs,skip:SUB.skip,poste:SUB.poste,dip:SUB.dip,abe:SUB.abe,smallEq:SUB.smallEq},
+    opts:{years:SUB.years,rib:SUB.rib,roles:SUB.roles,veh:SUB.veh,docs:SUB.docs,skip:SUB.skip,opt:SUB.opt||{},poste:SUB.poste,dip:SUB.dip,abe:SUB.abe,smallEq:SUB.smallEq},
     items:pl.items.map(x=>x.t==="doc"?{t:"doc",id:x.id,src:x.src,label:x.label,ar:x.ar||"",v:x.v||x.ms||x.mod||"",n:x.pages||0}:{t:x.t,ar:x.ar||"",fr:x.fr||"",level:x.level||1})};
   if(!viewer()){try{await fput(DOSSIER,D+"/subs/"+sid,rec);S.subs[sid]=rec;}catch(e){}}
   const name=(SUB.name||"dossier").replace(/[^\w؀-ۿ -]+/g,"_").slice(0,60);
@@ -1169,7 +1173,7 @@ function openSub(id){const s=S.subs[id];const items=s.items||[];let lastSep="";
    <div class="chips"><button class="b p" onclick="regen('${id}')">🖨 إعادة إنشاء الملف كاملاً بنفس الاختيارات</button><button class="b" onclick="closeModal()">إغلاق</button></div>
    <p class="mu">لتصحيح وثيقة بعد الطباعة: استبدلها أولاً (✎ في «الملف» أو في برنامجها)، ثم اضغط 🖨 أمامها لطباعتها وحدها.</p><div class="card">${rows}</div>`);}
 async function regen(id){const s=S.subs[id];SUB=Object.assign(defaultOpts(),s.opts||{},{name:s.name+" (إعادة)",limit:s.limit||"",mode:s.mode||"duplex"});SUB.skip=SUB.skip||{};closeModal();VIEW="sub";document.querySelector("[data-v=sub]").click();}
-async function reprint(sid,i){const s=S.subs[sid],x=s.items[i];const o=Object.assign(defaultOpts(),s.opts||{});o.skip={};const it=buildPlan(o).items.find(q=>q.id===x.id);
+async function reprint(sid,i){const s=S.subs[sid],x=s.items[i];const o=Object.assign(defaultOpts(),s.opts||{});o.skip={};o.optAll=true;const it=buildPlan(o).items.find(q=>q.id===x.id);
   if(!it){toast("الوثيقة غير موجودة الآن");return;}
   const prev=[...s.items.slice(0,i)].reverse().find(q=>q.t==="doc"),next=s.items.slice(i+1).find(q=>q.t==="doc"),sepBefore=[...s.items.slice(0,i)].reverse().find(q=>q.t!=="doc"),afterSep=i>0&&s.items[i-1].t!=="doc";
   const out=await generate([it],{mode:"print",printer:s.mode==="simplex"?"simplex":"duplex"});
@@ -1291,7 +1295,7 @@ async function routeParc(k){if(viewer())return;const id=$("#rtVeh").value;if(!id
   const cv=rotCv(ED.pages[0].cv,ED.pages[0].rot),s0=Math.min(1,1800/Math.max(cv.width,cv.height)),c2=document.createElement("canvas");c2.width=Math.round(cv.width*s0);c2.height=Math.round(cv.height*s0);c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);
   const img=c2.toDataURL("image/jpeg",0.76),key=id+"_"+k,now=Date.now();prog("الحفظ في العتاد…",0.4);
   try{const old=await fget(PARC,PARC.base+"_img/"+key).catch(()=>null);if(old)await fput(PARC,PARC.base+"_img_hist/"+key+"/"+now,{img:old,t:now,by:"dossier"});
-    await fput(PARC,PARC.base+"_img/"+key,img);S.imgKeys.add(key);
+    await fput(PARC,PARC.base+"_img/"+key,img);await fput(PARC,PARC.base+"_imgv/"+key,now).catch(()=>{});S.imgKeys.add(key);
     const deb=$("#rtDeb").value,fin=$("#rtFin").value;
     if(k!=="cg"&&(deb||fin)){const eq=await fget(PARC,PARC.base+"/equipment");const i=(eq||[]).findIndex(e=>e&&String(e.id)===String(id));
       if(i>=0){const f=k==="as"?"assurance":"ct";const cur=eq[i][f]||{};await fput(PARC,PARC.base+"/equipment/"+i+"/"+f,Object.assign({},cur,deb?{deb}:{},fin?{fin}:{}));await fput(PARC,PARC.base+"/equipment/"+i+"/_mod",now);
@@ -1398,6 +1402,13 @@ async function upgradePrints(){
   }
   if(n)toast("حُسّنت نسخ الطباعة لـ "+n+" وثيقة");
 }
+/* كل صفحات الملف ونسخ طباعتها تُحفظ في الهاتف في الخلفية: تُنزَّل الناقصة فقط، مرة واحدة */
+async function pagesOffline(){
+  if(!navigator.onLine||S.off)return 0;let n=0;
+  for(const r of PS())for(const ref of (r.pages||[]))for(const x of ["","_g"]){const k=ref.k+x;if(await cget("d:"+k))continue;try{const v=await fget(baseConf(ref.b||0),D+"/pages/"+k);if(v){await cset("d:"+k,v);n++;}}catch(e){if(!navigator.onLine)return n;}}
+  if(n){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}toast("حُفظ الملف كله في الهاتف، يُفتح بلا إنترنت");}
+  return n;
+}
 (async function boot(){
   if(new URLSearchParams(location.search).get("embed")==="1")document.querySelector("header h1").style.display="none";
   try{
@@ -1405,9 +1416,10 @@ async function upgradePrints(){
     await EGTPHAuth.init({appId:"parc_document",apiKey:PARC.key,email:OWNER});
     await EGTPHAuth.init({appId:"rh",apiKey:RH.key,email:OWNER});
     await loadAll();
+    if(S.off){const b=document.createElement("div");b.id="offBar";b.className="errbox";b.style.cssText="margin:8px 12px;text-align:center";b.textContent="بلا إنترنت: آخر نسخة محفوظة في الهاتف، للعرض والطباعة. اضغط هنا للتحديث";b.onclick=()=>location.reload();document.querySelector("header").after(b);addEventListener("online",()=>location.reload(),{once:true});render();return;}
     for(let i=1;i<(S.settings.bases||[]).length;i++){try{await EGTPHAuth.init({appId:"dossier_b"+i,apiKey:S.settings.bases[i].key,email:OWNER});}catch(e){}}
     render();
-    setTimeout(()=>upgradePrints().catch(()=>{}),4000);
+    setTimeout(()=>upgradePrints().catch(()=>{}).then(pagesOffline),4000);
   }catch(e){prog(false);$("#view").innerHTML=`<div class="errbox">تعذّر التحميل: ${esc(e.message)}</div><button class="b" onclick="location.reload()">إعادة المحاولة</button>`;}
 })();
 </script>

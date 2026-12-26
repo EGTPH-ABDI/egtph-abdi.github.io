@@ -1178,7 +1178,7 @@ async function viewWorkerCnasDoc(){
   if(!editW)return;
   try{
     const doc=await getWorkerDoc(editW,'cnas');if(!doc||!doc.blob){toast(t('doc_cnas_none'),'wa');return;}
-    const url=URL.createObjectURL(doc.blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
+    if(window.EGTPHRhDocs&&EGTPHRhDocs.view){EGTPHRhDocs.view(doc,doc.name);return;}const url=URL.createObjectURL(doc.blob);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);
   }catch(e){console.error(e);toast(t('doc_save_fail'),'er');}
 }
 async function deleteWorkerCnasDoc(){

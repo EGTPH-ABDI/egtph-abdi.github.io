@@ -815,6 +815,7 @@ async function fbPull(){
 async function cloudSync(){
   const ok=await fbPull();
   if(ok&&(window._cloudDirty))await fbPush();
+  if(ok)setTimeout(imgOffline,1500);
 }
 function schedulePush(){
   if(window._cloudApplying)return;
@@ -823,9 +824,30 @@ function schedulePush(){
 }
 // ── مزامنة الصور: مسار مستقل لكل صورة — لا تُحمَّل كلّها دفعة واحدة (قد تكون ثقيلة) ──
 function _imgKey(k){return String(k).replace(/[.$#\[\]\/]/g,"_");}
+// egtph_parc_imgv: لكل صورة طابع آخر نسخة وصلت إلى هذا الهاتف؛ egtph_parc_imgwait: صور لم يقبلها Firebase بعد (تُرسل مرة أخرى وحدها)
+const _imgLS=k=>{try{return JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(e){return {};}},_imgLSet=(k,f)=>{const o=_imgLS(k);f(o);try{localStorage.setItem(k,JSON.stringify(o));}catch(e){}};
 async function fbPushImg(k,v){
+  _imgLSet("egtph_parc_imgwait",o=>{o[k]=1;});
   if(!navigator.onLine)return;
-  try{await fetch(FB_URL+FB_IMG_BASE+"/"+_imgKey(k)+".json"+_fbAuthQS(),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)});}catch(e){}
+  try{const h={"Content-Type":"application/json"},r=await fetch(FB_URL+FB_IMG_BASE+"/"+_imgKey(k)+".json"+_fbAuthQS(),{method:"PUT",headers:h,body:JSON.stringify(v)});if(!r.ok)return;
+    const t=Date.now();_imgLSet("egtph_parc_imgwait",o=>{delete o[k];});_imgLSet("egtph_parc_imgv",o=>{o[_imgKey(k)]=t;});
+    await fetch(FB_URL+FB_IMG_BASE+"v/"+_imgKey(k)+".json"+_fbAuthQS(),{method:"PUT",headers:h,body:JSON.stringify(t)});}catch(e){}
+}
+// كل صور الوثائق تُحفظ في الهاتف في الخلفية، فتُفتح وتُطبع بلا إنترنت. تُنزَّل الناقصة والمستبدلة فقط.
+let _imgBusy=false;
+async function imgOffline(){
+  if(_imgBusy||!navigator.onLine||!_cloudSynced)return;_imgBusy=true;
+  try{
+    const get=async p=>{const r=await fetch(FB_URL+p,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json();},q=_fbAuthQS();
+    let view=false;try{view=EGTPHAuth.isViewer("parc_document");}catch(e){}
+    if(!view)for(const k of Object.keys(_imgLS("egtph_parc_imgwait"))){const v=await idbGetImg(k);if(v!=null)await fbPushImg(k,v);else _imgLSet("egtph_parc_imgwait",o=>{delete o[k];});}
+    const keys=await get(FB_IMG_BASE+".json"+q+(q?"&":"?")+"shallow=true")||{},ver=await get(FB_IMG_BASE+"v.json"+q)||{},wait=_imgLS("egtph_parc_imgwait"),mine=_imgLS("egtph_parc_imgv");let n=0;
+    for(const e of (DATA.equipment||[]))for(const tt of DOC_TYPES){const k=e.id+"_"+tt,f=_imgKey(k);if(!keys[f]||wait[k])continue;
+      if((ver[f]||0)<=(mine[f]||0)&&await idbGetImg(k)!=null)continue;
+      const v=await fbFetchImg(k);if(v&&await idbSetImg(k,v)){n++;_imgLSet("egtph_parc_imgv",o=>{o[f]=ver[f]||0;});}}
+    if(n){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}if(typeof toast==="function")toast(DATA.lang==="fr"?n+" document(s) enregistré(s) sur le téléphone, lisibles sans internet":"حُفظت "+n+" وثيقة في الهاتف، تُفتح بلا إنترنت");}
+  }catch(e){console.warn("[imgOffline]",e&&e.message);}
+  finally{_imgBusy=false;}
 }
 async function fbDelImg(k){
   if(!navigator.onLine)return;
