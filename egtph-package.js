@@ -16,11 +16,11 @@
   function vehicle(es, mat) { var h = es.filter(function (e) { return e && dig(e.matricule) && dig(e.matricule) === dig(mat); }); return h.length === 1 ? h[0] : null; }
   /* ← s: add جديدة، rep تستبدل والقديمة في الأرشيف، same موجودة، who صاحبها غير مسجل */
   async function plan(p, C) {
-    C = C || route; var out = [], ws = null, pa = null;
+    C = C || route; var out = [], ws = null, pa = null, taken = {}; // taken: مكان أخذته وثيقة سابقة من نفس الحزمة
     for (var i = 0; i < p.items.length; i++) { var x = p.items[i], r = { x: x };
       if (x.app === "rh") { ws = ws || list(await C("rh", "/records/workers")).map(function (z) { return z && z.data; }).filter(function (z) { return z && z.id && !z.deleted; }); var w = worker(ws, x.who); if (!w) { r.s = "who"; out.push(r); continue; } r.wid = w.id; var free = null, first = null, same = false;
-        for (var n = 1; n < 10; n++) { var sl = x.k + (n > 1 ? n : ""), o = await C("rh", "/files/" + sl + "_" + w.id); if (!o || o.deleted) { free = free || sl; if (!o) break; continue; } if (o.b64 === x.b64) { same = true; break; } first = first || { sl: sl, o: o }; }
-        if (same) r.s = "same"; else if (x.add || !first) { r.s = free ? "add" : "full"; r.sl = free; } else { r.s = "rep"; r.sl = first.sl; r.old = first.o; } }
+        for (var n = 1; n < 10; n++) { var sl = x.k + (n > 1 ? n : ""), o; if (taken[sl + "_" + w.id]) continue; o = await C("rh", "/files/" + sl + "_" + w.id); if (!o || o.deleted) { free = free || sl; if (!o) break; continue; } if (o.b64 === x.b64) { same = true; break; } first = first || { sl: sl, o: o }; }
+        if (same) r.s = "same"; else if (x.add || !first) { r.s = free ? "add" : "full"; r.sl = free; } else { r.s = "rep"; r.sl = first.sl; r.old = first.o; } if (r.sl) taken[r.sl + "_" + w.id] = 1; }
       else if (x.app === "parc") { pa = pa || { eq: await C("parc", "/equipment"), del: list(await C("parc", "/deletedIds")).map(function (d) { return String(d && d.id != null ? d.id : d); }) }; var e = vehicle(list(pa.eq).filter(function (z) { return z && pa.del.indexOf(String(z.id)) < 0; }), x.mat); if (!e) { r.s = "who"; out.push(r); continue; } r.eid = e.id; r.key = e.id + "_" + x.k; var im = await C("parc:_img", "/" + r.key); r.old = im; r.s = im === x.img ? "same" : im ? "rep" : "add"; }
       else { var pc = await C("dossier", "/pieces/" + x.id); r.old = pc; r.s = pc && !pc.deleted ? (pc.sha === x.sha ? "same" : "rep") : "add"; }
       out.push(r); }
@@ -32,7 +32,7 @@
     C = C || route; var now = Date.now(), done = 0;
     for (var i = 0; i < rows.length; i++) { var r = rows[i], x = r.x; if (r.s !== "add" && r.s !== "rep") continue; if (step) step(i, rows.length); now++;
       try {
-        if (x.app === "rh") { var f = r.sl + "_" + r.wid; if (r.s === "rep") await C("rh", "/files_hist/" + f + "/" + now, r.old); await C("rh", "/files/" + f, { kind: r.sl, wid: r.wid, name: x.name, label: x.label || "", fin: x.fin || "", type: x.type, size: Math.floor(x.b64.length * 3 / 4), updatedAtMs: now, ocrText: "", b64: x.b64 }); }
+        if (x.app === "rh") { var f = r.sl + "_" + r.wid, nw = await C("rh", "/files/" + f); if (r.s === "add" && nw && !nw.deleted) throw new Error("وصلت وثيقة أخرى في نفس المكان، افتح الحزمة من جديد"); if (r.s === "rep") await C("rh", "/files_hist/" + f + "/" + now, r.old); await C("rh", "/files/" + f, { kind: r.sl, wid: r.wid, name: x.name, label: x.label || "", fin: x.fin || "", type: x.type, size: Math.floor(x.b64.length * 3 / 4), updatedAtMs: now, ocrText: "", b64: x.b64 }); }
         else if (x.app === "parc") { if (r.s === "rep") await C("parc:_img_hist", "/" + r.key + "/" + now, { img: r.old, t: now, by: "package" }); await C("parc:_img", "/" + r.key, x.img); await C("parc:_imgv", "/" + r.key, now); var eq = await C("parc", "/equipment"), ix = Object.keys(eq || {}).find(function (k) { return eq[k] && String(eq[k].id) === String(r.eid); }); if (ix != null) { await C("parc", "/equipment/" + ix + "/_mod", now); await C("parc", "/_mod", now); await C("parc", "/savedAt", new Date(now).toISOString()); } }
         else { var used = list(await C("dossier", "/pieces")).reduce(function (s, q) { return s + list(q && q.pages).reduce(function (a, g) { return a + (g.b ? 0 : (g.n || 0) * 1.37); }, 0); }, 0); if (used > FULL) throw new Error("قاعدة ملف المؤسسة قاربت حدها المجاني"); var v = r.old ? (r.old.v || 1) + 1 : 1, refs = [];
           for (var j = 0; j < x.pages.length; j++) { var g = x.pages[j], k = x.id + "_v" + v + "_p" + j; await C("dossier", "/pages/" + k, g.src); refs.push({ k: k, b: 0, w: g.w, h: g.h, n: Math.round(g.src.length * .75) }); }
