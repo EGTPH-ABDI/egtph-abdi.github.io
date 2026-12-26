@@ -156,6 +156,15 @@
       },
       chk: function () { return []; }
     },
+    amana: { // مكتب الأمانة: الوثائق والوضعيات حسب المشروع
+      get: function () {
+        var P = AMApp.projs(), dc = AMApp.docs(), one = function (p) { var m = AMApp.money(p), s = m.sits[m.sits.length - 1]; return "عام " + p.y + "، الملف " + p.n + (p.mref ? "، صفقة " + p.mref : "") + (m.tot ? "، مبلغ الصفقة بكل الرسوم " + M(m.tot) : "") + (m.sits.length ? "، المتراكم " + M(m.cum) + "، الباقي " + M(m.tot - m.cum) + "، آخر وضعية رقم " + s.no + " بمبلغ " + M(s.ttc) + (s.date ? " في " + D(s.date) : "") : "، بلا وضعيات") + "، الوثائق " + dc.filter(function (d) { return d.pid === p.id; }).length; }, nm = function (p) { return AMApp.pn(p) + (p.commune ? "، " + p.name : ""); }, w = AMApp.pend();
+        return { sum: ["المشاريع: " + P.length, "الوثائق المحفوظة: " + dc.length, "تنتظر التأكيد: " + w.length, "الرقم التالي للإرسال: " + AMApp.nextRef().n],
+          items: P.map(function (p) { return { n: nm(p), k: "مشروع", t: one(p) }; }),
+          btn: [["وضعيات المشاريع", function () { return L("المشاريع", P.map(function (p) { return "**" + nm(p) + "**: " + one(p); }), "لا مشاريع."); }], ["آخر الوثائق", function () { return L("آخر الوثائق", dc.slice(0, 15).map(function (d) { var p = d.pid && AMApp.proj(d.pid); return d.name + (p ? "، " + AMApp.pn(p) : "") + "، " + D(d.date); }), "لا وثائق بعد."); }]] };
+      },
+      chk: function () { var o = []; AMApp.projs().forEach(function (p) { var m = AMApp.money(p), n = AMApp.pn(p) + ": ", s = {}; if (m.tot && m.cum > m.tot + .05) o.push(n + "المتراكم أكبر من مبلغ الصفقة"); m.sits.forEach(function (x) { if (s[x.no]) o.push(n + "رقم الوضعية " + x.no + " مكرر"); s[x.no] = 1; }); }); return o.concat(dup(AMApp.docs(function (d) { return d.dir === "out" && d.t === "irs" && d.ref; }), function (d) { return d.ref + "/" + String(d.date || "").slice(0, 4); }, function (d) { return "رقم إرسال مستعمل مرتين: " + d.ref; })); }
+    },
     apps: { // لوحة البرامج: آجال المشاريع والتنبيهات
       get: function () {
         var P = window.EGPROJ ? EGPROJ.list() : [], al = window.EGPROJ ? EGPROJ.alerts() : [], sv = { critical: 0, warning: 1, info: 2 }, S = al.slice().sort(function (a, b) { return (sv[a.severity] || 0) - (sv[b.severity] || 0) || String(a.dueAt || "9").localeCompare(String(b.dueAt || "9")); });

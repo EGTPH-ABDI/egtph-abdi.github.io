@@ -1,0 +1,128 @@
+/* EGTPH — قواعد مكتب الأمانة (بلا شاشة، تُختبر وحدها): نوع الوثيقة، التاريخ، المشروع، فصل صفحات PDF، حساب الوضعيات والملاحق، رقم الإرسال. */
+(function (G) {
+  "use strict";
+  /* ---------- النص ---------- */
+  function nd(s) { return String(s == null ? "" : s).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[\u06f0-\u06f9]/g, function (c) { return c.charCodeAt(0) - 1776; }); }
+  function norm(s) { return nd(s).toLowerCase().normalize("NFKC").normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0655\u0670\u0640\u200e\u200f\u202a-\u202e]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[’`´]/g, "'").replace(/œ/g, "oe"); }
+  /* ---------- أنواع الوثائق: [الاسم، صادر/وارد، القوة، العبارات] ---------- */
+  var T = {
+    rprov: ["محضر الاستلام المؤقت", "in", 12, /\S{0,2}ضر\s+(?:معاينه\s+و?\s*)?(?:ال)?(?:ا?ستلام|تسليم)\s+(?:ال)?(?:اشغال\s+)?(?:ال)?موقت|(?:p\.?\s?v\.?|proces[\s-]*verbal)\s+(?:de\s+)?(?:la\s+)?reception\s+provisoire/],
+    rdef: ["محضر الاستلام النهائي", "in", 12, /\S{0,2}ضر\s+(?:معاينه\s+و?\s*)?(?:ال)?(?:ا?ستلام|تسليم)\s+(?:ال)?(?:اشغال\s+)?(?:ال)?نها[يء]+ي|(?:p\.?\s?v\.?|proces[\s-]*verbal)\s+(?:de\s+)?(?:la\s+)?reception\s+definitive/],
+    dprov: ["طلب الاستلام المؤقت", "out", 11, /طلب\s+(?:ال|اجراء\s+ال|اجراء\s+)?استلام\s+(?:ال)?(?:اشغال\s+)?(?:ال)?موقت|demande\s+(?:de\s+)?(?:la\s+)?reception\s+provisoire/],
+    ddef: ["طلب الاستلام النهائي", "out", 11, /طلب\s+(?:ال|اجراء\s+ال|اجراء\s+)?استلام\s+(?:ال)?(?:اشغال\s+)?(?:ال)?نها[يء]+ي|demande\s+(?:de\s+)?(?:la\s+)?reception\s+definitive/],
+    main: ["رفع اليد عن الكفالة", "in", 11, /رفع[\s|]*ا?ليد|main[\s-]*levee/],
+    stop: ["أمر بتوقيف الأشغال", "in", 12, /امر\s+(?:ب|بال)?(?:خدمه\s+)?(?:رقم\s*\S+\s+)?(?:ب|بال|ل)?(?:توقيف|توقف|ايقاف)|خدمه\s+رقم\s*\S{1,3}\s+(?:ب|ل)?(?:توقيف|ايقاف)|ordre\s+(?:de\s+service\s+)?(?:d'|de\s+)?arret|ods\s+d'arret/],
+    repr: ["أمر باستئناف الأشغال", "in", 12, /امر\s+(?:ب|بال)?(?:خدمه\s+)?(?:رقم\s*\S+\s+)?(?:ب|بال|ل)?(?:است\S{1,3}ناف)|خدمه\s+رقم\s*\S{1,3}\s+(?:ب|ل)?است\S{1,3}ناف|ordre\s+(?:de\s+service\s+)?de\s+reprise|ods\s+de\s+reprise/],
+    ods: ["أمر بالخدمة", "in", 10, /امر\s+(?:ب|بال|ال)خدمه|(?:^|\s)بالخدمه\s+رقم|امر\s+(?:ب)?(?:انطلاق|بدايه|بدء|الشروع)|ordre\s+de\s+service/],
+    avn: ["ملحق الصفقة", "in", 10, /(?:^|\s)(?:ال)?ملحق\s+(?:رقم|(?:ال)?صفقه|ل?لصفقه|(?:ال)?ختامي)|avenant\s*(?:n|de|au|\d)/],
+    irs: ["جدول إرسال", "out", 11, /جدول\s+(?:ال)?ارسال|bordereau\s+d'?\s*envoi/],
+    att: ["جدول الأشغال المنجزة", "in", 9, /جدول\s+(?:ال)?اشغال\s+(?:ال)?منجزه|attachement/],
+    dec: ["كشف الحساب المؤقت", "out", 9, /كشف\s+(?:ال)?حساب\s+(?:ال)?موقت|decompte\s+provisoire/],
+    sit: ["وضعية الأشغال", "out", 8, /وضعيه\s+(?:ال)?اشغال|situation\s+(?:des?\s+)?(?:la\s+)?travaux/],
+    caut: ["كفالة بنكية", "in", 8, /كفاله\s+(?:ال)?(?:حسن|ضمان|بنكيه|تعهد|استرجاع)|caution\s+(?:de\s+)?(?:bonne|garantie|definitive|bancaire|de\s+restitution)/],
+    idh: ["إعذار", "in", 11, /(?:^|\s)(?:ال)?اعذار|mise\s+en\s+demeure/],
+    bex: ["شهادة حسن التنفيذ", "in", 11, /ش\S{2,4}\s+(?:\S{1,3}\s+)?(?:ال)?حسن\s+(?:ال)?(?:تنفيذ|انجاز)|attestation\s+de\s+bonne\s+execution/],
+    conv: ["استدعاء", "in", 9, /(?:^|\s)استدعاء|convocation/],
+    pv: ["محضر", "in", 6, /محضر\s+(?:ال)?(?:ورشه|معاينه|اجتماع|زياره|اثبات|تنصيب)|(?:p\.?v\.?|proces[\s-]*verbal)\s+(?:de\s+)?(?:chantier|constat|visite|reunion|installation)/],
+    mar: ["الصفقة", "in", 5, /(?:^|\n)\s*(?:صفقه\s+(?:عموميه|رقم)|اتفاقيه\s+رقم|marche\s+(?:public|n)|convention\s+n)/],
+    fac: ["فاتورة", "in", 6, /(?:^|\s)فاتوره|(?:^|\s)facture\s*(?:n|:|\d|pro)/],
+    let: ["رسالة", "in", 0, /(?!)/]
+  };
+  Object.keys(T).forEach(function (k) { T[k][3] = new RegExp(T[k][3].source.replace(/\\s\+/g, "\\s*")); }); // القراءة من صورة تلصق الكلمات أحياناً: «الاستلامالمؤقت»
+  var GARDE = /الجمهوريه\s*الجزاي?ريه|republique\s*algerienne/;
+  function classify(text) { // ← {t, s, all, pos}: النوع الأقوى؛ العنوان القريب من الأعلى وحده في سطر قصير أقوى من ذكر داخل الفقرة
+    var x = norm(text), out = [];
+    Object.keys(T).forEach(function (k) {
+      var re = new RegExp(T[k][3].source, "g"), m, best = 0, at = 0; if (k === "let") return;
+      while ((m = re.exec(x))) { if (!m[0]) { re.lastIndex++; continue; } var a = x.lastIndexOf("\n", m.index + (m[0].charAt(0) === "\n" ? 0 : -1)) + 1, b = x.indexOf("\n", m.index + m[0].length); if (b < 0) b = x.length; var line = x.slice(a, b).trim(), p = m.index + (m[0].match(/^\s*/)[0].length);
+        var v = T[k][2] * (1 + 1.6 * Math.exp(-p / 320)) * (line.length < m[0].trim().length + 26 ? 1.5 : 1) * (/^(?:ال)?(?:موضوع|objet)\b|^(?:ال)?موضوع/.test(line) ? 1.35 : 1) * (/(?:المرجع|reference|بناء\s+علي|وفقا|vu\s|tبعا|تبعا)/.test(line) ? .45 : 1);
+        if (v > best) { best = v; at = p; } }
+      if (best) out.push({ t: k, s: best, pos: at });
+    });
+    if (out.some(function (o) { return o.t === "stop" || o.t === "repr"; })) out = out.filter(function (o) { return o.t !== "ods" || !out.some(function (q) { return (q.t === "stop" || q.t === "repr") && Math.abs(q.pos - o.pos) < 50; }); }); // «أمر بالخدمة رقم 02 بتوقيف» نوعه توقيف
+    out.sort(function (a, b) { return b.s - a.s; }); var w = out[0], n = out[1];
+    if (!w) return { t: "let", s: 0, all: [], sure: false };
+    return { t: w.t, s: w.s, pos: w.pos, all: out, sure: w.s >= 14 && (!n || w.s > 1.2 * n.s) };
+  }
+  /* ---------- التواريخ ---------- */
+  var MO = [["جانفي", "يناير", "janvier"], ["فيفري", "فبراير", "fevrier"], ["مارس", "mars"], ["افريل", "ابريل", "avril"], ["ماي", "مايو", "mai"], ["جوان", "يونيو", "juin"], ["جويليه", "يوليو", "juillet"], ["اوت", "اغسطس", "aout"], ["سبتمبر", "septembre"], ["اكتوبر", "octobre"], ["نوفمبر", "novembre"], ["ديسمبر", "decembre"]], MI = {};
+  MO.forEach(function (a, i) { a.forEach(function (n) { MI[n] = i + 1; }); });
+  function iso(y, m, d) { y = +y; m = +m; d = +d; if (y < 100) y += 2000; if (y < 2015 || y > 2045 || m < 1 || m > 12 || d < 1 || d > new Date(y, m, 0).getDate()) return ""; return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); }
+  function dates(text) { // [{d: ISO, i: الموضع}] بترتيب الظهور
+    var x = norm(text), o = [], m, re = /(?<!\d)(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(20\d\d)(?!\d)|(?<!\d)(20\d\d)\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?!\d)/g;
+    while ((m = re.exec(x))) { var d = m[3] ? iso(m[3], m[2], m[1]) : iso(m[4], m[5], m[6]); if (d) o.push({ d: d, i: m.index, e: m.index + m[0].length }); }
+    re = new RegExp("(?<!\\d)(\\d{1,2})(?:er)?\\s*(?:من\\s+)?(?:شهر\\s+)?(" + Object.keys(MI).join("|") + ")\\s*(?:من\\s+)?(?:سنه\\s+|عام\\s+)?(20\\d\\d)", "g");
+    while ((m = re.exec(x))) { var e = iso(m[3], MI[m[2]], m[1]); if (e) o.push({ d: e, i: m.index, e: m.index + m[0].length }); }
+    return o.sort(function (a, b) { return a.i - b.i; });
+  }
+  function pickDate(t, text, known, today) { // known: تواريخ معروفة للمشروع (الصفقة، أمر الخدمة) لا تُؤخذ تاريخاً للوثيقة
+    var x = norm(text), D = dates(text).filter(function (a) { return a.d <= today; }), K = known || [], best = null, bs = -9; if (!D.length) return { d: "", sure: false, all: [] };
+    D.forEach(function (a) { var b = x.slice(Math.max(0, a.i - 60), a.i).replace(/\n/g, " "), s = 1, rec = /^(?:rprov|rdef)$/.test(t); if (K.indexOf(a.d) >= 0) s -= 2.5; if (/(?:صفقه|marche|convention|اتفاقيه|كفاله|امر|ods|ordre)[^\n]{0,45}$/.test(x.slice(Math.max(0, a.i - 60), a.i))) s -= 1.5;
+      if (/(?:مورخ|مورخه|en\s+date\s+du|date\s+du)\s*(?:في|ب)?\s*:?\s*$/.test(b)) s -= 2; else if (rec && /(?:حرر|fait\s+a)[^:]{0,40}$/.test(b)) s -= .5; else { if (/(?:حرر|في\s*:?|fait\s+a[^\n]*|le\s*:?|بتاريخ\s*:?)\s*$/.test(b)) s += 1; if (rec && /(?:يوم|بتاريخ|تاريخ\s+(?:ال)?استلام|l'an|en\s+date\s+du|date\s+de\s+(?:la\s+)?reception|le\s+jour|استلام[^\d]{0,30})[^\d]{0,40}$/.test(b)) s += 2; if (/^(?:ods|stop|repr)$/.test(t) && /(?:اب\S{1,2}داء|يسري|a\s+compter|a\s+partir)[^\d]{0,30}$/.test(b)) s += 3; }
+      if (s > bs) { bs = s; best = a; } });
+    return { d: bs > 0 ? best.d : "", sure: bs >= 2, all: D.map(function (a) { return a.d; }).filter(function (d, i, L) { return L.indexOf(d) === i; }) };
+  }
+  /* ---------- المشروع ---------- */
+  var COM = "الشلف|chlef;تنس|tenes;بنايريه|benairia;الكريميه|el karimia|karimia;تاجنه|tadjena;تاوقريت|taougrit;بني حواء|beni haoua;الصبحه|sobha;حرشون|harchoun;اولاد فارس|ouled fares;سيدي عكاشه|sidi akkacha;بوقادير|boukadir|boukader;بني راشد|beni rached;تلعصه|talassa;الهرانفه|harenfa|herenfa|harrenfa;وادي قوسين|oued goussine;الظهره|dahra;اولاد عباس|ouled abbes;سنجاس|sendjas|sandjas;الزبوجه|zeboudja;وادي سلي|واد سلي|oued sly;ابو الحسن|abou el hassan;المرسي|el marsa;الشطيه|chettia;سيدي عبد الرحمن|sidi abderrahmane;مصدق|moussadek;الحجاج|el hadjadj;الابيض مجاجه|labiod medjadja|abiodh medjadja;وادي الفضه|oued fodda;اولاد بن عبد القادر|ouled ben abdelkader;بوزغايه|bouzeghaia;عين مران|ain merane;ام الدروع|ام دروع|oum drou|oum drouh;بريره|breira;بني بوعتاب|beni bouateb;الجلفه|djelfa".split(";").map(function (s) { return s.split("|"); });
+  var STOP = /^(?:ال|ل|ب|و)?(?:مشروع|صفقه|انجاز|شبكه|قنوات|قناه|صرف|صحي|تطهير|تجديد|تاهيل|اشغال|مياه|عبر|رقم|بلديه|ولايه|حصه|شطر|شريحه|بقعه|حي|رييسيه|توزيع|توسيع|اعاده|realisation|reseau|assainissement|commune|tranche|projet|travaux|marche|bocaat|cite|lot|dans|avec|pour)$/;
+  function comKeys(s) { s = norm(s); var h = COM.filter(function (c) { return c.some(function (n) { return s.indexOf(n) >= 0; }); }); return h.sort(function (a, b) { return Math.max.apply(0, b.map(len)) - Math.max.apply(0, a.map(len)); })[0] || null; }
+  function len(x) { return x.length; }
+  function words(s) { return norm(s).split(/[^a-z0-9\u0621-\u064a]+/).filter(function (w) { return w.length > 3 && !/^\d+$/.test(w) && !STOP.test(w); }); }
+  function dmy(s) { return s ? s.split("-").reverse().join("/") : ""; }
+  function matchProject(text, list) { // list: [{id, name, commune, owner, ref, mdate, mref, objet, lot, contractor}] ← مرتبة بالأقوى
+    var x = " " + norm(text).replace(/[^a-z0-9\u0621-\u064a\/]+/g, " ") + " ", D = dates(text).map(function (a) { return a.d; }), df = {};
+    var W = list.map(function (p) { var u = {}; words([p.name, p.objet, p.lot].join(" ")).forEach(function (w) { u[w.replace(/^(?:وال|بال|لل|ال)(?=...)/, "")] = 1; }); Object.keys(u).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); return u; });
+    var r = list.map(function (p, i) { var s = 0, why = [], c = comKeys(p.commune || p.owner || p.name); if (c && c.some(function (n) { return x.indexOf(n) >= 0; })) { s += 3; why.push("البلدية"); }
+      if (p.mdate && D.indexOf(p.mdate) >= 0) { s += 5; why.push("تاريخ الصفقة"); var n = parseInt(p.mref, 10); if (n && new RegExp("(?:صفقه|marche|اتفاقيه|convention)[^\\n]{0,24}(?<!\\d)0*" + n + "(?!\\d)").test(norm(text))) { s += 2; why.push("رقم الصفقة"); } }
+      var k = 0; Object.keys(W[i]).forEach(function (w) { if (x.indexOf(w) >= 0) k += 1.6 / df[w]; }); if (k) { s += Math.min(6, k); why.push("اسم المشروع"); } if (p.contractor && x.indexOf(norm(p.contractor)) >= 0) s += 2;
+      return { id: p.id, s: s, why: why }; }).sort(function (a, b) { return b.s - a.s; });
+    var a = r[0], b = r[1]; return { id: a && a.s >= 3 ? a.id : null, sure: !!(a && a.s >= 5 && (!b || a.s - b.s >= 2)), all: r };
+  }
+  function refOf(t, text) { // رقم الوثيقة: «الرقم : 0141 / 2026» أو «N° : 0138 / 2026» أو «رقم 03»
+    var x = norm(text), m; if (t === "irs" || t === "let" || t === "idh") { m = /(?:^|\n)[^\n]{0,60}?(?:الرقم|ا?رقم|n\s?[°ºo]|ref)\s*[:.]*\s*(?:(\d{1,5})\s*[\/-]\s*20\d\d|20\d\d\s*[\/-]\s*(\d{1,5}))(?!\d)/.exec(x); if (m) m[1] = m[1] || m[2]; if (m) return ("000" + m[1]).slice(-Math.max(4, m[1].length)); return ""; }
+    if ((t === "stop" || t === "repr") && (m = /خدمه\s*رقم\s*(\d{1,3})|ordre\s+de\s+service\s*n\s?[°ºo]\s*(\d{1,3})/.exec(x))) return ("0" + (m[1] || m[2])).slice(-2);
+    if (/^(?:sit|dec|att|avn|ods|stop|repr)$/.test(t)) { m = new RegExp("(?:" + T[t][3].source + ")[^\\n]{0,40}?(?:رقم|n\\s?[°ºo]|للوضعيه رقم)?\\s*[:.°º]*\\s*(\\d{1,3})(?![\\d\\/.])").exec(x); if (m) { var v = m[m.length - 1]; return ("0" + v).slice(-Math.max(2, v.length)); } } return ""; }
+  function dirOf(t, text) { var d = T[t][1], h = norm(text).slice(0, 420); if (t === "let") { if (/موسسه\s+(?:ال)?اشغال|entreprise\s+des\s+grands\s+travaux|etgph|egtph/.test(h.slice(0, 260)) && !/بلديه\s+\S+\s*\n[\s\S]{0,60}(?:الامانه|المصلحه)/.test(h)) return "out"; return "in"; } return d; }
+  function title(t, ref) { return T[t][0] + (ref ? (/^(?:sit|dec|att|avn|ods|stop|repr)$/.test(t) ? " رقم " : " ") + ref : ""); }
+  function analyse(text, list, today) { // كل ما يُقترح عن وثيقة
+    var c = classify(text), p = matchProject(text, list), pr = list.filter(function (q) { return q.id === p.id; })[0], ref = refOf(c.t, text), d = pickDate(c.t, text, pr ? [pr.mdate, c.t === "ods" ? "" : pr.ods].filter(Boolean) : [], today);
+    return { t: c.t, sureT: c.sure, pid: p.id, sureP: p.sure, whyP: p.all[0] ? p.all[0].why : [], ref: ref, date: d.d, sureD: d.sure, dates: d.all || [], dir: dirOf(c.t, text), name: title(c.t, ref) }; }
+  /* ---------- فصل صفحات PDF: أين تبدأ وثيقة جديدة ---------- */
+  function split(pages) { // pages: [نص] ← [[0,1],[2],...]
+    var G0 = []; pages.forEach(function (t, i) { var x = norm(t).trim(), c = classify(t), top = c.t !== "let" && c.pos < Math.max(420, .4 * x.length) && c.s >= 11, g = GARDE.test(x.slice(0, 260)), pg = /(?:صفحه|page)\s*(\d+)\s*(?:\/|من|sur|de)\s*(\d+)/.exec(x), prev = G0[G0.length - 1], nw = !prev;
+      if (prev) { var r = refOf(c.t, t); if (pg && +pg[1] > 1) nw = false; else if (pg && +pg[1] === 1) nw = true; else if (top && (c.t !== prev.t || (r && prev.r && r !== prev.r) || g)) nw = true; else if (g && x.length > 120) nw = true;
+        if (nw && !g && !top) nw = false; if (nw && prev.t === "mar" && !g) nw = false; if (nw && prev.t === "sit" && /(?:partie\s+maitre|صاحب\s+المشروع|جزء\s+الهييه)/.test(x.slice(0, 200))) nw = false; }
+      if (nw) G0.push({ t: c.t, r: refOf(c.t, t), p: [i] }); else prev.p.push(i); });
+    return G0.map(function (g) { return g.p; }); }
+  /* ---------- الحساب: نفس دوال لوحة البرامج ---------- */
+  function r2(n) { n = Number(n) || 0; return Math.sign(n) * Math.round(Number((Math.abs(n) * 100).toPrecision(15))) / 100; }
+  function mny(n) { n = r2(n); var s = Math.abs(n).toFixed(2).split("."); return (n < 0 ? "-" : "") + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + s[1]; }
+  function qty(n) { n = Math.round((Number(n) || 0) * 1000) / 1000; return String(n).replace(".", ","); } // كما في النماذج: 3600 و12,5، بلا نقطة آلاف حتى لا تلتبس بالفاصلة
+  function num(v) { v = nd(v).replace(/\s/g, "").replace("٫", "."); if (v === "" || v === "-") return v === "-" ? 0 : NaN; if (v.indexOf(",") >= 0) v = v.replace(/\./g, "").replace(",", "."); else if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ""); return /^-?\d+(\.\d+)?$/.test(v) ? parseFloat(v) : NaN; }
+  var A = function (x) { return Array.isArray(x) ? x.filter(Boolean) : x ? Object.keys(x).map(function (k) { return x[k]; }) : []; };
+  function sits(d) { var S = d && d.sits || {}; return Object.keys(S).map(function (k) { var s = Object.assign({}, S[k]); s.key = k; return s; }).sort(function (a, b) { return a.no - b.no; }); }
+  function avOf(av, no) { return A(av).filter(function (a) { return a.from <= no; }).sort(function (a, b) { return b.no - a.no; })[0] || null; } // الملحق الساري على الوضعية رقم no
+  function boq(d, av, no) { // الكميات السارية: الملحق يحل محل الصفقة ابتداءً من وضعيته، والوضعيات القديمة لا تُمس
+    var a = avOf(av, no), b = A(d && d.boq).map(function (i) { return { k: i.k, d: i.d, u: i.u, q0: Number(i.q) || 0, q: a && a.q && a.q[i.k] != null ? Number(a.q[i.k]) : Number(i.q) || 0, p: Number(i.p) || 0 }; });
+    if (a) A(a.nw).forEach(function (i) { if (!b.some(function (x) { return x.k === i.k; })) b.push({ k: i.k, d: i.d, u: i.u, q0: 0, q: Number(a.q && a.q[i.k]) || 0, p: Number(i.p) || 0 }); }); return b; }
+  function before(d, k, no) { return Math.round(sits(d).reduce(function (t, s) { return s.no < no ? t + (Number(s.q && s.q[k]) || 0) : t; }, 0) * 1e6) / 1e6; }
+  function ht(b, f) { return r2(b.reduce(function (t, i) { return t + r2(f(i) * i.p); }, 0)); }
+  function ttc(h, t) { return r2(h + r2(h * t / 100)); }
+  function nextNo(d) { var s = sits(d); return (s.length ? s[s.length - 1].no : 0) + 1; }
+  function compute(d, av, no, q) { // q: كميات الشهر ← كل أرقام الوضعية، مع الفحوص
+    var t = d.tva != null ? Number(d.tva) : 19, b = boq(d, av, no), err = [], S = sits(d), miss = S.filter(function (s) { return s.no < no && !s.q; }).map(function (s) { return s.no; });
+    var R = b.map(function (i, n) { var pv = before(d, i.k, no), m = Number(q[i.k]) || 0, c = Math.round((pv + m) * 1e6) / 1e6, w = []; if (m < 0) w.push("كمية سالبة"); if (c > i.q + 1e-6) w.push(m > 0 ? "المجموع " + qty(c) + " يتجاوز " + qty(i.q) : "المنجز سابقاً " + qty(pv) + " أكثر من كمية الملحق " + qty(i.q)); return { k: i.k, n: n + 1, d: i.d, u: i.u, q: i.q, q0: i.q0, p: i.p, pv: pv, mo: m, cu: c, w: w }; });
+    var H = ht(R, function (r) { return r.mo; }), P = ht(R, function (r) { return r.pv; }), C = ht(R, function (r) { return r.cu; }), M = ht(R, function (r) { return r.q; });
+    var o = { no: no, tva: t, rows: R, ht: H, ttc: ttc(H, t), pht: P, cht: C, cttc: ttc(C, t), mttc: ttc(M, t), av: avOf(av, no), miss: miss }; var tol = .006 * b.length * (S.length + 1) + .01 * (S.length + 1); o.pttc = r2(S.reduce(function (a, s) { return s.no < no ? a + (Number(s.ttc) || 0) : a; }, 0)); if (!miss.length && Math.abs(ttc(P, t) - o.pttc) > tol) err.push("مجموع الوضعيات السابقة المسجّل " + mny(o.pttc) + " لا يساوي كمياتها " + mny(ttc(P, t)));
+    if (Math.abs(r2(o.pttc + o.ttc) - o.cttc) > tol && !miss.length) err.push("السابق + الشهر لا يساوي المتراكم"); if (!miss.length) o.cttc = r2(o.pttc + o.ttc); o.err = err; return o; }
+  function avTotals(d, q, nw) { var up = 0, dn = 0, m = 0, a = 0; A(d.boq).forEach(function (i) { var x = q[i.k] != null ? Number(q[i.k]) : Number(i.q), y = r2(i.q * i.p), z = r2(x * i.p); m += y; a += z; if (z > y) up += z - y; else dn += y - z; }); A(nw).forEach(function (i) { var z = r2((Number(q[i.k]) || 0) * i.p); a += z; up += z; }); return { up: r2(up), dn: r2(dn), ht0: r2(m), ht: r2(a), df: r2(a - m), pc: m ? r2((a - m) / m * 100) : 0 }; }
+  function nextIrsal(refs, year) { // refs: كل أرقام الإرسال المعروفة [«0141» أو «0141/2026»]؛ ← آخر رقم + 1
+    var mx = 0, y = 0; refs.forEach(function (r) { var m = /(\d{1,5})(?:\s*\/\s*(20\d\d))?/.exec(nd(r.n || r)); if (!m) return; var yy = Number(m[2] || r.y || 0); if (yy > y) { y = yy; mx = 0; } if (yy === y && +m[1] > mx) mx = +m[1]; }); return { n: ("000" + (mx + 1)).slice(-Math.max(4, String(mx + 1).length)), last: mx, y: y, newYear: !!(y && year > y) }; }
+  function yearOf(p) { var m = /^(20\d\d)/.exec(p.mdate || p.ods || "") || /(20\d\d)/.exec(p.ref || ""); return m ? +m[1] : 0; }
+  function parseRef(ref) { var d = dates(ref)[0], m = /(\d{1,4}(?:\s*\/\s*20\d\d)?)/.exec(nd(ref || "").replace(d ? /\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*20\d\d|20\d\d\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{1,2}/ : /$^/, "")); return { mref: m ? m[1].replace(/\s/g, "") : "", mdate: d ? d.d : "" }; }
+  function textTable(it) { // جدول من PDF رقمي: items [{s,x,y}] ← [[كمية، سابق، شهر، مجموع]] بلا أي قراءة صورة
+    var two = it.filter(function (i) { return /^\d\d$/.test(i.s); }), best = []; two.filter(function (i) { return i.s === "01"; }).forEach(function (a) { var col = two.filter(function (i) { return Math.abs(i.x - a.x) < 6 && i.y <= a.y; }).sort(function (p, q) { return q.y - p.y; }), run = []; col.forEach(function (c) { if (+c.s === run.length + 1) run.push(c); }); if (run.length > best.length) best = run; });
+    if (best.length < 3) return []; var N = /^(\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|-)$/, rtl = !it.some(function (i) { return i.x > best[0].x + 5 && Math.abs(i.y - best[0].y) < 2; });
+    return best.map(function (r) { return it.filter(function (i) { return i !== r && N.test(i.s) && Math.abs(i.y - r.y) < 2; }).sort(function (a, b) { return rtl ? b.x - a.x : a.x - b.x; }).slice(-4).map(function (i) { return num(i.s); }); }); }
+  G.AMRules = { T: T, norm: norm, nd: nd, classify: classify, dates: dates, pickDate: pickDate, matchProject: matchProject, comKeys: comKeys, refOf: refOf, dirOf: dirOf, title: title, analyse: analyse, split: split, r2: r2, mny: mny, qty: qty, num: num, sits: sits, avOf: avOf, boq: boq, before: before, ttc: ttc, nextNo: nextNo, compute: compute, avTotals: avTotals, nextIrsal: nextIrsal, yearOf: yearOf, parseRef: parseRef, dmy: dmy, textTable: textTable, A: A };
+})(typeof globalThis !== "undefined" ? globalThis : self);
