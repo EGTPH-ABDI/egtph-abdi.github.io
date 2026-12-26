@@ -85,5 +85,12 @@
     if(opts.image)body.image=await toJpeg(opts.image,opts.maxL);
     return call("/ai",body,opts.timeout||120000);
   }
-  window.EGTPHAI={ready,key:RH_KEY,ocr,ask,toJpeg,enhance,api:API};
+  // قراءة ملف طويل في الخادم: put صورة صفحة، get النصوص الجاهزة، end حذف. id رقم عشوائي طويل يولّده البرنامج
+  async function job(op,id,i,blob){
+    let t=await token();if(!t)throw new Error("auth");
+    const send=()=>fetch(API+"/job?id="+id+"&op="+op+(i!=null?"&i="+i:""),{method:"POST",headers:{"Content-Type":blob?"image/jpeg":"text/plain","Authorization":"Bearer "+t},body:blob||"1"});
+    let r=await send();if(r.status===401){t=await token(true);if(!t)throw new Error("auth");r=await send();}
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("job "+r.status));return d;
+  }
+  window.EGTPHAI={ready,key:RH_KEY,ocr,ask,job,toJpeg,enhance,api:API};
 })();

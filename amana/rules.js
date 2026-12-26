@@ -13,7 +13,7 @@
     main: ["رفع اليد عن الكفالة", "in", 11, /رفع[\s|]*ا?ليد|main[\s-]*levee/],
     stop: ["أمر بتوقيف الأشغال", "in", 12, /امر\s+(?:ب|بال)?(?:خدمه\s+)?(?:رقم\s*\S+\s+)?(?:ب|بال|ل)?(?:توقيف|توقف|ايقاف)|خدمه\s+رقم\s*\S{1,3}\s+(?:ب|ل)?(?:توقيف|ايقاف)|ordre\s+(?:de\s+service\s+)?(?:d'|de\s+)?arret|ods\s+d'arret/],
     repr: ["أمر باستئناف الأشغال", "in", 12, /امر\s+(?:ب|بال)?(?:خدمه\s+)?(?:رقم\s*\S+\s+)?(?:ب|بال|ل)?(?:است\S{1,3}ناف)|خدمه\s+رقم\s*\S{1,3}\s+(?:ب|ل)?است\S{1,3}ناف|ordre\s+(?:de\s+service\s+)?de\s+reprise|ods\s+de\s+reprise/],
-    ods: ["أمر بالخدمة", "in", 10, /امر\s+(?:ب|بال|ال)خدمه|(?:^|\s)بالخدمه\s+رقم|امر\s+(?:ب)?(?:انطلاق|بدايه|بدء|الشروع)|ordre\s+de\s+service/],
+    ods: ["أمر بالخدمة", "in", 10, /امر\s+(?:ب|بال|ال)(?:خدمه|عمل)(?=\s|$)|(?:^|\s)بالخدمه\s+رقم|(?:^|\s)(?:ال)?اذن\s+بالعمل|امر\s+(?:ب|بال|ال)?(?:انطلاق|بدايه|بدء|شروع|مباشره)|ordre\s+de\s+service/],
     avn: ["ملحق الصفقة", "in", 10, /(?:^|\s)(?:ال)?ملحق\s+(?:رقم|(?:ال)?صفقه|ل?لصفقه|(?:ال)?ختامي)|avenant\s*(?:n|de|au|\d)/],
     irs: ["جدول إرسال", "out", 11, /جدول\s+(?:ال)?ارسال|bordereau\s+d'?\s*envoi/],
     att: ["جدول الأشغال المنجزة", "in", 9, /جدول\s+(?:ال)?اشغال\s+(?:ال)?منجزه|attachement/],
@@ -26,9 +26,43 @@
     pv: ["محضر", "in", 6, /محضر\s+(?:ال)?(?:ورشه|معاينه|اجتماع|زياره|اثبات|تنصيب)|(?:p\.?v\.?|proces[\s-]*verbal)\s+(?:de\s+)?(?:chantier|constat|visite|reunion|installation)/],
     mar: ["الصفقة", "in", 5, /(?:^|\n)\s*(?:صفقه\s+(?:عموميه|رقم)|اتفاقيه\s+رقم|marche\s+(?:public|n)|convention\s+n)/],
     fac: ["فاتورة", "in", 6, /(?:^|\s)فاتوره|(?:^|\s)facture\s*(?:n|:|\d|pro)/],
+    role: ["مستخرج الجداول", "in", 12, /مستخرج\s+(?:من\s+)?(?:ال)?(?:جداول|جدول|ضرايب)|extrait\s+d[eu]s?\s+roles?/],
+    cnas: ["شهادة CNAS", "in", 12, /attestation\s+de\s+mise\s+a\s+jour|شهاده\s+(?:ال)?(?:تحيين|استيفاء|اداء\s+(?:ال)?(?:مستحقات|اشتراكات))/],
+    casnos: ["شهادة CASNOS", "in", 12, /(?!)/], cacob: ["شهادة CACOBATPH", "in", 12, /(?!)/],
+    qual: ["شهادة التأهيل والتصنيف", "in", 12, /شهاده\s+(?:ال)?تاهيل\s+و?\s*(?:ال)?تصنيف|certificat\s+de\s+qualification/],
+    rc: ["السجل التجاري", "in", 11, /مستخرج\s+(?:ال)?سجل\s+(?:ال)?تجاري|extrait\s+du\s+registre\s+d[eu]\s+commerce/],
+    nif: ["بطاقة NIF", "in", 11, /بطاقه\s+(?:رقم\s+)?(?:ال)?تعريف\s+(?:ال)?جبايي|(?:carte|certificat)\s+d'?\s*immatriculation\s+fiscale/],
+    nis: ["بطاقة NIS", "in", 11, /بطاقه\s+(?:رقم\s+)?(?:ال)?تعريف\s+(?:ال)?احصايي|(?:avis|carte)\s+d'?\s*identification\s+statistique/],
+    decl: ["تصريح جبائي", "out", 9, /serie\s+g\s*,?\s*n\s?[°ºo]?\s*50|(?:^|\s)g\s?n?\s?[°ºo]?\s?50(?!\d)|تصريح\s+(?:شهري|سنوي)/],
+    rel: ["كشف حساب بنكي", "in", 9, /releve\s+(?:de\s+|du\s+)?compte|كشف\s+(?:ال)?حساب\s+(?:ال)?بنكي/],
     let: ["رسالة", "in", 0, /(?!)/]
   };
+  /* ---------- الهيئات: ملف لكل جهة خارج المشاريع. [الاسم، ما يدل عليها في رأس الرسالة أو في المرسل إليه] ---------- */
+  var ORG = {
+    impots: ["الضرائب", /مدير(?:يه)?\s*(?:ال)?ضرايب|(?:مركز|مفتشيه|قباضه)\s*(?:ال)?(?:جواري\s*)?(?:لل|ال)?ضرايب|direction\s*(?:generale\s*)?des\s*impots|recette\s*des\s*impots|centre\s*(?:de\s*proximite\s*)?des\s*impots|(?:^|\s)(?:cdi|cpi|dgi)(?=\s|$)/g],
+    banque: ["البنك", /gulf\s*bank|(?:^|\s)agb(?=\s|$)|(?:^|\s)bna(?=\s|$)|(?:^|\s)badr(?=\s|$)|بنك\s*(?:ال)?(?:خليج|وطني|سلام|بركه|فلاحه)|البنك\s*الوطني|al\s*salam\s*bank|وكاله\s*(?:ال)?بنك|مدير\s*(?:ال)?بنك/g],
+    cnas: ["CNAS", /(?:^|\s)cnas(?=\s|$)|تامينات\s*(?:ال)?اجتماعيه\s*لل?عمال\s*(?:ال)?اجراء|assurances\s*sociales\s*des\s*travailleurs\s*salaries/g],
+    casnos: ["CASNOS", /casnos|لغير\s*(?:ال)?اجراء|غير\s*(?:ال)?اجراء|non[\s-]*salaries/g],
+    cacob: ["CACOBATPH", /cacobat|عطل\s*(?:ال)?مدفوعه|conges\s*payes/g],
+    assur: ["التأمين", /شركه\s*(?:ال)?(?:جزايريه\s*لل?)?تامين|cash\s*assurances?|(?:^|\s)(?:saa|caat|caar|crma)(?=\s|$)|compagnie\s*d'?\s*assurances?/g],
+    cnrc: ["السجل التجاري", /مركز\s*(?:ال)?وطني\s*لل?سجل|(?:^|\s)cnrc(?=\s|$)|centre\s*national\s*du\s*registre/g],
+    khaz: ["الخزينة", /خزينه\s*(?:ال)?(?:ولايه|عموميه|ما\s*بين|بلديه)|امين\s*(?:ال)?خزينه|tresor\s*public|tresorier/g],
+    dre: ["مديرية الري", /(?:مديريه|مدير)\s*(?:ال)?(?:ري|موارد\s*(?:ال)?مائيه|موارد\s*(?:ال)?ماييه)(?=\s|$)|direction\s*de\s*l'?\s*hydraulique|ressources\s*en\s*eau/g],
+    wali: ["الولاية والدائرة", /(?:السيد|سيده?)\s*:?\s*(?:ال)?والي|والي\s*ولايه|(?:ال)?امين(?:ه)?\s*(?:ال)?عامه?\s*لل?ولايه|(?:ال)?مفتش(?:ه)?\s*(?:ال)?عامه?|رييس\s*(?:ال)?دايره|وسيط\s*(?:ال)?جمهوريه/g],
+    minist: ["الوزارات", /وزاره\s*(?:ال)?(?:تجاره|ماليه|داخليه|ري|اشغال)|ministere/g],
+    soc: ["وثائق المؤسسة", /(?!)/g]
+  }, TORG = { role: "impots", nif: "impots", decl: "impots", cnas: "cnas", casnos: "casnos", cacob: "cacob", rc: "cnrc", nis: "soc", qual: "soc", rel: "banque" };
+  function orgOf(t, text) { // ← {id، sure}: النوع نفسه يكفي، وإلا فرأس الرسالة أو المرسل إليه
+    if (TORG[t]) return { id: "org_" + TORG[t], sure: true }; if (!/^(?:let|conv|pv|idh|caut)$/.test(t)) return null;
+    var x = norm(text), h = x.slice(0, 700), best = null, bs = 0; Object.keys(ORG).forEach(function (k) { var n = (h.match(ORG[k][1]) || []).length, to = (h.match(new RegExp("(?:الي\\s*(?:السيد[ه]?)?|a\\s*(?:monsieur|madame|m\\.)|l'attention)[^\\n]{0,60}(?:" + ORG[k][1].source + ")")) || []).length, s = n + 3 * to; if (s > bs) { bs = s; best = k; } });
+    return best ? { id: "org_" + best, sure: bs >= 2 && t !== "caut" } : null; }
+  /* صلاحية الشهادة كما هي مكتوبة فيها، وإلا فارغة */
+  function finOf(text) { var x = norm(text).replace(/\s+/g, " "), D = "(\\d{1,2}\\s?[\\/.\\-]\\s?\\d{1,2}\\s?[\\/.\\-]\\s?20\\d\\d|20\\d\\d\\s?[\\/.\\-]\\s?\\d{1,2}\\s?[\\/.\\-]\\s?\\d{1,2})", m = new RegExp("(?:valable[^.]{0,30}?jusqu|jusqu'?\\s?au|validite[^.]{0,30}?|صالحه?[^.]{0,30}?|صلاحيه?[^.]{0,30}?|الي غايه|لغايه|تاريخ الانتهاء)\\s*:?\\s*(?:au\\s*)?" + D).exec(x); return m ? (dates(m[1])[0] || { d: "" }).d : ""; }
   Object.keys(T).forEach(function (k) { T[k][3] = new RegExp(T[k][3].source.replace(/\\s\+/g, "\\s*")); }); // القراءة من صورة تلصق الكلمات أحياناً: «الاستلامالمؤقت»
+  /* ما يوجد داخل ملف الصفقة: ورقة فيها هذا لا تبدأ وثيقة جديدة */
+  var IN = [/(?:^|\n|\s)(?:ال)?ماده\s*(?:\d|ال)|article\s*\d/, /دفتر\s*(?:ال)?(?:تعليمات|شروط|بنود|احكام|مواصفات)|cahier\s*des/, /(?:ال)?تصريح\s*(?:ب|بال|لل?)?\s*(?:نزاهه|ترشح|اكتتاب|شرف)|declaration\s*(?:de|a|d')/, /رساله\s*(?:ال)?(?:تعهد|عرض)|lettre\s*de\s*soumission/, /(?:جدول|كشف|سلم)\s*(?:ال)?اسعار|bordereau\s*des\s*prix/, /(?:كشف|تفصيل)\s*(?:ال)?(?:كمي|تقديري)|devis\s*(?:quantitatif|estimatif)/, /(?:^|\n)\s*(?:ال)?فهرس/, /حوصله\s*(?:ال)?عامه|recapitulatif/, /مخطط\s*(?:ال)?(?:انجاز|اشغال|عمل)|رزنامه|planning/, /(?:المتعامل|المصلحه)\s*المتعاقده?[^\n]{0,60}(?:يلتزم|ملزم|تحتفظ|يجب)/, /بطاقه\s*(?:ال)?تحليليه|وصف\s*(?:ال)?اشغال|مبلغ\s*(?:ال)?صفقه\s*ب(?:ال)?حروف/];
+  function inner(x) { return IN.reduce(function (n, r) { return n + (r.test(x) ? 1 : 0); }, 0); }
+  var COVER = /(?:^|\n)\W*(?:ال)?صف\s?ق\s?ه\W*(?=\n|$)|(?:^|\n)\W*(?:marche\s+public|convention|(?:ال)?اتفاقيه)\W*(?=\n|$)|(?:^|\n)\W*(?:(?:ال)?صفقه|marche)?\s*(?:رقم|n\s?[°ºo])\s*[:.]?\s*\d{1,3}(?:\s*\/\s*20\d\d)?\s*(?:ال)?مورخه\s*(?:في|ب)/;
   var GARDE = /الجمهوريه\s*الجزاي?ريه|republique\s*algerienne/;
   function classify(text) { // ← {t, s, all, pos}: النوع الأقوى؛ العنوان القريب من الأعلى وحده في سطر قصير أقوى من ذكر داخل الفقرة
     var x = norm(text), out = [];
@@ -40,6 +74,8 @@
       if (best) out.push({ t: k, s: best, pos: at });
     });
     if (out.some(function (o) { return o.t === "stop" || o.t === "repr"; })) out = out.filter(function (o) { return o.t !== "ods" || !out.some(function (q) { return (q.t === "stop" || q.t === "repr") && Math.abs(q.pos - o.pos) < 50; }); }); // «أمر بالخدمة رقم 02 بتوقيف» نوعه توقيف
+    var cn = out.filter(function (o) { return o.t === "cnas"; })[0]; if (cn) { cn.t = /casnos|غير\s*(?:ال)?اجراء|non[\s-]*salaries/.test(x) ? "casnos" : /cacobat|عطل\s*(?:ال)?مدفوعه|conges\s*payes/.test(x) ? "cacob" : "cnas"; if (cn.t === "cnas" && !/cnas|(?:ال)?تامينات|assurances\s*sociales/.test(x)) cn.s = Math.min(cn.s, 13); }
+    var av = out.filter(function (o) { return o.t === "avn" && o.pos < 700; })[0]; if (!av && inner(x) >= 3) { var f = out.filter(function (o) { return o.t !== "mar"; }).sort(function (a, b) { return b.s - a.s; })[0]; out = out.filter(function (o) { return o.t !== "mar"; }); out.push({ t: "mar", s: Math.max(24, f ? 1.3 * f.s : 0), pos: 0 }); } // ملف صفقة كامل: مواد وتصاريح وأسعار معاً
     out.sort(function (a, b) { return b.s - a.s; }); var w = out[0], n = out[1];
     if (!w) return { t: "let", s: 0, all: [], sure: false };
     return { t: w.t, s: w.s, pos: w.pos, all: out, sure: w.s >= 14 && (!n || w.s > 1.2 * n.s) };
@@ -75,7 +111,7 @@
     var r = list.map(function (p, i) { var s = 0, why = [], c = comKeys(p.commune || p.owner || p.name); if (c && c.some(function (n) { return x.indexOf(n) >= 0; })) { s += 3; why.push("البلدية"); }
       if (p.mdate && D.indexOf(p.mdate) >= 0) { s += 5; why.push("تاريخ الصفقة"); var n = parseInt(p.mref, 10); if (n && new RegExp("(?:صفقه|marche|اتفاقيه|convention)[^\\n]{0,24}(?<!\\d)0*" + n + "(?!\\d)").test(norm(text))) { s += 2; why.push("رقم الصفقة"); } }
       var k = 0; Object.keys(W[i]).forEach(function (w) { if (x.indexOf(w) >= 0) k += 1.6 / df[w]; }); if (k) { s += Math.min(6, k); why.push("اسم المشروع"); } if (p.contractor && x.indexOf(norm(p.contractor)) >= 0) s += 2;
-      return { id: p.id, s: s, why: why }; }).sort(function (a, b) { return b.s - a.s; });
+      if (p.old && s < 8) s -= 1.2; return { id: p.id, s: s, why: why }; }).sort(function (a, b) { return b.s - a.s; });
     var a = r[0], b = r[1]; return { id: a && a.s >= 3 ? a.id : null, sure: !!(a && a.s >= 5 && (!b || a.s - b.s >= 2)), all: r };
   }
   function refOf(t, text) { // رقم الوثيقة: «الرقم : 0141 / 2026» أو «N° : 0138 / 2026» أو «رقم 03»
@@ -86,13 +122,16 @@
   function title(t, ref) { return T[t][0] + (ref ? (/^(?:sit|dec|att|avn|ods|stop|repr)$/.test(t) ? " رقم " : " ") + ref : ""); }
   function analyse(text, list, today) { // كل ما يُقترح عن وثيقة
     var c = classify(text), p = matchProject(text, list), pr = list.filter(function (q) { return q.id === p.id; })[0], ref = refOf(c.t, text), d = pickDate(c.t, text, pr ? [pr.mdate, c.t === "ods" ? "" : pr.ods].filter(Boolean) : [], today);
-    return { t: c.t, sureT: c.sure, pid: p.id, sureP: p.sure, whyP: p.all[0] ? p.all[0].why : [], ref: ref, date: d.d, sureD: d.sure, dates: d.all || [], dir: dirOf(c.t, text), name: title(c.t, ref) }; }
+    var og = p.sure || (TORG[c.t] ? 0 : p.id && c.t !== "let") ? null : orgOf(c.t, text), fin = TORG[c.t] ? finOf(text) : ""; if (og && (TORG[c.t] || !p.id || (og.sure && p.all[0].s < 5))) p = { id: og.id, sure: og.sure, all: [{ why: ["الهيئة"] }] }; if (fin && d.d === fin) d.d = (d.all || []).filter(function (z) { return z < fin; }).sort().pop() || ""; if (c.t === "mar") { var hd = dates(norm(text).slice(0, 1500))[0]; d.d = pr && pr.mdate || (hd ? hd.d : ""); d.sure = !!(pr && pr.mdate && p.sure); } // تاريخ الصفقة من غلافها، لا من مرسوم مذكور داخلها
+    return { fin: fin, t: c.t, sureT: c.sure, pid: p.id, sureP: p.sure, whyP: p.all[0] ? p.all[0].why : [], ref: ref, date: d.d, sureD: d.sure, dates: d.all || [], dir: dirOf(c.t, text), name: title(c.t, ref) }; }
   /* ---------- فصل صفحات PDF: أين تبدأ وثيقة جديدة ---------- */
   function split(pages) { // pages: [نص] ← [[0,1],[2],...]
-    var G0 = []; pages.forEach(function (t, i) { var x = norm(t).trim(), c = classify(t), top = c.t !== "let" && c.pos < Math.max(420, .4 * x.length) && c.s >= 11, g = GARDE.test(x.slice(0, 260)), pg = /(?:صفحه|page)\s*(\d+)\s*(?:\/|من|sur|de)\s*(\d+)/.exec(x), prev = G0[G0.length - 1], nw = !prev;
-      if (prev) { var r = refOf(c.t, t); if (pg && +pg[1] > 1) nw = false; else if (pg && +pg[1] === 1) nw = true; else if (top && (c.t !== prev.t || (r && prev.r && r !== prev.r) || g)) nw = true; else if (g && x.length > 120) nw = true;
-        if (nw && !g && !top) nw = false; if (nw && prev.t === "mar" && !g) nw = false; if (nw && prev.t === "sit" && /(?:partie\s+maitre|صاحب\s+المشروع|جزء\s+الهييه)/.test(x.slice(0, 200))) nw = false; }
-      if (nw) G0.push({ t: c.t, r: refOf(c.t, t), p: [i] }); else prev.p.push(i); });
+    var G0 = []; pages.forEach(function (t, i) { var x = norm(t).trim(), c = classify(t), top = c.t !== "let" && c.pos < Math.max(420, .4 * x.length) && c.s >= 11, g = GARDE.test(x.slice(0, 260)), pg = /(?:صفحه|page)\s*(\d+)\s*(?:\/|من|sur|de)\s*(\d+)/.exec(x), prev = G0[G0.length - 1], nw = !prev, n = inner(x), cov = COVER.test(x.slice(0, 700)) && x.length < 1100 && !/^(?:ods|stop|repr|rprov|rdef|irs|sit|dec|att|bex|main|avn|caut)$/.test(top ? c.t : "");
+      if (prev) { var r = refOf(c.t, t), big = prev.t === "mar" || prev.t === "avn"; if (pg && +pg[1] > 1) nw = false; else if (pg && +pg[1] === 1) nw = true; else if (cov && !big) nw = true; else if (top && (c.t !== prev.t || (r && prev.r && r !== prev.r) || g)) nw = true; else if (g && x.length > 120) nw = true;
+        if (nw && !g && !top && !cov) nw = false; if (nw && prev.t === "sit" && /(?:partie\s+maitre|صاحب\s+المشروع|جزء\s+الهييه)/.test(x.slice(0, 200))) nw = false;
+        if (big) nw = nw && !n && !cov && top && c.s >= 16 && /^(?:ods|stop|repr|rprov|rdef|irs|sit|bex|main|avn|idh)$/.test(c.t) && c.t !== prev.t && (g || c.s >= 22); // داخل الصفقة: لا تبدأ وثيقة إلا بعنوان رسمي واضح
+        else if (n && !cov && !(top && c.t !== "mar" && c.s >= 16)) { if (/^(?:let|mar|conv|pv|fac)$/.test(prev.t)) { nw = false; prev.t = "mar"; } else if (n >= 2 || g) { nw = true; c = { t: "mar" }; } } }
+      if (nw) G0.push({ t: cov ? "mar" : c.t, r: cov ? "" : refOf(c.t, t), p: [i] }); else prev.p.push(i); });
     return G0.map(function (g) { return g.p; }); }
   /* ---------- الحساب: نفس دوال لوحة البرامج ---------- */
   function r2(n) { n = Number(n) || 0; return Math.sign(n) * Math.round(Number((Math.abs(n) * 100).toPrecision(15))) / 100; }
@@ -124,5 +163,5 @@
     var two = it.filter(function (i) { return /^\d\d$/.test(i.s); }), best = []; two.filter(function (i) { return i.s === "01"; }).forEach(function (a) { var col = two.filter(function (i) { return Math.abs(i.x - a.x) < 6 && i.y <= a.y; }).sort(function (p, q) { return q.y - p.y; }), run = []; col.forEach(function (c) { if (+c.s === run.length + 1) run.push(c); }); if (run.length > best.length) best = run; });
     if (best.length < 3) return []; var N = /^(\d+(?:[.,]\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|-)$/, rtl = !it.some(function (i) { return i.x > best[0].x + 5 && Math.abs(i.y - best[0].y) < 2; });
     return best.map(function (r) { return it.filter(function (i) { return i !== r && N.test(i.s) && Math.abs(i.y - r.y) < 2; }).sort(function (a, b) { return rtl ? b.x - a.x : a.x - b.x; }).slice(-4).map(function (i) { return num(i.s); }); }); }
-  G.AMRules = { T: T, norm: norm, nd: nd, classify: classify, dates: dates, pickDate: pickDate, matchProject: matchProject, comKeys: comKeys, refOf: refOf, dirOf: dirOf, title: title, analyse: analyse, split: split, r2: r2, mny: mny, qty: qty, num: num, sits: sits, avOf: avOf, boq: boq, before: before, ttc: ttc, nextNo: nextNo, compute: compute, avTotals: avTotals, nextIrsal: nextIrsal, yearOf: yearOf, parseRef: parseRef, dmy: dmy, textTable: textTable, A: A };
+  G.AMRules = { T: T, ORG: ORG, TORG: TORG, orgOf: orgOf, finOf: finOf, inner: inner, norm: norm, nd: nd, classify: classify, dates: dates, pickDate: pickDate, matchProject: matchProject, comKeys: comKeys, refOf: refOf, dirOf: dirOf, title: title, analyse: analyse, split: split, r2: r2, mny: mny, qty: qty, num: num, sits: sits, avOf: avOf, boq: boq, before: before, ttc: ttc, nextNo: nextNo, compute: compute, avTotals: avTotals, nextIrsal: nextIrsal, yearOf: yearOf, parseRef: parseRef, dmy: dmy, textTable: textTable, A: A };
 })(typeof globalThis !== "undefined" ? globalThis : self);
