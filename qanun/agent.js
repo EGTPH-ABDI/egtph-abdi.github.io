@@ -259,8 +259,8 @@ try { window.EGTPHCompany && EGTPHCompany.cachet().then(function (v) { EG_CACHET
   }
   function context() {
     var A = Object.keys(L).map(function (k) { return L[k]; }), O = Object.keys(OUT).map(function (k) { return OUT[k]; });
-    return "اليوم " + today() + "\nالمراسلات الواردة (" + A.length + "):\n" + A.slice(0, 40).map(function (x) { return "- " + (x.from || "") + " | رقم " + (x.num || "") + " | " + (x.date || "") + " | " + (x.kind || "") + " | " + (x.subject || "") + " | آخر أجل " + (x.deadline || "—") + " | " + (x.status === "done" ? "تم الرد" : "بانتظار الرد") + " | ملف: " + (x.commune || x.proj || ""); }).join("\n") +
-      "\nالمراسلات الصادرة (" + O.length + "):\n" + O.slice(0, 40).map(function (x) { return "- رقم " + x.num + " | " + x.date + " | إلى " + (x.to || "") + " | " + (x.subject || "") + " | ملف: " + (x.commune || x.proj || ""); }).join("\n");
+    return "اليوم " + today() + "\nالمراسلات الواردة (" + A.length + "):\n" + A.map(function (x) { return "- " + (x.from || "") + " | رقم " + (x.num || "") + " | " + (x.date || "") + " | " + (x.kind || "") + " | " + (x.subject || "") + " | آخر أجل " + (x.deadline || "—") + " | " + (x.status === "done" ? "تم الرد" : "بانتظار الرد") + " | ملف: " + (x.commune || x.proj || ""); }).join("\n") +
+      "\nالمراسلات الصادرة (" + O.length + "):\n" + O.map(function (x) { return "- رقم " + x.num + " | " + x.date + " | إلى " + (x.to || "") + " | " + (x.subject || "") + " | ملف: " + (x.commune || x.proj || ""); }).join("\n");
   }
 
   // ───── الربط مع Claude عبر Drive ─────

@@ -276,7 +276,7 @@
   function mount() {
     if (chat) return;
     chat = E.chat($("agent"), {
-      mode: "compta", key: "compta_agent", db: db, context: window.comptaContext, handler: handler, onAction: onAction,
+      mode: "compta", key: "compta_agent", db: db, context: window.comptaContext, dataName: "برنامج المحاسبة", handler: handler, onAction: onAction,
       title: "🧾 محاسب EGTPH", intro: "أرسل صورة شيك أو فاتورة أو كشف بنكي أو وصل، فأتعرّف عليها وأسجّلها وحدي. أو اكتب: «الشيك 1234567 سُحب اليوم»، «فاتورة المورد مدفوعة»، أو اسألني: «كم الشيكات المعلقة؟»",
       examples: ["ما الفواتير التي لم أسلّمها للمحاسب؟", "ما الفواتير الناقصة (شيكات بدون فاتورة)؟", "كم الشيكات المعلقة ومن المستفيدون؟", "حضّر ملف المحاسب"]
     });

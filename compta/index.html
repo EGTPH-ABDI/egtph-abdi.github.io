@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap">
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261223b" defer></script>
-<script src="../egtph-mostashar.js?v=20261225"></script>
+<script src="../egtph-savoir.js?v=20261226"></script><script src="../egtph-mostashar.js?v=20261226"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#f4f4f2;color:#111;font-family:Cairo,system-ui,sans-serif}
@@ -339,7 +339,7 @@ var chatMounted=false;
 document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
   document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});
   document.querySelectorAll("section").forEach(function(s){s.classList.toggle("on",s.id==="t-"+b.dataset.t)});
-  if(b.dataset.t==="chat"&&!chatMounted){chatMounted=true;E.chat($("chatBox"),{mode:"compta",key:"compta",context:comptaContext,db:db,title:"🧾 المستشار المحاسبي والجبائي",intro:"اسأل عن الرسم، الطابع، G50، الأجور، الاشتراكات، القيود…",examples:["كم الرسم على فاتورة أشغال تطهير مبلغها 2.000.000,00 دج خارج الرسم؟","متى أصرّح بـ G50 وما غرامة التأخير؟","كيف أسجل محاسبيا شراء شاحنة بالتقسيط؟"]})}
+  if(b.dataset.t==="chat"&&!chatMounted){chatMounted=true;E.chat($("chatBox"),{mode:"compta",key:"compta",context:comptaContext,dataName:"برنامج المحاسبة",db:db,title:"🧾 المستشار المحاسبي والجبائي",intro:"اسأل عن الرسم، الطابع، G50، الأجور، الاشتراكات، القيود…",examples:["كم الرسم على فاتورة أشغال تطهير مبلغها 2.000.000,00 دج خارج الرسم؟","متى أصرّح بـ G50 وما غرامة التأخير؟","كيف أسجل محاسبيا شراء شاحنة بالتقسيط؟"]})}
   renderAll();
 }});
 function comptaContext(full){
@@ -348,6 +348,7 @@ function comptaContext(full){
   var np=L.filter(function(x){return x.paid!=1});
   out.push("الفواتير: "+L.length+" ("+L.filter(function(x){return x.type==="vente"}).length+" مبيعات، "+L.filter(function(x){return x.type==="achat"}).length+" مشتريات)، غير مدفوعة: "+np.length);
   (full?L:L.slice(0,120)).forEach(function(x){out.push("- "+ty[x.type]+" | "+(x.party||"")+" | رقم "+(x.num||"—")+" | "+(x.date||"")+" | خ.ر "+m(x.ht)+" | رسم "+m(x.tva)+" | TTC "+m(x.ttc)+" | "+(x.paid==1?"مدفوعة "+(x.payref||x.pdate||""):"غير مدفوعة")+(x.type==="achat"?(x.recu===0||x.recu==="0"?" | لم تُستلم بعد":(x.livre==1?" | مسلّمة للمحاسب":" | مستلمة غير مسلّمة للمحاسب")):"")+(x.proj?" | "+x.proj:""))});
+  if(full){var by={};L.forEach(function(x){var k=(x.party||"بلا اسم")+"|"+ty[x.type]+"|"+String(x.date||"").slice(0,4);by[k]=by[k]||[0,0,0,0];by[k][0]++;by[k][1]+=Math.round((+x.ht||0)*100);by[k][2]+=Math.round((+x.tva||0)*100);by[k][3]+=Math.round((+x.ttc||0)*100)});Object.keys(by).forEach(function(k){var a=k.split("|"),v=by[k];out.push("- مجموع "+a[1]+" "+a[0]+" سنة "+a[2]+": "+v[0]+" فاتورة | خ.ر "+m(v[1]/100)+" | رسم "+m(v[2]/100)+" | TTC "+m(v[3]/100))})}
   if(window.BANK){var B=BANK.data,c2=function(c){return E.money((+c||0)/100)};
     Object.keys(B.comptes).forEach(function(k){var a=B.comptes[k],b=BANK.balance(k);out.push("حساب "+a.bank+" "+(a.type==="perso"?"شخصي":"تجاري")+": الرصيد "+c2(b.solde)+" (مراجَع حتى "+b.at+")")});
     var ch=Object.keys(B.cheques).map(function(k){return B.cheques[k]});
@@ -365,7 +366,7 @@ var now=new Date(),ym=new Date(Date.now()-(new Date).getTimezoneOffset()*6e4).to
 $("tMode").onchange=$("tMonth").oninput=renderTva;$("jFrom").onchange=$("jTo").onchange=renderJr;$("bFrom").onchange=$("bTo").onchange=renderBal;
 boot();
 </script>
-<script src="agent.js?v=20261223"></script>
+<script src="agent.js?v=20261226"></script>
 <script src="bridge.js?v=20261129d"></script>
 
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */

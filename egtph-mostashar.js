@@ -417,14 +417,24 @@
       busy = true; save(); render();
       var last = c.msgs[c.msgs.length - 1];
       var body = { mode: opts.mode, messages: c.msgs.filter(function (m) { return !m.error; }).map(function (m) { return { role: m.role, content: m.content }; }) };
-      if (opts.context) { try { var ctx = opts.context(); if (ctx) { var lm = body.messages[body.messages.length - 1]; lm.content = "【معطيات برنامج EGTPH الحالية — استعملها للإجابة عن أسئلتي حول بياناتي، ولا تقل إنك لا تصل إليها】\n" + ctx + "\n【نهاية المعطيات】\n\nسؤالي: " + lm.content; } } catch (e) {} }
+      // السؤال أولاً ثم المعطيات: الخادم يقطع كل رسالة عند 12000 حرف، والسؤال لا يجوز أن يضيع
+      var addData = function () {
+        var lm = body.messages[body.messages.length - 1], q = lm.content, ex = "", put = function (t) { if (t) lm.content = q + "\n\n【معطيات مؤسسة EGTPH الحالية】\n" + t + "\n【نهاية المعطيات】"; };
+        try { ex = opts.context ? opts.context(true) || "" : ""; } catch (e) {}
+        if (!g.EGTPHSavoir) { put(ex.slice(0, Math.max(0, 11500 - q.length))); return Promise.resolve(null); }
+        step("● ● ● أقرأ بيانات المؤسسة وملاحظات GitHub…");
+        var us = c.msgs.filter(function (m) { return m.role === "user"; });
+        return g.EGTPHSavoir.ask(q.slice(0, 1500), { before: us.length > 1 ? us[us.length - 2].content.slice(0, 600) : "", extra: ex, name: opts.dataName, repo: opts.mode === "compta" ? "mohasaba-2026" : "gmail", max: 11300 - Math.max(0, q.length - 1500) }).then(function (r) { put(r.text); return r; }).catch(function () { put(ex.slice(0, Math.max(0, 11500 - q.length))); return null; });
+      };
       if (last && last.image) body.image = last.image;
       var files = pendingFiles; pendingFiles = [];
       var step = function (t) { waitText = t; render(); };
       (opts.handler ? Promise.resolve(opts.handler(last ? last.content : "", files, c, step)) : Promise.resolve(null)).then(function (h) {
         if (h) return h;
-        step("● ● ● أبحث وأحضّر الإجابة…");
-        return api("/chat", body).then(function (d) { return { content: d.answer, provider: d.provider, sources: d.sources }; });
+        return addData().then(function (k) {
+          step("● ● ● أبحث وأحضّر الإجابة…");
+          return api("/chat", body).then(function (d) { return { content: d.answer, provider: d.provider + (k ? "، بعد قراءة: " + (k.src.slice(0, 6).join("، ") || "لا شيء يخص السؤال") + (k.miss.length ? "، ولم يُقرأ: " + k.miss.join("، ") : "") : ""), sources: d.sources }; });
+        });
       }).then(function (d) {
         c.msgs.forEach(function (x) { delete x.image; });
         c.msgs.push({ role: "assistant", content: d.content, html: d.html, provider: d.provider, sources: d.sources, acts: d.acts });
