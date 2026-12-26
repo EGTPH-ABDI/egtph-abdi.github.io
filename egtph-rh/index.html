@@ -659,6 +659,11 @@ body.auth-locked{overflow:hidden}
     <div class="fl"><label data-t="f_prenom">Prénom</label><input id="wP"></div>
     <div class="fl"><label data-t="f_dd">Date de naissance</label><input id="wDD" type="date"></div>
     <div class="fl"><label data-t="f_li">Lieu de naissance</label><input id="wLI"></div>
+    <div class="fl"><label for="wCN" data-t="f_cn">N° carte d'identité</label><input id="wCN" inputmode="numeric" autocomplete="off" dir="ltr"></div>
+    <div class="fl"><label for="wCNF" data-t="f_cnf">Carte valable jusqu'au</label><input id="wCNF" type="date"></div>
+    <div class="fl"><label for="wNIN" data-t="f_nin">N° identifiant national (NIN)</label><input id="wNIN" inputmode="numeric" maxlength="18" autocomplete="off" dir="ltr"></div>
+    <div class="fl"><label>&nbsp;</label><button class="btp gray" type="button" onclick="EGTPHRhDocs.readCard()" data-t="cni_read">🪪 Lire depuis la carte jointe</button></div>
+    <div class="fl full hint" id="wNinInfo" role="status" style="margin:0"></div>
     <div class="fl"><label data-t="f_et">Date d'entrée</label><input id="wET" type="date"></div>
     <div class="fl"><label data-t="f_ds">Date de sortie</label><input id="wDS" type="date"></div>
     <div class="fl full hint" id="wHist" style="margin:0"></div>
@@ -792,7 +797,7 @@ const I18N = {
   st_payroll_hint:"Ces valeurs sont appliquées automatiquement à chaque nouveau travailleur et au bulletin. Modifiables aussi par travailleur.",
   st_data:"🗄️ Données", st_export:"⬇️ Exporter (JSON)", st_import:"⬆️ Importer (JSON)", st_reset:"🗑️ Réinitialiser", st_doc_backup:"Les images/PDF CNAS restent uniquement dans ce navigateur. Les champs validés et extraits (N° SS, affiliation, identité, adresse, etc.) sont synchronisés avec le dossier du travailleur.", sync_email:"Email Firebase", sync_password:"Mot de passe Firebase", auth_forgot:"Mot de passe oublié ?", sync_login:"🔐 Se connecter", sync_logout:"🚪 Se déconnecter", sync_auth_required:"Connectez-vous avec le compte Firebase propriétaire pour activer la synchronisation sécurisée.", sync_auth_ok:"Connecté au compte Firebase autorisé.", sync_auth_wrong:"Ce compte Firebase n'est pas autorisé pour ce dossier RH.", sync_auth_missing:"Email et mot de passe Firebase requis.", sync_login_error:"Connexion Firebase impossible. Vérifiez vos identifiants.",
   auth_title:"EGTPH — Accès sécurisé", auth_subtitle:"Connectez-vous avec le compte Firebase autorisé pour ouvrir le dossier RH et activer la synchronisation.", auth_local_note:"Les scans CNAS restent uniquement sur cet appareil. Seules les données validées sont synchronisées.", auth_loading:"Vérification de la session sécurisée…", auth_required:"Connectez-vous pour accéder au dossier RH.", auth_signed_out:"Session fermée. Connectez-vous pour continuer.", auth_authorized:"Connexion réussie. Ouverture du dossier RH…", auth_wrong_account:"Ce compte n'est pas autorisé pour ce dossier RH.", auth_bad_credentials:"Email ou mot de passe incorrect.", auth_network_error:"Connexion Firebase impossible. Vérifiez Internet et la configuration Firebase.", auth_wait:"Saisissez votre email et votre mot de passe Firebase.",
-  f_ds:"Date de sortie", f_nom:"Nom", f_prenom:"Prénom", f_dd:"Date de naissance", f_li:"Lieu de naissance", f_et:"Date d'entrée",
+  f_ds:"Date de sortie", f_nom:"Nom", f_prenom:"Prénom", f_dd:"Date de naissance", f_li:"Lieu de naissance", f_cn:"N° carte d'identité", f_cnf:"Carte valable jusqu'au", f_nin:"N° identifiant national (NIN)", cni_read:"🪪 Lire depuis la carte jointe", msg_nin:"⚠️ Le NIN compte 18 chiffres.", msg_nin2:"L'année contenue dans le NIN ne correspond pas à la date de naissance. Enregistrer quand même ?", f_et:"Date d'entrée",
   f_ac:"N° Affiliation", f_poste:"Poste", f_poste_other:"Préciser le poste", f_diplome:"Diplôme",
   f_diplome_other:"Préciser le diplôme", f_expmode:"Expérience", exp_auto:"Auto (depuis date d'entrée)",
   exp_manual:"Manuel", f_expval:"Valeur expérience", f_sit:"Situation familiale", sit_m:"Marié(e)", sit_c:"Célibataire", sit_unknown:"Non renseigné",
@@ -894,7 +899,7 @@ const I18N = {
   st_payroll_hint:"تُطبّق هذه القيم تلقائيًا على كل عامل جديد وعلى كشف الراتب. ويمكن تعديلها أيضًا لكل عامل على حدة.",
   st_data:"🗄️ البيانات", st_export:"⬇️ تصدير (JSON)", st_import:"⬆️ استيراد (JSON)", st_reset:"🗑️ إعادة التهيئة", st_doc_backup:"صور وملفات PDF الخاصة بـ CNAS تبقى داخل هذا المتصفح فقط. المعلومات المؤكدة والمستخرجة منها (رقم CNAS، الانتساب، الهوية، العنوان، إلخ) تُزامَن مع ملف العامل.", sync_email:"بريد Firebase الإلكتروني", sync_password:"كلمة مرور Firebase", auth_forgot:"نسيت كلمة السر؟", sync_login:"🔐 تسجيل الدخول", sync_logout:"🚪 تسجيل الخروج", sync_auth_required:"سجّل الدخول بحساب Firebase المالك لتفعيل المزامنة الآمنة.", sync_auth_ok:"تم الاتصال بحساب Firebase المسموح.", sync_auth_wrong:"حساب Firebase هذا غير مسموح له بالدخول إلى ملف الموارد البشرية.", sync_auth_missing:"بريد Firebase وكلمة المرور مطلوبان.", sync_login_error:"تعذر الاتصال بـ Firebase. تحقق من بيانات الدخول.",
   auth_title:"EGTPH — دخول آمن", auth_subtitle:"سجّل الدخول بحساب Firebase المسموح لفتح ملف الموارد البشرية وتفعيل المزامنة.", auth_local_note:"صور ووثائق CNAS تبقى في هذا الجهاز فقط. تتم مزامنة المعلومات المؤكدة فقط.", auth_loading:"جارٍ التحقق من الجلسة الآمنة…", auth_required:"سجّل الدخول للوصول إلى ملف الموارد البشرية.", auth_signed_out:"تم تسجيل الخروج. سجّل الدخول للمتابعة.", auth_authorized:"تم تسجيل الدخول. جارٍ فتح ملف الموارد البشرية…", auth_wrong_account:"هذا الحساب غير مسموح له بالدخول إلى ملف الموارد البشرية.", auth_bad_credentials:"البريد الإلكتروني أو كلمة المرور غير صحيحة.", auth_network_error:"تعذر الاتصال بـ Firebase. تحقق من الإنترنت وإعدادات Firebase.", auth_wait:"أدخل بريد Firebase الإلكتروني وكلمة المرور.",
-  f_ds:"تاريخ الخروج", f_nom:"اللقب", f_prenom:"الاسم", f_dd:"تاريخ الميلاد", f_li:"مكان الميلاد", f_et:"تاريخ التوظيف",
+  f_ds:"تاريخ الخروج", f_nom:"اللقب", f_prenom:"الاسم", f_dd:"تاريخ الميلاد", f_li:"مكان الميلاد", f_cn:"رقم بطاقة التعريف", f_cnf:"البطاقة صالحة إلى", f_nin:"الرقم الوطني (18 رقماً)", cni_read:"🪪 قراءة من البطاقة المحفوظة", msg_nin:"⚠️ الرقم الوطني 18 رقماً.", msg_nin2:"السنة داخل الرقم الوطني لا تطابق تاريخ الميلاد. هل تحفظ رغم ذلك؟", f_et:"تاريخ التوظيف",
   f_ac:"رقم الانتساب", f_poste:"المنصب", f_poste_other:"حدّد المنصب", f_diplome:"الشهادة",
   f_diplome_other:"حدّد الشهادة", f_expmode:"الخبرة", exp_auto:"تلقائي (من تاريخ التوظيف)",
   exp_manual:"يدوي", f_expval:"قيمة الخبرة", f_sit:"الحالة العائلية", sit_m:"متزوج(ة)", sit_c:"أعزب", sit_unknown:"غير محدد",
@@ -1477,7 +1482,7 @@ function openWorker(){
   pendingWkCnas=null;resetWkCnasInfo();
   editW=null;$('mWkTit').textContent=t('wk_add');
   renderWorkerHist(null);
-  ['wN','wP','wDD','wLI','wSS','wAC','wET','wDS','wAD','wNT','wFNautre','wDPautre','wEXV'].forEach(id=>{if($(id))$(id).value='';});
+  ['wN','wP','wDD','wLI','wCN','wCNF','wNIN','wSS','wAC','wET','wDS','wAD','wNT','wFNautre','wDPautre','wEXV'].forEach(id=>{if($(id))$(id).value='';});
   buildPosteSelects();
   $('wFN').value='manoeuvre';$('wDP').value='sans';$('wEXM').value='auto';$('wSI').value='';$('wST').value='ACTIF';
   $('wEN').value=0;$('wSL').value=S.settings.salBase;$('wAF').value=S.settings.wilaya;
@@ -1486,7 +1491,7 @@ function openWorker(){
 function editWorker(id){
   const w=S.workers.find(x=>x.id===id);if(!w)return;pendingWkCnas=null;resetWkCnasInfo();editW=id;$('mWkTit').textContent='✏️ '+w.N+' '+w.P;buildPosteSelects();
   const set=(k,v)=>{if($(k))$(k).value=v==null?'':v;};
-  set('wDS',w.ds);renderWorkerHist(w);set('wN',w.N);set('wP',w.P);set('wDD',w.dd);set('wLI',w.li);set('wSS',w.ss);set('wAC',w.ac);set('wET',w.et);
+  set('wDS',w.ds);renderWorkerHist(w);set('wN',w.N);set('wP',w.P);set('wDD',w.dd);set('wLI',w.li);set('wCN',w.cn);set('wCNF',w.cnf);set('wNIN',w.nin);set('wSS',w.ss);set('wAC',w.ac);set('wET',w.et);
   set('wFN',w.fn||'manoeuvre');set('wFNautre',w.fnx);set('wDP',w.dp||'sans');set('wDPautre',w.dpx);
   set('wEXM',w.exm||'auto');set('wEXV',w.exv);set('wSI',w.si||'');set('wEN',w.en||0);set('wSL',w.sl||S.settings.salBase);
   set('wST',w.st||'ACTIF');set('wAF',w.af||S.settings.wilaya);set('wAD',w.ad);set('wNT',w.nt);
@@ -1498,7 +1503,9 @@ function saveWorker(){
   const enteredSS=normalizeSS(g('wSS')),enteredAC=g('wAC').replace(/\D/g,'');
   const duplicate=S.workers.find(x=>x.id!==editW&&((enteredSS&&normalizeSS(x.ss)===enteredSS)||(enteredAC&&String(x.ac||'').replace(/\D/g,'')===enteredAC)));
   if(duplicate){toast(LANG==='ar'?'⚠️ يوجد عامل آخر بنفس رقم CNAS أو رقم الانتساب.':'⚠️ Un autre travailleur possède déjà ce N° CNAS ou N° d’affiliation.','er');return;}
-  const w={id:editW||makeId('w'),N:g('wN').toUpperCase(),P:g('wP').toUpperCase(),dd:g('wDD'),li:g('wLI').toUpperCase(),
+  const nin=g('wNIN').replace(/\D/g,'');if(nin&&nin.length!==18){toast(t('msg_nin'),'er');$('wNIN').focus();return;}
+  if(nin&&window.EGTPHRhDocs&&!EGTPHRhDocs.ninOk(nin,g('wDD'))&&!confirm(t('msg_nin2')))return;
+  const w={id:editW||makeId('w'),N:g('wN').toUpperCase(),P:g('wP').toUpperCase(),dd:g('wDD'),li:g('wLI').toUpperCase(),cn:g('wCN'),cnf:g('wCNF'),nin,
     ss:g('wSS'),ac:g('wAC'),et:g('wET'),fn:g('wFN'),fnx:g('wFNautre'),dp:g('wDP'),dpx:g('wDPautre'),
     exm:g('wEXM'),exv:g('wEXV'),si:g('wSI'),en:parseInt(g('wEN'))||0,sl:parseFloat(g('wSL'))||S.settings.salBase,
     st:g('wST'),af:g('wAF')||S.settings.wilaya,ad:g('wAD'),nt:g('wNT'),ds:g('wDS')};
@@ -2610,7 +2617,7 @@ async function cnasCloudSync(remoteFiles){
 setInterval(()=>{if(cnasCloudFailed)cnasCloudSync();},90000);
 /* ----- fenêtre « Ajouter / modifier un travailleur » : remplissage depuis l'attestation ----- */
 let pendingWkCnas=null;
-function resetWkCnasInfo(){const i=$('wkCnasInfo');if(i){i.textContent=t('wk_cnas_hint');i.style.color='';}}
+function resetWkCnasInfo(){const n=$('wNinInfo');if(n){n.textContent='';n.style.color='';}const i=$('wkCnasInfo');if(i){i.textContent=t('wk_cnas_hint');i.style.color='';}}
 async function fillWorkerFormFromCnas(file){
   const info=$('wkCnasInfo');if(info){info.textContent='⏳ '+L('Lecture de l’attestation…','جارٍ قراءة الشهادة…');info.style.color='';}
   try{

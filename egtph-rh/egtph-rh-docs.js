@@ -1,7 +1,7 @@
 /* EGTPH — وثائق العامل للمناقصات + صندوق الوارد الذكي (برنامج العمال egtph-rh).
    1) في نافذة العامل: قسم «📂 وثائق العامل» : الشهادة الجامعية، شهادة الخبرة، شهادة العمل الممضاة، بطاقة التعريف.
       إرفاق / استبدال (الصور تُقص وتُنظف بـ egtph-scan.js) — فتح — حذف ؛ عند الاستبدال تُحفظ النسخة القديمة في السجل files_hist.
-   2) تزامن مع Firebase في نفس عقدة الملفات «files» (مفاتيح dip_/exp_/att_/cni_ + معرّف العامل)، منفصل تماماً عن تزامن CNAS.
+   2) تزامن مع Firebase في نفس عقدة الملفات «files» (مفاتيح dip_/exp_/att_/cni_/nais_ + معرّف العامل)، منفصل تماماً عن تزامن CNAS.
    3) «📥 صندوق الوارد» في صفحة العمال: تختار صوراً أو PDF، البرنامج يقرأها (EGTPHOcr)، يعرف النوع (قواعد + ذكاء يتعلم من تصحيحاتك)
       ويعرف العامل (رقم الضمان الاجتماعي، الاسم واللقب، تاريخ الميلاد)، ثم يعرض كل شيء للتأكيد. لا يُحفظ شيء قبل «اعتماد».
    يعتمد على دوال البرنامج: getWorkerDoc, putWorkerDoc, deleteWorkerDoc, idbGetDoc, idbPutDoc, blobToB64, b64ToBlob, fbRef, fbReady,
@@ -11,7 +11,7 @@
   if(window.EGTPHRhDocs)return;
   const AR=()=>{try{return LANG==="ar";}catch(e){return document.documentElement.lang==="ar";}};
   const L=(fr,ar)=>AR()?ar:fr;
-  const KINDS={dip:["Diplôme","الشهادة الجامعية / المهنية"],exp:["Attestation d'expérience","شهادة الخبرة"],att:["Attestation de travail signée","شهادة العمل (ممضاة)"],cni:["Pièce d'identité","بطاقة التعريف"],permis:["Permis de conduire","رخصة السياقة"],capac:["Certificat de capacité professionnelle (transport)","شهادة الكفاءة المهنية للنقل"],contrat:["Contrat de travail","عقد العمل"],cv:["CV / demande d'emploi","السيرة الذاتية / طلب العمل"]};
+  const KINDS={dip:["Diplôme","الشهادة الجامعية / المهنية"],exp:["Attestation d'expérience","شهادة الخبرة"],att:["Attestation de travail signée","شهادة العمل (ممضاة)"],cni:["Pièce d'identité","بطاقة التعريف"],nais:["Acte de naissance","شهادة الميلاد"],permis:["Permis de conduire","رخصة السياقة"],capac:["Certificat de capacité professionnelle (transport)","شهادة الكفاءة المهنية للنقل"],contrat:["Contrat de travail","عقد العمل"],cv:["CV / demande d'emploi","السيرة الذاتية / طلب العمل"]};
   const PK=Object.keys(KINDS),MAXN=9;
   const base=k=>String(k||"").replace(/\d+$/,"");            // dip2 → dip
   const isPK=k=>PK.includes(base(k));
@@ -103,6 +103,41 @@
     catch(e){b.innerHTML="";const a=document.createElement("a");a.href=URL.createObjectURL(r.blob);a.download=r.name||"document";a.textContent=L("Télécharger le fichier","تنزيل الملف");a.style.cssText="color:#fff;font-size:18px";b.appendChild(a);}
   }
 
+  /* ---------- قراءة أرقام بطاقة التعريف من صورتها المحفوظة ----------
+     رقم البطاقة والصلاحية من السطر الآلي (MRZ) ولكل منهما رقم مراقبة ؛ الرقم الوطني 18 رقماً، أرقامه 3 إلى 5 هي آخر سنة الميلاد.
+     ما لم تؤكده المراقبة لا يُكتب: يبقى فارغاً. لا يُحفظ شيء إلا بزر الحفظ. القراءة في الجهاز وحده (ai:false). */
+  const mrzSum=t=>[...t].reduce((a,c,i)=>a+(c==="<"?0:/\d/.test(c)?+c:c.charCodeAt(0)-55)*[7,3,1][i%3],0)%10;
+  const iso6=(t,fut)=>{const y=+t.slice(0,2),Y=(fut?2000:(y>new Date().getFullYear()%100?1900:2000))+y,m=t.slice(2,4),d=t.slice(4,6);return +m>=1&&+m<=12&&+d>=1&&+d<=31?`${Y}-${m}-${d}`:"";};
+  const ninOk=(n,dob)=>/^1\d{17}$/.test(n)&&(!/^\d{4}/.test(dob||"")||n.slice(2,5)===dob.slice(1,4));
+  function cardRead(text,dob,ss){
+    const out={cn:"",cnf:"",nin:"",dob:"",weak:[]},T=String(text||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).toUpperCase().replace(/[«≤]/g,"<"),num=t=>t.replace(/[OQ]/g,"0").replace(/[IL]/g,"1").replace(/S/g,"5").replace(/B/g,"8").replace(/Z/g,"2");
+    let chk="";for(const l of T.split(/\n/)){const z=l.replace(/\s/g,"");
+      const a=/[DO0]ZA([\dOQILSBZ]{9})([\dOQILSBZ])(?:<|$)/.exec(z);if(a&&!out.cn){const n=num(a[1]);chk=num(a[2]);if(String(mrzSum(n))===chk)out.cn=n;}
+      const b=/([\dOQILSBZ]{6})([\dOQILSBZ])[MF<]([\dOQILSBZ]{6})([\dOQILSBZ])[DO0]ZA/.exec(z);if(b&&!out.cnf){const d=num(b[1]),e=num(b[3]);if(String(mrzSum(d))===num(b[2]))out.dob=iso6(d,false);if(String(mrzSum(e))===num(b[4]))out.cnf=iso6(e,true);}
+    }
+    const birth=dob||out.dob,c=new Set();for(const l of T.split(/\n/))for(const m of l.replace(/(\d)[ .]+(?=\d)/g,"$1").matchAll(/(?<!\d)\d{18}(?!\d)/g))if(ninOk(m[0],birth))c.add(m[0]);
+    if(c.size===1&&birth)out.nin=[...c][0];
+    // رقم عقد الميلاد داخل الرقم الوطني (الأرقام 10 إلى 14) هو نفسه داخل رقم الضمان الاجتماعي (3 إلى 6): مراقبة ثانية
+    const sd=String(ss||"").replace(/\D/g,"");if(out.nin&&(sd.length<10||out.nin.slice(9,14)!=="0"+sd.slice(2,6)))out.weak.push("nin");
+    // الوجه الأمامي وحده: الرقم من 9 أرقام، وتاريخ الانتهاء = تاريخ الإصدار + 10 سنوات − يوم
+    if(!out.cn){const f=new Set([...T.matchAll(/(?<![\d.])\d{9}(?![\d.])/g)].map(m=>m[0]));if(f.size===1){out.cn=[...f][0];if(!chk||String(mrzSum(out.cn))!==chk)out.weak.push("cn");}}
+    if(!out.cnf){const ds=[...new Set([...T.matchAll(/(?<!\d)((?:19|20)\d{2})[.\/-](\d{2})[.\/-](\d{2})(?!\d)/g)].map(m=>m[1]+"-"+m[2]+"-"+m[3]))],e=ds.filter(x=>ds.some(i=>{const q=new Date(Date.UTC(+i.slice(0,4)+10,+i.slice(5,7)-1,+i.slice(8,10)-1));return !isNaN(q)&&q.toISOString().slice(0,10)===x;}));if(e.length===1)out.cnf=e[0];}
+    if(dob&&out.dob&&out.dob!==dob)return Object.assign(out,{cn:"",cnf:"",nin:"",other:true}); // بطاقة شخص آخر، أو تاريخ ميلاد مختلف
+    return out;
+  }
+  async function readCard(){
+    const $=id=>document.getElementById(id),info=$("wNinInfo"),say=(t,c)=>{if(info){info.textContent=t;info.style.color=c||"";}};
+    const list=editW?await docsOf(editW,"cni"):[];if(!list.length){say(L("Joignez d'abord la carte d'identité (plus bas).","أرفق بطاقة التعريف أولاً (في الأسفل)."),"#ff9d94");return null;}
+    const wid=editW;say(L("Lecture de la carte…","جارٍ قراءة البطاقة…"));let txt="";
+    try{for(const {r} of list)for(const p of await pagesOf(r.blob,r.type,2,1800)){const x=await EGTPHOcr.recognize(p,"fra",{ai:false,fast:true});txt+="\n"+((x.data||{}).text||"");if(p.dataset&&p.dataset.u)URL.revokeObjectURL(p.dataset.u);}}
+    catch(e){console.warn("[RH docs] carte",e);say(L("Lecture impossible : il faut Internet la première fois.","تعذرت القراءة: يلزم الإنترنت في المرة الأولى."),"#ff9d94");return null;}
+    if(editW!==wid)return null;const v=cardRead(txt,$("wDD")?$("wDD").value:"",$("wSS")?$("wSS").value:"");
+    if(v.other){say(L("Date de naissance différente entre la carte et la fiche : rien n'a été écrit.","تاريخ الميلاد في البطاقة مختلف عن ملف العامل: لم يُكتب شيء."),"#ff9d94");return v;}
+    const miss=[],weak=[];[["cn","wCN",L("n° de carte","رقم البطاقة")],["cnf","wCNF",L("validité","الصلاحية")],["nin","wNIN",L("NIN","الرقم الوطني")]].forEach(([k,id,n])=>{if(v[k]&&$(id)){$(id).value=v[k];if(v.weak.includes(k))weak.push(n);}else miss.push(n);});
+    const J=a=>a.join(L(", ","، ")),bad=miss.length||weak.length;
+    say(bad?(weak.length?L("Lu sans double contrôle, comparez avec la carte : ","قُرئ بلا مراقبة ثانية، قارنه بالبطاقة: ")+J(weak)+". ":"")+(miss.length?L("Non lu, à écrire à la main : ","لم يُقرأ، اكتبه من الصورة: ")+J(miss)+".":""):L("Lu et contrôlé ✓ Comparez avec la carte puis enregistrez.","قُرئت وتأكدت ✓ قارنها بالبطاقة ثم احفظ."),bad?"#ffd166":"#7ee2a8");return v;
+  }
+
   /* ---------- قسم الوثائق في نافذة العامل ---------- */
   function injectSection(){
     const box=document.getElementById("wCnasDocBox");if(!box||document.getElementById("wPersDocs"))return;
@@ -168,6 +203,7 @@
     if(/permis de conduire|driving licen[cs]e|رخصة السياقة/.test(n))return {k:"permis",sure:true};
     if(/الكفاءة المهنية/.test(n))return {k:"capac",sure:true};
     if(/contrat de travail|عقد عمل/.test(n))return {k:"contrat",sure:true};
+    if(/(acte|extrait|bulletin) (d.acte )?de naissance|شهادة (ال)?ميلاد|عقد (ال)?ميلاد/.test(n))return {k:"nais",sure:true};
     if(/carte nationale d.identit|بطاقة التعريف الوطنية|passeport|جواز السفر/.test(n))return {k:"cni",sure:true};
     const d=D().decide(text,MODEL);
     if(["cnas","casnos","cacobatph","affiliation"].includes(d.type))return {k:null,cnas:true,sure:d.sure};
@@ -243,5 +279,5 @@
   // التزامن: عند جاهزية Firebase ثم كل دقيقتين
   let tries=0;const boot=setInterval(()=>{if(ready()){clearInterval(boot);sync();}else if(++tries>120)clearInterval(boot);},2000);
   setInterval(()=>{if(ready())sync();},120000);
-  window.EGTPHRhDocs={view,pages:pagesOf,finTxt,KINDS,docsOf,freeSlot,storeDoc,removeDoc,sync,renderPers,openInbox,runInbox,review,guessKind,guessWorker,loadModel,_model:()=>MODEL};
+  window.EGTPHRhDocs={view,cardRead,readCard,ninOk,pages:pagesOf,finTxt,KINDS,docsOf,freeSlot,storeDoc,removeDoc,sync,renderPers,openInbox,runInbox,review,guessKind,guessWorker,loadModel,_model:()=>MODEL};
 })();

@@ -291,5 +291,19 @@
   "name": "طلبات التوظيف: وثائق شخص غير مسجل تُنقل إلى عامل آخر",
   "find": "up(w.N)===up(f.N)&&up(w.P)===up(f.P)&&",
   "put": ""
+ },
+ {
+  "app": "egtph-rh",
+  "file": "egtph-rh/egtph-rh-docs.js",
+  "name": "بطاقة التعريف: رقم قُرئ خطأ يُكتب رغم رقم المراقبة",
+  "find": "if(String(mrzSum(n))===chk)out.cn=n;",
+  "put": "out.cn=n;"
+ },
+ {
+  "app": "egtph-rh",
+  "file": "egtph-rh/egtph-rh-docs.js",
+  "name": "بطاقة التعريف: أرقام بطاقة شخص آخر تُكتب في ملف العامل",
+  "find": "if(dob&&out.dob&&out.dob!==dob)",
+  "put": "if(false)"
  }
 ]
