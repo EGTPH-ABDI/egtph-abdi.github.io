@@ -789,7 +789,7 @@ function quickMenu(){var p=document.getElementById("quickMenu"),b=document.getEl
  '<button data-menu="export">⇩ '+esc(t("تصدير نسخة احتياطية","Exporter sauvegarde"))+'</button>'+ 
  '<button data-menu="import">⇧ '+esc(t("استيراد نسخة","Importer sauvegarde"))+'</button><button data-menu="package">📦 '+esc(t("إدخال حزمة وثائق","Importer un lot de documents"))+'</button><hr>'+ 
  '<button class="danger" data-menu="logout">↪ '+esc(t("قفل وتسجيل الخروج","Verrouiller et se déconnecter"))+'</button>';
- p.insertAdjacentHTML("beforeend",'<small class="ver" dir="ltr">v82 · '+[innerWidth+"×"+innerHeight,document.documentElement.clientHeight,document.getElementById("shell").offsetHeight,screen.height].join(" / ")+'</small>');
+ p.insertAdjacentHTML("beforeend",'<small class="ver" dir="ltr">v84 · '+[innerWidth+"×"+innerHeight,document.documentElement.clientHeight,document.getElementById("shell").offsetHeight,screen.height].join(" / ")+'</small>');
  p.classList.add("show");menuFit(p)}
 function closeMenu(){document.getElementById("quickMenu").classList.remove("show")}
 function modal(title,html){document.getElementById("modalTitle").textContent=title;document.getElementById("modalContent").innerHTML=html;document.getElementById("modalBackdrop").classList.add("show")}

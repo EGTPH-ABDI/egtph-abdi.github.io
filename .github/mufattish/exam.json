@@ -277,5 +277,19 @@
   "name": "ملف المؤسسة: وثيقة اختيارية تُطبع وحدها مع كل مناقصة",
   "find": "byCat(\"jur\").filter(p=>optOn(o,p)).forEach(p=>dp(p));",
   "put": "byCat(\"jur\").forEach(p=>dp(p));"
+ },
+ {
+  "app": "egtph-rh",
+  "file": "egtph-rh/egtph-rh-talab.js",
+  "name": "طلبات التوظيف: حساب العرض يكتب",
+  "find": "if(viewer())throw new Error(L(\"Lecture seule\"",
+  "put": "if(false)throw new Error(L(\"Lecture seule\""
+ },
+ {
+  "app": "egtph-rh",
+  "file": "egtph-rh/egtph-rh-talab.js",
+  "name": "طلبات التوظيف: وثائق شخص غير مسجل تُنقل إلى عامل آخر",
+  "find": "up(w.N)===up(f.N)&&up(w.P)===up(f.P)&&",
+  "put": ""
  }
 ]

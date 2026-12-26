@@ -6,7 +6,7 @@
 <script src="../egtph-assistant.js?v=20261223b" defer></script>
 <script src="../egtph-scan.js"></script>
 <script src="../egtph-ocr.js"></script>
-<script src="egtph-rh-docs.js" defer></script>
+<script src="egtph-rh-docs.js" defer></script><script src="egtph-rh-talab.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>EGTPH – Gestion RH</title>
@@ -263,6 +263,7 @@ body.auth-locked{overflow:hidden}
   </div>
   <div class="ns"><div class="nl" data-t="nav_emp">Personnel</div>
     <div class="ni" onclick="sp('wk',this)"><span class="i">👷</span><span class="lbl" data-t="nav_wk">Travailleurs</span></div>
+    <div class="ni" onclick="sp('tl',this)"><span class="i">📨</span><span class="lbl" data-t="nav_tl">Demandes d'emploi</span></div>
     <div class="ni" onclick="sp('ln',this)"><span class="i">📑</span><span class="lbl" data-t="nav_ln">Liste Nominative</span></div>
     <div class="ni" onclick="sp('im',this)"><span class="i">📥</span><span class="lbl" data-t="nav_im">Import CNAS</span></div>
     <div class="ni" onclick="sp('cg',this)"><span class="i">🗓️</span><span class="lbl" data-t="nav_cg">Congés / Absences</span></div>
@@ -310,6 +311,9 @@ body.auth-locked{overflow:hidden}
         <div class="tw"><table class="dt" id="wkTbl"></table></div>
       </div>
     </div>
+
+    <!-- DEMANDES D'EMPLOI : personnes non enregistrées (egtph-rh-talab.js) -->
+    <div class="pg" id="pg-tl"></div>
 
     <!-- LISTE NOMINATIVE -->
     <div class="pg" id="pg-ln">
@@ -750,7 +754,7 @@ let LANG = localStorage.getItem('egtph_lang') || 'fr';
 const I18N = {
  fr:{
   brand_sub:"Gestion RH", nav_main:"Principal", nav_db:"Tableau de Bord", nav_emp:"Personnel",
-  nav_wk:"Travailleurs", nav_ln:"Liste Nominative", nav_im:"Import CNAS", nav_cg:"Congés / Absences",
+  nav_wk:"Travailleurs", nav_tl:"Demandes d'emploi", nav_ln:"Liste Nominative", nav_im:"Import CNAS", nav_cg:"Congés / Absences",
   nav_doc:"Documents", nav_pay:"Bulletin de Paie", nav_att:"Attestations", nav_cnasdoc:"Attestations CNAS", cd_title:"🗂️ Attestations CNAS (PDF officiels)", cd_import:"📤 Importer des PDF", cd_print_sel:"🖨️ Imprimer la sélection", wk_cnas_fill:"📄 Remplir depuis l’attestation d’affiliation CNAS (PDF)", wk_cnas_hint:"Choisissez le PDF « AF_… » : nom, prénom, naissance, N° SS, N° d’acte, adresse et date d’entrée sont remplis automatiquement, et l’attestation est enregistrée avec le travailleur.", cd_add_worker:"➕ Ajouter comme travailleur", cd_sync_status:"🔁 Actif / inactif selon les attestations", cd_drop:"Touchez ou glissez ici les PDF « AF_… » (attestations d’affiliation) et « MAJ_… » (mise à jour) — plusieurs fichiers à la fois.", cd_alert_days:"Alerte avant expiration (jours)", cd_f_alert:"À renouveler / manquantes", cd_hint:"Le PDF original est conservé sans perte de qualité et partagé entre vos appareils. Le travailleur est reconnu par son N° SS ; s’il n’existe pas, il est ajouté automatiquement avec les informations de l’attestation. La validité est calculée automatiquement (3 mois après la date d’établissement) et reste modifiable.", nav_cnt:"Contrats",
   nav_track:"Suivi", nav_av:"Avances / Dettes", nav_st:"Paramètres",
   btn_save:"💾 Sauvegarder", btn_print:"🖨️ Imprimer", btn_cancel:"Annuler", btn_save_w:"💾 Enregistrer",
@@ -852,7 +856,7 @@ const I18N = {
  },
  ar:{
   brand_sub:"تسيير الموارد البشرية", nav_main:"الرئيسية", nav_db:"لوحة القيادة", nav_emp:"المستخدمون",
-  nav_wk:"العمّال", nav_ln:"القائمة الإسمية", nav_im:"استيراد CNAS", nav_cg:"العطل / الغيابات",
+  nav_wk:"العمّال", nav_tl:"طلبات التوظيف", nav_ln:"القائمة الإسمية", nav_im:"استيراد CNAS", nav_cg:"العطل / الغيابات",
   nav_doc:"الوثائق", nav_pay:"كشف الراتب", nav_att:"الشهادات", nav_cnasdoc:"شهادات CNAS", cd_title:"🗂️ شهادات CNAS (ملفات PDF الرسمية)", cd_import:"📤 استيراد ملفات PDF", cd_print_sel:"🖨️ طباعة المحدد", wk_cnas_fill:"📄 ملء المعلومات من شهادة الانتساب CNAS (PDF)", wk_cnas_hint:"اختر ملف «AF_…»: يُملأ تلقائياً اللقب، الاسم، تاريخ ومكان الميلاد، رقم الضمان، رقم عقد الميلاد، العنوان وتاريخ التوظيف، وتُحفظ الشهادة مع العامل.", cd_add_worker:"➕ إضافة كعامل جديد", cd_sync_status:"🔁 نشط / غير نشط حسب الشهادات", cd_drop:"اضغط هنا أو اسحب ملفات «AF_…» (شهادات الانتساب) و«MAJ_…» (شهادة أداء المستحقات) — يمكن اختيار عدة ملفات مرة واحدة.", cd_alert_days:"التنبيه قبل انتهاء الصلاحية (بالأيام)", cd_f_alert:"للتجديد / الناقصة", cd_hint:"يُحفظ ملف PDF الأصلي بدون أي فقدان في الجودة ويُشارك بين أجهزتك. يُتعرّف على العامل من رقم الضمان الاجتماعي، وإن لم يكن موجوداً يُضاف تلقائياً إلى قائمة العمال بكل معلومات الشهادة. وتُحسب الصلاحية تلقائياً (3 أشهر من تاريخ الإصدار) ويمكن تعديلها.", nav_cnt:"العقود",
   nav_track:"المتابعة", nav_av:"التسبيقات / الديون", nav_st:"الإعدادات",
   btn_save:"💾 حفظ", btn_print:"🖨️ طباعة", btn_cancel:"إلغاء", btn_save_w:"💾 حفظ",
@@ -1283,9 +1287,9 @@ function sp(p,el){
   const page=$('pg-'+p);if(!page)return;
   page.classList.add('on');
   if(el)el.classList.add('on');
-  const titles={db:'📊 '+t('nav_db'),wk:t('wk_title'),ln:t('nav_ln'),im:t('im_title'),cg:t('cg_title'),pay:t('pay_title'),att:t('att_title'),cnt:t('cnt_title'),ats:'🪪 ATS / CNAS',cnasdoc:'🗂️ '+t('nav_cnasdoc'),av:t('av_title'),st:'⚙️ '+t('nav_st')};
+  const titles={db:'📊 '+t('nav_db'),wk:t('wk_title'),tl:'📨 '+t('nav_tl'),ln:t('nav_ln'),im:t('im_title'),cg:t('cg_title'),pay:t('pay_title'),att:t('att_title'),cnt:t('cnt_title'),ats:'🪪 ATS / CNAS',cnasdoc:'🗂️ '+t('nav_cnasdoc'),av:t('av_title'),st:'⚙️ '+t('nav_st')};
   $('ptitle').textContent=titles[p]||'';
-  if(p==='db')renderDB();if(p==='wk')renderWk();if(p==='ln')renderLN();
+  if(p==='db')renderDB();if(p==='wk')renderWk();if(p==='tl'&&window.EGTPHRhTalab){EGTPHRhTalab.render();EGTPHRhTalab.sync();}if(p==='ln')renderLN();
   if(p==='cg')renderCg();if(p==='av')renderAv();if(p==='st')fillSettings();
   if(p==='pay'){fillWorkerSelect('pW');if(!$('pMois').value)$('pMois').value=tod().slice(0,7);calcPay();}
   if(p==='att'){fillWorkerSelect('aW');buildPosteOverride();buildDipOverride();if(!$('aRef').value)$('aRef').value=genRef('refAtt');onAttType();}
@@ -1304,12 +1308,12 @@ function applyLang(){
   buildPosteSelects();buildLnChips();
   // refresh active page
   const cur=document.querySelector('.pg.on');if(cur){const id=cur.id.replace('pg-','');
-    if(id==='db')renderDB();else if(id==='wk')renderWk();else if(id==='ln')renderLN();
+    if(id==='db')renderDB();else if(id==='wk')renderWk();else if(id==='tl'&&window.EGTPHRhTalab)EGTPHRhTalab.render();else if(id==='ln')renderLN();
     else if(id==='cg')renderCg();else if(id==='av')renderAv();else if(id==='st')fillSettings();else if(id==='cnasdoc')renderCnasDocs();
     else if(id==='pay'){fillWorkerSelect('pW');calcPay();}else if(id==='att'){fillWorkerSelect('aW');buildPosteOverride();buildDipOverride();calcAtt();}
     else if(id==='cnt'){fillWorkerSelect('cW');buildCntPoste();calcCnt();}
     else if(id==='ats'){initAtsModule();syncAtsRhWorkers();}
-    const titles={db:'📊 '+t('nav_db'),wk:t('wk_title'),ln:t('nav_ln'),im:t('im_title'),cg:t('cg_title'),pay:t('pay_title'),att:t('att_title'),cnt:t('cnt_title'),ats:'🪪 ATS / CNAS',av:t('av_title'),st:'⚙️ '+t('nav_st')};
+    const titles={db:'📊 '+t('nav_db'),wk:t('wk_title'),tl:'📨 '+t('nav_tl'),ln:t('nav_ln'),im:t('im_title'),cg:t('cg_title'),pay:t('pay_title'),att:t('att_title'),cnt:t('cnt_title'),ats:'🪪 ATS / CNAS',av:t('av_title'),st:'⚙️ '+t('nav_st')};
     $('ptitle').textContent=titles[id]||'';
   }
   setSyncStatus(currentSyncStatus,currentSyncDetail);
@@ -3273,7 +3277,7 @@ function applyRemoteEnvelope(value){
 }
 function rerenderAfterCloudSync(){
   const cur=document.querySelector('.pg.on');const id=cur?cur.id.replace('pg-',''):'db';
-  if(id==='db')renderDB();else if(id==='wk')renderWk();else if(id==='ln')renderLN();else if(id==='cg')renderCg();else if(id==='av')renderAv();else if(id==='st')fillSettings();else if(id==='cnasdoc')renderCnasDocs();
+  if(id==='db')renderDB();else if(id==='wk')renderWk();else if(id==='tl'&&window.EGTPHRhTalab)EGTPHRhTalab.render();else if(id==='ln')renderLN();else if(id==='cg')renderCg();else if(id==='av')renderAv();else if(id==='st')fillSettings();else if(id==='cnasdoc')renderCnasDocs();
   else if(id==='pay'){fillWorkerSelect('pW');calcPay();}else if(id==='att'){fillWorkerSelect('aW');buildPosteOverride();buildDipOverride();calcAtt();}else if(id==='cnt'){fillWorkerSelect('cW');buildCntPoste();calcCnt();}
 }
 function queueCloudSync(immediate){

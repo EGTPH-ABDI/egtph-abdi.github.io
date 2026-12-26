@@ -11,7 +11,7 @@
   if(window.EGTPHRhDocs)return;
   const AR=()=>{try{return LANG==="ar";}catch(e){return document.documentElement.lang==="ar";}};
   const L=(fr,ar)=>AR()?ar:fr;
-  const KINDS={dip:["Diplôme","الشهادة الجامعية / المهنية"],exp:["Attestation d'expérience","شهادة الخبرة"],att:["Attestation de travail signée","شهادة العمل (ممضاة)"],cni:["Pièce d'identité","بطاقة التعريف"],permis:["Permis de conduire","رخصة السياقة"],capac:["Certificat de capacité professionnelle (transport)","شهادة الكفاءة المهنية للنقل"],contrat:["Contrat de travail","عقد العمل"]};
+  const KINDS={dip:["Diplôme","الشهادة الجامعية / المهنية"],exp:["Attestation d'expérience","شهادة الخبرة"],att:["Attestation de travail signée","شهادة العمل (ممضاة)"],cni:["Pièce d'identité","بطاقة التعريف"],permis:["Permis de conduire","رخصة السياقة"],capac:["Certificat de capacité professionnelle (transport)","شهادة الكفاءة المهنية للنقل"],contrat:["Contrat de travail","عقد العمل"],cv:["CV / demande d'emploi","السيرة الذاتية / طلب العمل"]};
   const PK=Object.keys(KINDS),MAXN=9;
   const base=k=>String(k||"").replace(/\d+$/,"");            // dip2 → dip
   const isPK=k=>PK.includes(base(k));
@@ -42,10 +42,10 @@
     }catch(e){console.warn("[RH docs] historique",e);}
   }
   async function storeDoc(wid,kind,file,extra){
-    file=await cleanFile(file);
+    if(!(extra&&extra.raw))file=await cleanFile(file);
     await archiveOld(wid,kind);
     await putWorkerDoc(wid,kind,file,extra||{});
-    const rec=await idbGetDoc(kind+":"+wid);if(rec){rec.updatedAtMs=Date.now();if(extra&&extra.label)rec.label=extra.label;await idbPutDoc(rec);}
+    const rec=await idbGetDoc(kind+":"+wid);if(rec){rec.updatedAtMs=Date.now();if(extra&&extra.label)rec.label=extra.label;if(extra&&extra.fin)rec.fin=extra.fin;await idbPutDoc(rec);}
     const t=tombs();if(t[key(kind,wid)]){delete t[key(kind,wid)];saveTombs(t);}
     sync();return rec;
   }
@@ -243,5 +243,5 @@
   // التزامن: عند جاهزية Firebase ثم كل دقيقتين
   let tries=0;const boot=setInterval(()=>{if(ready()){clearInterval(boot);sync();}else if(++tries>120)clearInterval(boot);},2000);
   setInterval(()=>{if(ready())sync();},120000);
-  window.EGTPHRhDocs={view,KINDS,docsOf,freeSlot,storeDoc,removeDoc,sync,renderPers,openInbox,runInbox,review,guessKind,guessWorker,loadModel,_model:()=>MODEL};
+  window.EGTPHRhDocs={view,pages:pagesOf,finTxt,KINDS,docsOf,freeSlot,storeDoc,removeDoc,sync,renderPers,openInbox,runInbox,review,guessKind,guessWorker,loadModel,_model:()=>MODEL};
 })();
