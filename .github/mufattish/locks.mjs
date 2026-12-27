@@ -1,0 +1,72 @@
+// EGTPH — أقفال مكتب الأمانة (27/12/2026): قاعدة وهمية في الذاكرة، وهجوم على كل قفل. يناديه logic.mjs قبل كل نشر.
+// الدخول، حساب العرض، الطابور، الحفظ المكرر، الملحق المكرر، الملف الضائع، الحقن، الوثيقة المعطوبة، وكل زر في كل شاشة.
+export async function locks(br, HOST, eq) {
+const url=()=>'http://'+HOST, say=(n,ok,x)=>eq('الأمانة، قفل: '+n+(ok?'':' '+JSON.stringify(x)),!!ok,true);
+const fake=(o)=>{ // قاعدة وهمية: window.__db، وأذونات __deny(path)
+  const L=[];window.__db=o.db||{};window.__w=[];window.__deny=null;window.__uid=o.uid===undefined?'owner':o.uid;
+  const seg=p=>p.split('/').filter(Boolean),get=p=>seg(p).reduce((a,k)=>a==null?null:a[k],window.__db),put=(p,v)=>{const s=seg(p);let a=window.__db;for(const k of s.slice(0,-1))a=a[k]=(a[k]&&typeof a[k]==='object')?a[k]:{};if(v===null)delete a[s.at(-1)];else a[s.at(-1)]=JSON.parse(JSON.stringify(v));};
+  const fire=()=>L.forEach(l=>l.f({val:()=>JSON.parse(JSON.stringify(get(l.p)??null))}));
+  const wr=async up=>{await 0;for(const p in up){if(window.__deny&&window.__deny(p))throw Object.assign(new Error('PERMISSION_DENIED'),{code:'PERMISSION_DENIED'});}for(const p in up){put(p,up[p]);window.__w.push(p)}fire()};
+  const ref=p=>({on:(e,f)=>{L.push({p,f});setTimeout(()=>f({val:()=>JSON.parse(JSON.stringify(get(p)??null))}),5);return f},off:(e,f)=>{const i=L.findIndex(l=>l.f===f);if(i>=0)L.splice(i,1)},update:up=>wr(Object.fromEntries(Object.entries(up).map(([k,v])=>[(p?p+'/':'')+k,v]))),set:v=>wr({[p]:v}),child:c=>ref(p+'/'+c),once:async()=>({val:()=>JSON.parse(JSON.stringify(get(p)??null))})});
+  window.__L=L;window.firebase={apps:[1],initializeApp(){},auth:()=>({get currentUser(){return window.__uid?{uid:window.__uid}:null},onAuthStateChanged:f=>{setTimeout(()=>f(window.__uid?{uid:window.__uid}:null),10);return()=>{}}}),database:()=>({ref:p=>ref(p||'')})};
+};
+async function page(o={}){const c=o.ctx||await br.newContext({viewport:{width:393,height:850},hasTouch:true,serviceWorkers:'block'});if(!o.ctx)await c.route(u=>u.host!==HOST,r=>r.abort());const p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.addInitScript(fake,o);if(o.ls)await p.addInitScript(l=>{for(const k in l)localStorage.setItem(k,l[k])},o.ls);await p.goto(url()+'/amana/index.html');await p.waitForTimeout(o.wait||900);p.c=c;return p}
+const DB=(x)=>({'egtph-apps':Object.assign({_projets:{a:{name:'ورشة السر',commune:'تنس',ref:'15 بتاريخ 04/05/2026',ods:'2026-06-01',dur:4,amount:119000}},_projets_data:{a:{tva:19,boq:[{k:'k1',d:'حفر',u:'م3',q:1000,p:100}],sits:{}}},_amana:{docs:{m:{t:'mar',name:'الصفقة السرية',dir:'in',date:'2026-05-04',pid:'a',f:'x',at:1}}}},x||{})});
+{ // 1 طابور عالق
+ const p=await page({db:DB()});
+ const r=await p.evaluate(async()=>{const T=AMStore,w=ms=>new Promise(y=>setTimeout(y,ms));__deny=x=>x.includes('/bad/');await T.put({'_amana/docs/bad/x':1}).catch(e=>e.message);await w(200);await T.put({'_amana/docs/good':{t:'let',name:'g',at:2}});const id=await T.saveFile(new Uint8Array([1,2,3]),'application/pdf');await w(500);return [!!__db['egtph-apps']._amana.docs.good,!!(__db['egtph-apps']._amana_files||{})[id],T.S.out,T.S.err]});
+ say('كتابة مرفوضة لا توقف ما بعدها',r[0]&&r[1],r);
+ const q=await p.evaluate(async()=>{const T=AMStore,w=ms=>new Promise(y=>setTimeout(y,ms));__deny=null;await T.flush();await w(300);await T.caut({pid:'a',name:'n',prov:'2026-01-01'});await w(200);await T.put({'_amana/docs/g2':{t:'let',name:'g2',at:3}});await w(500);return [!!__db['egtph-apps']._amana.docs.g2,T.S.out,T.S.err]});
+ say('الكفالات بلا دخول لا توقف الوثائق',q[0],q);await p.c.close();}
+{ // 2 البيانات بلا دخول
+ const p=await page({db:DB()});await p.waitForTimeout(1200);const c=p.c;await p.close();
+ const p2=await page({ctx:c,uid:null,wait:300});const t0=await p2.textContent('body');await p2.waitForTimeout(2500);const t1=await p2.evaluate(()=>{AMApp.go('proj',{id:'a'});return document.body.innerText});
+ say('بعد الخروج: لا بيانات ظاهرة',!/ورشة السر|السرية/.test(t0+t1),[/ورشة السر/.test(t0),/ورشة السر|السرية/.test(t1)]);
+ const f=await p2.evaluate(async()=>{await AMStore.set('files','x',{b:new Uint8Array([1]),mime:'application/pdf'});return AMStore.file('x').then(()=>'مفتوح',e=>e.message)});say('بلا دخول: ملف مخزن في الهاتف لا يُفتح',f!=='مفتوح',f);await c.close();
+ const p3=await page({db:DB(),ls:{egtph_apps_login_at:String(Date.now()-11*864e5)},wait:2500});say('جلسة منتهية: لا بيانات',!/ورشة السر/.test(await p3.textContent('body')),await p3.evaluate(()=>AMStore.S.err));await p3.c.close();}
+{ // 3 حساب العرض
+ const V='4f2yOxnbnoQUFoP0fGi0tvEs8202',p=await page({db:DB(),uid:V,wait:1500});
+ const r=await p.evaluate(async()=>{const o=[];const n=()=>__w.length;for(const f of [()=>AMStore.put({'_amana/docs/z':1}),()=>AMStore.saveFile(new Uint8Array([1]),'x'),()=>AMStore.caut({}),()=>AMStore.co({})])o.push(await f().then(()=>'كتب',e=>'مرفوض'));AMApp.go('doc',{id:'m'});return [o,n(),[...document.querySelectorAll('[data-a=dedit],[data-a=ddel]')].length]});
+ say('العرض: كل كتابة مرفوضة',r[0].every(x=>x==='مرفوض')&&!r[1],r);say('العرض: لا أزرار تعديل وحذف',!r[2]);
+ const c=p.c;await p.close();const p2=await page({ctx:c,uid:V,wait:0});const e=await p2.evaluate(async()=>{for(let i=0;i<200&&!window.AMStore;i++)await new Promise(y=>setTimeout(y,2));return [AMStore.S.viewer,await AMStore.put({'_amana/docs/z':1}).then(()=>'كتب',()=>'مرفوض')]});say('العرض: مرفوض حتى قبل انتهاء الدخول',e[1]==='مرفوض',e);await c.close();}
+{ // 4 حقن
+ const X='<img src=x onerror="window.__xss=1"><b class=xx>',P={name:X,commune:X,ref:X+'15',owner:X,objet:X,lot:X,note:X,ods:'2026-06-01',dur:X,amount:1};
+ const db={'egtph-apps':{_projets:{a:P},_projets_data:{a:{tva:19,boq:[{k:'k1',d:X,u:X,q:10,p:1},{k:'k2',d:X,u:X,q:10,p:1},{k:'k3',d:X,u:X,q:10,p:1}],sits:{s1:{no:1,ttc:5,date:X,ref:X,paid:X,q:{k1:1}}}}},_amana:{docs:{m:{t:'mar',name:X,dir:'in',date:X,pid:'a',f:'x',at:1,ref:X,to:X,txt:X,file:X,fin:X},o:{t:'let',name:X,dir:'out',date:'2026-06-02',pid:'a',at:2,ref:X,to:X,rk:'s',rcv:X,rn:X,url:'javascript:alert(1)'},z:{t:'let',name:X,del:5,at:1,date:X},n:{t:'let',name:X,at:1,date:'',url:X}},card:{b1:{name:X,commune:X,note:X,bid:1,y:2026,n:1,bst:X},org_x1:{name:X,org:1}},avn:{a:{a1:{no:1,date:X,from:2,q:{k1:20},nw:[{k:'n1',d:X,u:X,p:2}]}}},cfg:{adrAr:X,irsal:X,rib:X}}}};
+ const p=await page({db,wait:1500});
+ const r=await p.evaluate(async()=>{const bad=[],go=async(v,o)=>{try{AMApp.go(v,o)}catch(e){bad.push(v+': '+e.message)}await new Promise(y=>setTimeout(y,60));if(document.querySelector('.xx,img[src=x]')||window.__xss){bad.push('حقن في '+v+' '+JSON.stringify(o||{}));window.__xss=0}};
+  for(const s of [1,2,3]){localStorage.setItem('egtph_amana_shape',s);for(const sp of ['prj','bid','org']){AMApp.V.sp=sp;await go('home')}for(const tab of ['in','out','prj'])await go('home',{tab})}
+  for(const t of ['path','out','in','docs','boq'])await go('proj',{id:'a',tab:t});for(const id of ['b1','org_x1'])for(const t of ['docs','reg'])await go('proj',{id,tab:t});for(const id of ['m','o','n'])await go('doc',{id});for(const v of ['set','orph','norc','orgs','years','imp'])await go(v);await go('card',{id:'a'});await go('avn',{id:'a',no:1});await go('sit',{pid:'a',no:1,q:{k1:1},ref:'<b class=xx>',date:'2026-01-01',old:1});await go('search',{q:'img'});await go('att',{q:{a:{pid:'a'},tb:null,pages:[]}});return bad});
+ say('الحقن: كل النصوص تظهر نصاً',!r.length,r.slice(0,14));say('بلا أخطاء كود مع بيانات مشوهة',!p.errs.length,[...new Set(p.errs)].slice(0,6));await p.c.close();}
+
+
+{
+const Q=`const mk=(a,x)=>Object.assign({k:'p'+AMStore.kid(),at:Date.now(),pages:[{txt:'نص',th:'data:,',pdf:new Uint8Array([37,80,68,70]),key:'h'+Math.random()}],a:Object.assign({t:'let',name:'رسالة',dir:'in',date:'2026-07-01',ref:'',pid:'a',sureT:true,sureP:true,sureD:true,dates:[]},a),tb:null},x);const w=ms=>new Promise(y=>setTimeout(y,ms));AMIntake.merge=async()=>new Uint8Array([1,2,3]);const docs=()=>Object.values(AMStore.S.docs);`;
+const p=await page({db:DB(),wait:1500});const ev=f=>p.evaluate(new Function('return (async()=>{'+Q+f+'})()'));
+let r;
+r=await ev(`const q=mk({name:'مرتان'});await AMApp.keep(q);AMApp.go('rev',{k:q.k});const b=document.querySelector('[data-a=save]');b.click();b.click();AMApp.saveDoc(q);await w(900);return docs().filter(d=>d.name==='مرتان').length`);say('ضغط الحفظ ثلاث مرات يحفظ مرة',r===1,r);
+r=await ev(`AMApp.go('sit',{pid:'a',no:1,q:{k1:10}});await w(300);const c=AMApp.cur();c.files=[];const b=document.querySelector('[data-a=sitsave]');b.click();b.click();await w(900);return Object.values((AMStore.S.X.a||{}).sits||{}).filter(s=>s.no===1).length`);say('حفظ الوضعية مرتين يحفظ واحدة',r===1,r);
+r=await ev(`await AMStore.put({'_amana/avn/a/a1':{no:1,date:'2026-07-01',from:2,q:{k1:1500},nw:[]}});AMApp.go('avn',{id:'a',no:'new',n:'1',date:'2026-08-01'});await w(200);document.querySelector('.avQ').value='7';document.querySelector('.avQ').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-a=avsave]').click();await w(500);const s=document.querySelector('.sheet');return [AMStore.S.avn.a.a1.q.k1,!!s,s&&s.innerText.slice(0,80)]`);say('ملحق بنفس الرقم لا يمحو القديم بصمت',r[0]===1500,r);await ev(`document.querySelectorAll('.sheet').forEach(e=>e.remove())`);
+r=await ev(`await AMStore.put({'_amana/docs/f1':{t:'let',name:'الأصل',dir:'out',date:'2026-07-02',pid:'a',at:5,f:'q'},'_amana/docs/f2':{t:'let',name:'نسخة',dir:'out',date:'2026-07-02',pid:'a',at:6,f:'q',of:'f1'}});const n=()=>AMApp.docs(d=>/^f[12]$/.test(d.id)).length;const a=n();await AMStore.put({'_amana/docs/f1/del':9});return [a,n(),AMApp.docs(d=>d.id==='f2'||d.id==='f1').map(d=>d.id)]`);say('حذف وثيقة لا يُخفي نسختها الثانية',r[1]>=1,r);
+r=await ev(`const id=await AMStore.saveFile(new Uint8Array([1]),'application/pdf');await w(100);__deny=()=>true;const id2=await AMStore.saveFile(new Uint8Array([1]),'application/pdf');await w(100);await AMStore.rm('files',id2);__deny=null;await AMStore.flush();await w(400);return [AMStore.S.out,AMStore.S.err,document.body.innerText.includes('ضاع')]`);say('ملف ضاع من الهاتف قبل رفعه يُعلن عنه',r[2],r);
+r=await ev(`window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));await w(600);__db['egtph-apps']._amana.docs.late={t:'let',name:'جديدة',at:9};__L.forEach(l=>l.f({val:()=>JSON.parse(JSON.stringify(l.p.split('/').reduce((a,k)=>a&&a[k],__db)??null))}));await w(300);return [__L.length,!!AMStore.S.docs.late]`);say('العودة إلى البرنامج من الخلفية: المزامنة تعمل',r[1],r);
+r=await ev(`const o=AMRules.analyse;let i=0;AMRules.analyse=function(){if(++i===2)throw new Error('عطل');return o.apply(this,arguments)};const R0=AMIntake.read;AMIntake.read=async(f,h)=>{for(let k=0;k<3;k++)h.doc([{txt:'رسالة '+k,th:'data:,',pdf:new Uint8Array([1])}],k)};const n=AMApp.pend().length;AMApp.intake([new File(['x'],'a.jpg',{type:'image/jpeg'})]);await w(1500);AMRules.analyse=o;AMIntake.read=R0;return AMApp.pend().length-n`);say('وثيقة واحدة معطوبة لا تُضيع باقي الملف',r===3,r);
+r=await ev(`AMIntake.read=async()=>{await w(1e6)};let n=0;for(let i=0;i<7;i++){await AMStore.set('kv','job',(await AMStore.get('kv','job'))||{files:[new File(['x'],'a.pdf',{type:'application/pdf'})],ctx:null,txt:{},sent:0})}return 1`);
+await p.close();const c=p.c;let opened=0;for(let i=0;i<7;i++){const z=await page({ctx:c,db:DB(),wait:0});await z.addInitScript(()=>{});await z.waitForTimeout(1200);const j=await z.evaluate(async()=>!!(await AMStore.get('kv','job')));if(j)opened++;await z.close()}say('ملف يعطّل البرنامج لا يُعاد بلا نهاية',opened<7,opened);
+say('أخطاء كود',!p.errs.length,[...new Set(p.errs)]);
+
+}
+{
+const late=await br.newContext({viewport:{width:393,height:850},serviceWorkers:'block'});const z=await late.newPage();
+await z.addInitScript(db=>{const S=[];window.__cb=S;window.__u=null;const g=p=>p.split('/').filter(Boolean).reduce((a,k)=>a==null?null:a[k],db);window.firebase={apps:[1],auth:()=>({get currentUser(){return window.__u},onAuthStateChanged:f=>{S.push(f);setTimeout(()=>f(window.__u),5);return()=>{const i=S.indexOf(f);if(i>=0)S.splice(i,1)}}}),database:()=>({ref:p=>({on:(e,f)=>{setTimeout(()=>f({val:()=>g(p)??null}),5);return f},off(){},update:async()=>{}})})}},DB());
+await z.goto(url()+'/amana/index.html');await z.waitForTimeout(8500);const t=()=>z.evaluate(()=>document.getElementById('app').innerText);
+const t0=await t();await z.evaluate(()=>{window.__u={uid:'owner'};[...__cb].forEach(f=>f(__u))});await z.waitForTimeout(900);const t1=await t();
+say('مقفل ثم يُفتح وحده عند الدخول',/مقفل/.test(t0)&&/تنس|المشاريع/.test(t1),[t0.slice(0,40),t1.slice(0,40)]);
+await z.evaluate(()=>{AMApp.go('proj',{id:'a'});window.__u=null;[...__cb].forEach(f=>f(null))});await z.waitForTimeout(300);const t2=await t();say('الخروج من اللوحة يقفله فوراً',/مقفل/.test(t2)&&!/ورشة السر/.test(t2),t2.slice(0,50));
+const w=await z.evaluate(()=>AMStore.put({'_amana/docs/q':{t:'let'}}).then(()=>'كتب',e=>e.message));say('بعد القفل: لا كتابة',w!=='كتب',w);
+await late.close();
+
+}
+{ // كل زر في كل شاشة، لحساب العرض وللمسير: لا خطأ كود
+ for(const uid of ['owner','4f2yOxnbnoQUFoP0fGi0tvEs8202']){const p=await page({db:DB(),uid,wait:1200});p.on('dialog',d=>d.accept());const r=await p.evaluate(async()=>{const w=ms=>new Promise(y=>setTimeout(y,ms));window.open=()=>null;HTMLInputElement.prototype.click=function(){};navigator.share=undefined;let n=0;const V=[['home'],['proj',{id:'a'}],['proj',{id:'a',tab:'docs'}],['proj',{id:'a',tab:'boq'}],['doc',{id:'m'}],['set'],['card',{id:'a'}],['orgs'],['orph'],['norc'],['imp'],['search',{q:'ا'}],['avn',{id:'a',no:'new'}],['sit',{pid:'a',no:1,q:{k1:10}}],['att',{q:{a:{pid:'a'},tb:null,pages:[]}}]];
+  for(const v of V){AMApp.go(...v);const L=[...document.querySelectorAll('button[data-a]:not([disabled])')].map(e=>e.dataset.a).filter(a=>!/^caut/.test(a));for(const a of [...new Set(L)].slice(0,45)){AMApp.go(...v);const e=[...document.querySelectorAll('button[data-a]')].find(e=>e.dataset.a===a);if(!e)continue;e.click();n++;await w(4);for(const y of document.querySelectorAll('.sheet #askY'))y.click();await w(4);document.querySelectorAll('.sheet,#busy').forEach(e=>e.remove())}}return [n,__w.filter(x=>x).length]});say('كل الأزرار ('+(uid==='owner'?'المسير':'العرض')+'): لا خطأ كود'+(uid==='owner'?'':' ولا كتابة'),!p.errs.length&&r[0]>40&&(uid==='owner'||!r[1]),[r,[...new Set(p.errs)].slice(0,5)]);await p.c.close();}}
+}

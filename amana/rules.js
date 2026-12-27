@@ -135,6 +135,8 @@
     var cg = out.filter(function (o) { return o.t === "caut"; })[0]; if (cg && !lt && !out.some(function (o) { return o.t === "irs"; }) && /تشكيلنا\s*كفيل|رقم\s*(?:ال)?كفاله|كفيل\S*\s*متضامن|هذه\s*(?:ال)?كفاله/.test(x)) { cg.s = Math.max(cg.s, 26); out = out.filter(function (o) { return !/^(?:main|dmain|rprov|bex|mar)$/.test(o.t); }); } // نص الكفالة نفسه يذكر رفع اليد والاستلام
     out.sort(function (a, b) { return b.s - a.s; }); var w = out[0], n = out[1]; if (lt && (!w || w.s < 12)) return { t: "let", s: 20, pos: lt.a, all: out, sure: true };
     if (!w) return { t: "let", s: 0, all: [], sure: false };
+    /* اسم النوع داخل جملة ليس عنواناً: ورقة بلا رأسها، أو رسالة تتحدث عن إعذار أو أمر خدمة */
+    if (/^(?:idh|anc|ods|res|qual|irs|stop|repr)$/.test(w.t) && !lt) { var a0 = x.lastIndexOf("\n", w.pos) + 1, z0 = x.indexOf("\n", w.pos + 1), l0 = x.slice(a0, z0 < 0 ? x.length : z0).trim() || x.slice(w.pos, w.pos + 90).trim().split("\n")[0]; if (l0.length > 75 || /تقبلوا|تفضلوا|يشرفني|سيدي|موسستنا|طرفنا|veuillez\s*agreer/.test(x)) unsure = true; }
     return { t: w.t, s: w.s, pos: w.pos, all: out, sure: !unsure && w.s >= 14 && (!n || w.s > 1.2 * n.s) && (!SIG[w.t] || SIG[w.t].test(x)) };
   }
   /* ---------- التواريخ ---------- */
@@ -168,7 +170,7 @@
       if (t === "caut") { if (/(?:صفقه|اتفاقيه|marche)[^\d]{0,14}\d{0,4}[^\d]{0,14}$/.test(b)) s -= 3; if (/(?:حرر|في|le)\s*:?\s*$/.test(b)) s += 1; }
       if (/^(?:anc|aao)$/.test(t) && /(?:جريد|journa|bomop|نشر|بتاريخ|en\s+date|قيم|تقييم)/.test(b)) s -= 2;
       if (s > bs) { bs = s; best = a; } });
-    var lab = !best || best.w === 1; if (best && !best.w) { var ln = x.slice(0, best.i).split("\n").pop(), pl = x.slice(0, best.i).split("\n").slice(-2)[0], good = /(?:حرر|محرر|تاريخ|(?:^|[^\p{L}])في|(?:^|[^\p{L}])le|fait\s+a[^\n]*|يوم|ابتداء\s*من|compter\s*du|partir\s*du|date)[^\p{L}\n]{0,8}$/u.test(ln) || (!/\p{L}/u.test(ln) && (/(?:حرر|تاريخ|في|le)[^\p{L}]*$/u.test(pl) || /تاريخ/.test(pl) || best.i < 420 || (lt && best.i > lt.e))); if (lt && best.i < lt.a) good = true; lab = good && !(/(?:مرجع|مورخ|رسال|ارسال|جريد|فتح|اعلان|قرار|برنامج|صلاحي|كفاله\s*رقم|طلب\s*(?:ال)?عروض|انته[يت])/.test(ln.slice(-70)) && !/(?:حرر|محرر|fait)/.test(ln)) && !(t === "bex" && /استلام|صفقه/.test(x.slice(Math.max(0, best.i - 90), best.i))); }
+    var lab = !best || best.w === 1; if (best && !best.w) { var ln = x.slice(0, best.i).split("\n").pop(), pl = x.slice(0, best.i).split("\n").slice(-2)[0], good = /(?:حرر|محرر|تاريخ|(?:^|[^\p{L}])في|(?:^|[^\p{L}])le|fait\s+a[^\n]*|يوم|ابتداء\s*من|compter\s*du|partir\s*du|date)[^\p{L}\n]{0,8}$/u.test(ln) || (!/\p{L}/u.test(ln) && (/(?:حرر|تاريخ|في|le)[^\p{L}]*$/u.test(pl) || /تاريخ/.test(pl) || best.i < 420 || (lt && best.i > lt.e))); if (lt && best.i < lt.a) good = true; lab = good && !(/(?:مرجع|مورخ|رسال|ارسال|جريد|فتح|اعلان|قرار|برنامج|صلاحي|كفاله\s*رقم|طلب\s*(?:ال)?عروض|انته[يت]|تاشير|تحت\s*رقم|شهاده|تجديد|depos)/.test((/\p{L}/u.test(ln) ? ln : pl).slice(-70)) && !/(?:حرر|محرر|fait)/.test(ln)) && !(t === "bex" && /استلام|صفقه/.test(x.slice(Math.max(0, best.i - 90), best.i))); }
     var hd1 = lt && best && !best.w && best.i < lt.a && K.indexOf(best.d) < 0 && lab && !D.some(function (a) { return a.i < lt.a && a.d !== best.d; }); // تاريخ واحد في ترويسة الرسالة قبل الموضوع
     return { d: bs > 0 ? best.d : "", sure: !!hd1 && bs > 0 || lab && bs >= (/^(?:rprov|rdef)$/.test(t) ? 3 : /^(?:ods|stop|repr)$/.test(t) ? 4 : 2), all: D.map(function (a) { return a.d; }).filter(function (d, i, L) { return L.indexOf(d) === i; }) };
   }
