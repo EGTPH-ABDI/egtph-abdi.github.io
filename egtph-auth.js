@@ -550,6 +550,8 @@
       throw err;
     });
   };
+  // داخل اللوحة: مركز المراقبة يرى الرفع والجلب لحظة بلحظة (العدد والوقت والحجم فقط)
+  try { if (global.parent !== global && global.parent.egtphFlow) global.parent.egtphFlow.install(global, APP); } catch (e) {}
   global.addEventListener("online", tell);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tell); else tell();
 })(window);

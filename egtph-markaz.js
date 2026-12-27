@@ -1,6 +1,42 @@
 /* مركز المراقبة تحت البرامج في اللوحة: أي برنامج يعمل، ماذا يحدث، كم مرة دخلت اليوم، والمحاولات المرفوضة.
    لا رقم وهمي: كل عدد من سجل النشاط (egtph-apps/_log) أو من فحص مباشر الآن. ما لا يُعرف يُكتب «لم يُفحص».
    لا يقرأ معطيات البرامج. فحص الحماية = طلب بلا دخول، والجواب السليم هو الرفض (401). */
+/* حركة البرامج: كل طلب إلى Firebase من اللوحة ومن البرنامج المفتوح داخلها. مراقبة فقط: لا يغيّر طلباً ولا يقرأ محتواه. */
+window.egtphFlow = (function () {
+  "use strict";
+  var F = [], T = {}, KEY = "egtph_flow", seq = 0, cb = null, day = new Date().toDateString(), tm = 0;
+  try { var s0 = JSON.parse(localStorage.getItem(KEY)); if (s0 && s0.day === day) T = s0.T || {}; } catch (e) {}
+  function of(a) { return T[a] || (T[a] = { u: 0, d: 0, e: 0, ub: 0, lu: 0, ld: 0, le: 0, lk: 0 }); }
+  function tell() { if (tm) return; tm = setTimeout(function () { tm = 0; try { localStorage.setItem(KEY, JSON.stringify({ day: day, T: T })); } catch (e) {} if (cb) try { cb(); } catch (e) {} }, 400); }
+  function begin(a, d, n) { var nd = new Date().toDateString(); if (nd !== day) { day = nd; T = {}; } var f = { id: ++seq, a: a, d: d, at: Date.now(), n: n || 0, ok: null }; F.push(f); if (F.length > 120) F.shift(); tell(); return f; }
+  function end(f, ok) { if (!f || f.ok !== null) return; f.ok = !!ok; f.end = Date.now(); var x = of(f.a); if (!ok) { x.e++; x.le = f.end; } else if (f.d === "up") { x.u++; x.lu = f.end; x.ub += f.n; } else if (f.d === "down") { x.d++; x.ld = f.end; } else x.lk = f.end; tell(); }
+  function dir(m, u) { return m !== "GET" ? "up" : /\/(syncedAt|updatedAt|rev|version)\.json/.test(u) ? "look" : "down"; }
+  function install(win, name) {
+    if (!win || win.__egtphFlow) return; win.__egtphFlow = true;
+    var f0 = win.fetch; if (f0) win.fetch = function (i, o) {
+      var u = typeof i === "string" ? i : (i && (i.url || i.href)) || "", f = null, p;
+      try { if (/firebasedatabase\.app\//.test(u) && !/shallow=true/.test(u)) f = begin(name, dir(String((o && o.method) || (i && i.method) || "GET").toUpperCase(), u), o && typeof o.body === "string" ? o.body.length : 0); } catch (e) {}
+      p = f0.apply(win, arguments); if (f) p.then(function (r) { end(f, r.ok || r.status === 304 || r.status === 412); }, function () { end(f, false); }); return p;
+    };
+    var W0 = win.WebSocket && win.WebSocket.prototype; if (!W0) return; var s1 = W0.send;
+    W0.send = function (x) {
+      try { if (typeof x === "string" && /firebasedatabase\.app/.test(this.url)) {
+        var me = this, q = me.__eg; if (!q) { q = me.__eg = {}; me.addEventListener("message", function (e) { try { got(q, e.data, name); } catch (z) {} }); me.addEventListener("close", function () { Object.keys(q).forEach(function (k) { end(q[k], false); delete q[k]; }); }); }
+        var h = x.slice(0, 400), a = /"a":"([a-z]+)"/.exec(h), r = /"r":(\d+)/.exec(h), pt = /"p":"([^"]*)"/.exec(h);
+        if (a && r && /^(p|m|q|g)$/.test(a[1])) q[r[1]] = begin(pt && /^\/?(egtph-apps\/)?_amana/.test(pt[1]) ? "amana" : name, a[1] === "p" || a[1] === "m" ? "up" : "down", a[1] === "p" || a[1] === "m" ? x.length : 0);
+      } } catch (e) {}
+      return s1.apply(this, arguments);
+    };
+  }
+  function got(q, x, name) {
+    if (typeof x !== "string") return; var h = x.slice(0, 400), r = /^\{"t":"d","d":\{"r":(\d+),/.exec(h), a = /^\{"t":"d","d":\{"(?:a":"(d|m)"|b":)/.exec(h);
+    if (r && q[r[1]]) { end(q[r[1]], /"s":"ok"/.test(h)); delete q[r[1]]; }
+    else if (a && !r) { var pt = /"p":"([^"]*)"/.exec(h); if (!Object.keys(q).some(function (k) { return q[k].d === "down"; })) end(begin(pt && /^\/?(egtph-apps\/)?_amana/.test(pt[1]) ? "amana" : name, "down", x.length), true); }
+  }
+  install(window, "_hub");
+  return { install: install, list: function () { return F; }, tot: function () { return T; }, on: function (f) { cb = f; }, begin: begin, end: end };
+})();
+
 /* تشغّله اللوحة: egtphMarkaz(K)، وK فيه ما يحتاجه من اللوحة فقط (قراءة حيّة). */
 window.egtphMarkaz = function (K) {
   "use strict";
@@ -35,8 +71,9 @@ window.egtphMarkaz = function (K) {
   function beat() {
     if (K.viewer && K.user && !document.hidden && navigator.onLine !== false && Date.now() - beatAt > 2e4) { beatAt = Date.now(); K.user.getIdToken().then(function (tk) { return post("seen", { d: dev(), a: K.active || "" }, tk); }).catch(function () {}); return; } /* حساب العرض: حضور فقط */
     if (!owner() || K.viewer || document.hidden || navigator.onLine === false || Date.now() - beatAt < 2e4) return; beatAt = Date.now();
-    K.tok().then(function (tk) { if (!tk) throw 0; return post("beat", { d: dev(), a: K.active || "" }, tk); }).then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (d) { SV = d; svAt = Date.now(); svBad = false; paint(); warn(); }).catch(function () { svBad = true; paint(); });
+    K.tok().then(function (tk) { if (!tk) throw 0; return post("beat", { d: dev(), a: K.active || "", f: sumFlow() }, tk); }).then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (d) { SV = d; svAt = Date.now(); svBad = false; paint(); warn(); }).catch(function () { svBad = true; paint(); });
   }
+  function sumT(k) { var T = FL ? FL.tot() : {}; return Object.keys(T).reduce(function (a, i) { return a + (T[i][k] || 0); }, 0); }
   function live() { return SV && Date.now() - svAt < 2e5 ? SV.live : null; }
   function mine(ip) { return !!SV && SV.ins.concat(SV.live).some(function (x) { return x.ip === ip; }); }
   function land0(cc) { if (!cc) return ""; try { return new Intl.DisplayNames([K.lang === "fr" ? "fr" : "ar"], { type: "region" }).of(cc); } catch (e) { return cc; } }
@@ -133,7 +170,7 @@ window.egtphMarkaz = function (K) {
     num = function (n, a, q, c) { return "<div><b" + (c ? ' class="' + c + '"' : "") + ">" + esc(n) + "</b><small><em>" + esc(a) + "</em><u> · </u>" + esc(q) + "</small></div>"; };
     var IN = today("in").length, OP = today("open").length, NO = today("no").length;
     g("mkN").innerHTML = num(k || IN, t("اللوحة", "TABLEAU"), t("دخول اليوم", "entrées")) + num(k || OP, t("البرامج", "APPLIS"), t("فتح اليوم", "ouvertures")) + num(NO, t("الأمن", "SÉCURITÉ"), t("محاولة مرفوضة", "refus"), NO ? "bad" : "");
-    g("mkQ").innerHTML = "<h4>△ " + esc(t("الحماية · اليوم", "PROTECTION · AUJOURD’HUI")) + "</h4>" + [[t("برامج تعمل", "Applis en marche"), at ? run + " / " + L.length : "—", ""], [t("قواعد مقفلة", "Bases verrouillées"), S.n ? S.ok + " / " + S.n : "—", ""], [t("محاولات مرفوضة", "Refus"), NO, NO ? "bad" : ""], [t("✓ مُنعت", "✓ Bloqués"), NO + " / " + NO, "good"], [t("متصل الآن", "Connectés"), live() ? live().length : "—", "liv"]].map(function (y) { return '<div class="' + y[2] + '"><span>' + esc(y[0]) + '</span><b dir="ltr">' + esc(y[1]) + "</b></div>"; }).join("");
+    g("mkQ").innerHTML = "<h4>△ " + esc(t("الحماية · اليوم", "PROTECTION · AUJOURD’HUI")) + "</h4>" + [[t("برامج تعمل", "Applis en marche"), at ? run + " / " + L.length : "—", ""], [t("قواعد مقفلة", "Bases verrouillées"), S.n ? S.ok + " / " + S.n : "—", ""], [t("محاولات مرفوضة", "Refus"), NO, NO ? "bad" : ""], [t("✓ مُنعت", "✓ Bloqués"), NO + " / " + NO, "good"], [t("متصل الآن", "Connectés"), live() ? live().length : "—", "liv"], [t("رفع ↑ وجلب ↓ اليوم", "Envois ↑ réceptions ↓"), "↑ " + sumT("u") + "  ↓ " + sumT("d"), "liv"], [t("نسخ محدَّثة", "Versions à jour"), fresh() ? fresh().join(" / ") : "—", "liv"]].map(function (y) { return '<div class="' + y[2] + '"><span>' + esc(y[0]) + '</span><b dir="ltr">' + esc(y[1]) + "</b></div>"; }).join("");
     if (sel) { var o = opens(sel), last = rows().filter(function (x) { return x.k === "open" && x.app === sel; })[0], c = stateOf(sel);
       g("mkS").hidden = false; g("mkS").className = "mk-s " + c;
       g("mkS").innerHTML = "<div><b>" + esc(appLabel(sel)) + "</b><small>" + esc(c === "ok" ? t("يعمل، أجاب في ", "Fonctionne, réponse en ") + W[sel].ms + " ms" : c === "wait" ? t("معطيات لم تُرسل بعد: ", "Non envoyées : ") + pend(sel) : c === "bad" ? t("لم يُجب", "Sans réponse") : t("لم يُفحص", "Non contrôlé")) + "<br>" + esc(t("فُتح اليوم: ", "Ouvert aujourd’hui : ") + o.length + (last ? t("، آخر مرة ", ", dernière fois ") + when(last.at) : "")) + '</small></div><button type="button" data-mk-open="' + esc(sel) + '">' + esc(t("افتح", "Ouvrir")) + "</button>";
@@ -155,7 +192,7 @@ window.egtphMarkaz = function (K) {
       (ins && ins.textContent !== "—" ? li(id.className === "bad" ? "bad" : id.className === "old" ? "warn" : "ok", t("مفتش الحسابات", "Inspecteur"), ins.textContent, "") : "");
     g("mkH").textContent = t("يُسجَّل عنوان كل من يفتح صفحة الدخول أو يخطئ كلمة السر في برامجك، ويُحذف بعد 30 يوماً. المدينة تقريبية. من يهاجم Google مباشرة دون صفحاتك يرفضه Google ولا يظهر هنا.", "Toute adresse qui ouvre la page de connexion ou se trompe de mot de passe est notée, puis effacée après 30 jours. Ville approximative. Une attaque directe contre Google, sans passer par vos pages, n’apparaît pas ici.");
     g("mkC").setAttribute("aria-label", v[1]); g("mkL").innerHTML = L.map(function (i) { return '<button type="button" data-mk="' + esc(i) + '" aria-pressed="' + (sel === i) + '"><i class="' + stateOf(i) + '"></i>' + esc(appLabel(i)) + "</button>"; }).join("");
-    if (calm || still) draw();
+    moves(); if (calm || still) draw();
   }
 
   /* المشهد: سطح من آلاف النقاط يدور ويتموّج، ثم يقترب من مكان آخر حدث في السجل ويكتبه في بطاقة.
@@ -220,10 +257,10 @@ window.egtphMarkaz = function (K) {
     var N = dirs(), T = rows(), z0 = day0(), byApp = {}, shown = 0; hit = [];
     /* المثلثات: أحداث الأيام السابقة موزّعة، وأحداث اليوم تحت أشعة برنامجها */
     T.forEach(function (x) { var id = home0(x), key = id + x.at; if (!N[id] || birth < .8) return; if (x.at >= z0) { (byApp[id] = byApp[id] || []).push(x); return; } if (shown++ > 180) return; var q = near(N[id], key, .8), a = proj(V, q[0], q[1], q[2]); if (a[2] < (z > .5 ? .1 : -.4)) return; cx.globalAlpha = (a[2] > 0 ? .85 : .3); cx.lineWidth = 1.2; tri(a[0], a[1], mix(3, 4.6 * 1.5 / a[3], z), colOf(x), hash(key) > .4); });
-    land = null; if (birth < .8) { cx.globalAlpha = 1; return; } var focus = goal && goal.id, bf = (birth - .8) * 5, LB = [];
+    land = null; var POS = {}; if (birth < .8) { cx.globalAlpha = 1; return; } var focus = goal && goal.id, bf = (birth - .8) * 5, LB = [];
     Object.keys(N).map(function (id) { var n = N[id], a = proj(V, n[0] * 1.42, n[1] * 1.42, n[2] * 1.42); return { id: id, n: n, a: a }; }).sort(function (a, b) { return a.a[2] - b.a[2]; }).forEach(function (o) {
       var id = o.id, a = o.a, E = (byApp[id] || []).slice(0, 14), st = id === HUB ? "ok" : stateOf(id), on = id === focus && z > .3, front = a[2] > -.1, f = (front ? 1 : .32 * (1 - z)) * bf, hot = beams.filter(function (b) { return b.id === id; })[0], g0 = hot ? Math.min(1, (Date.now() - hot.at) / 700) : 1;
-      if (z > .5 && !front) return; if (focus && !on) f *= 1 - .55 * z; var red = st === "bad" || E.some(function (x) { return x.k === "no"; }), c = red ? RED : E.length ? OR : COL[st];
+      POS[id] = [a[0], a[1]]; if (z > .5 && !front) return; if (focus && !on) f *= 1 - .55 * z; var red = st === "bad" || E.some(function (x) { return x.k === "no"; }), c = red ? RED : E.length ? OR : COL[st];
       cx.globalCompositeOperation = "lighter";
       E.forEach(function (x, j) {
         var q = near(o.n, id + x.at, on ? .34 : .3), b = proj(V, q[0], q[1], q[2]), ex = mix(a[0], b[0], j ? 1 : g0), ey = mix(a[1], b[1], j ? 1 : g0), cc = colOf(x) === GR ? OR : colOf(x);
@@ -244,6 +281,7 @@ window.egtphMarkaz = function (K) {
       if (id !== HUB) hit.push([a[0], a[1], id, a[2]]);
     });
     if (land && z > .6) reticle(land[0], land[1], 15, card ? card.c : OR, (z - .6) * 2.5);
+    hubs(V, w, h, POS);
     /* خط من الحدث إلى بطاقته */
     var cd = g("mkCard"); if (land && card && z > .55 && cd && !(land[0] > cd.offsetLeft && land[1] > cd.offsetTop)) { var x1 = cd.offsetLeft, y1 = cd.offsetTop, on1 = land[0] < x1 ? x1 : Math.min(land[0], x1 + cd.offsetWidth - 10), y2 = land[0] < x1 ? Math.max(y1 + 8, Math.min(land[1], y1 + cd.offsetHeight - 8)) : y1; cx.globalAlpha = (z - .55) / .45; cx.strokeStyle = card.c; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(land[0], land[1]); cx.lineTo(on1, y2); cx.stroke(); cx.fillStyle = "#ffffff"; cx.fillRect(on1 - 2.5, y2 - 7, 5, 14); }
     cx.globalAlpha = 1; sec.style.setProperty("--mkz", z.toFixed(3));
@@ -314,6 +352,100 @@ window.egtphMarkaz = function (K) {
   cv.addEventListener("pointercancel", function () { drag = null; });
   cv.addEventListener("pointerup", function (e) { var d = drag; drag = null; if (!d || d.m > 6) return; var b = cv.getBoundingClientRect(), z = b.width / cv.clientWidth || 1, x = (e.clientX - b.left) / z, y = (e.clientY - b.top) / z, best = null, bd = 34; hit.forEach(function (o) { var q = Math.hypot(o[0] - x, o[1] - y) - o[3] * 6; if (q < bd) { bd = q; best = o[2]; } }); sel = best; paint(); pickView(); });
 
+  /* ── حركة البرامج: Firebase وGitHub والتحديث ── */
+  var FL = window.egtphFlow, GH = null, ghAt = 0, ghBusy = false, ghBad = false, VR = {}, vrFor = "", vrBusy = false, vrAt = 0, vrTry = 0, JB = {}, mvAll = false, jobRefs = [];
+  function idOf(f) { if (!f || f === HUB || f === "apps") return HUB; return list().filter(function (i) { return folder(i) === f || i === f; })[0] || null; }
+  function nameOf(i) { return i === HUB ? t("لوحة البرامج", "Tableau") : appLabel(i); }
+  function tot(i) { var T = FL ? FL.tot() : {}; return T[i === HUB ? HUB : folder(i)] || (i === "amana" && T.amana) || null; }
+  function flows(ms) { var n = Date.now(); return !FL ? [] : FL.list().filter(function (f) { return f.ok === null ? n - f.at < 3e4 : n - (f.end || f.at) < ms; }).map(function (f) { return { i: idOf(f.a), d: f.d, ok: f.ok, at: f.at, n: f.n }; }).filter(function (f) { return f.i; }); }
+  function running() { return GH ? GH.runs.filter(function (r) { return r.st !== "completed"; }) : []; }
+  function deploying() { return running().some(function (r) { return /^pages build|بوابة النشر/i.test(r.n); }); }
+  function runName(n) { return /^pages build/i.test(n) ? t("نشر الموقع", "Publication du site") : n.replace(/^EGTPH\s*/, ""); }
+  function git() {
+    if (!owner() || K.viewer || document.hidden || navigator.onLine === false || ghBusy || Date.now() - ghAt < 45e3) return; ghBusy = true; ghAt = Date.now();
+    K.tok().then(function (tk) { if (!tk) throw 0; return post("git", {}, tk); }).then(function (x) { if (!x.ok) throw 0; return x.json(); }).catch(direct).then(function (g0) { GH = g0; ghBad = false; ghBusy = false; paint(); versions(); }).catch(function () { ghBusy = false; ghBad = true; paint(); });
+  }
+  /* إن رُفض الخادم: من الهاتف إلى GitHub مباشرة (مستودع عام، بلا مفتاح)، مرة كل 6 دقائق على الأكثر */
+  function direct() {
+    var z = rd("egtph_gh_direct", 0), B = "https://api.github.com/repos/EGTPH-ABDI/egtph-abdi.github.io", C = rd("egtph_gh_files", {}); if (Date.now() - z < 36e4) { if (GH) return GH; throw 0; } wr("egtph_gh_direct", Date.now());
+    var q = function (p) { return fetch(B + p, { headers: { Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    return Promise.all([q("/commits?sha=main&per_page=6"), q("/actions/runs?per_page=12"), q("/git/trees/main?recursive=1")]).then(function (x) {
+      return Promise.all(x[0].slice(0, 4).filter(function (c) { return !C[c.sha]; }).map(function (c) { return q("/commits/" + c.sha).then(function (y) { C[c.sha] = (y.files || []).map(function (f) { return f.filename.split("/")[0]; }).filter(function (f, i, a) { return f[0] !== "." && a.indexOf(f) === i; }); }).catch(function () {}); })).then(function () {
+        var tree = {}, K0 = {}; x[2].tree.forEach(function (f) { if (f.type === "blob" && /\.(html|js|css|webmanifest)$/.test(f.path) && !/^(\.|vendor\/)/.test(f.path)) tree[f.path] = f.sha; }); x[0].forEach(function (c) { if (C[c.sha]) K0[c.sha] = C[c.sha]; }); wr("egtph_gh_files", K0);
+        return { at: Date.now(), head: x[2].sha, tree: tree, commits: x[0].map(function (c) { return { s: c.sha.slice(0, 7), m: c.commit.message.split("\n")[0].slice(0, 140), at: Date.parse(c.commit.committer.date), p: C[c.sha] || null }; }), runs: x[1].workflow_runs.map(function (r) { return { n: r.name, b: r.head_branch, st: r.status, c: r.conclusion, at: Date.parse(r.run_started_at || r.created_at), up: Date.parse(r.updated_at), s: r.head_sha.slice(0, 7) }; }) };
+      }); });
+  }
+  /* هل ما على هذا الجهاز هو المنشور؟ تُقارن بصمة كل ملف محفوظ (sha1 كما يحسبها git) مع GitHub. الناقص يُحدَّث وحده. */
+  function sha(buf) { var h = new TextEncoder().encode("blob " + buf.byteLength + "\0"), a = new Uint8Array(h.length + buf.byteLength); a.set(h); a.set(new Uint8Array(buf), h.length); return crypto.subtle.digest("SHA-1", a).then(function (d) { return Array.prototype.map.call(new Uint8Array(d), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }); }
+  function versions(again) {
+    if (!GH || vrBusy || !window.caches || !crypto.subtle || (!again && vrFor === GH.head && !(vrTry < 6 && Date.now() - vrAt > 9e4 && Object.keys(VR).some(function (i) { return VR[i].old.length || VR[i].miss; })))) return Promise.resolve(); vrBusy = true; vrTry = vrFor === GH.head ? vrTry + (again ? 0 : 1) : 0; vrAt = Date.now(); var N = {}, jobs = [];
+    [HUB].concat(list()).forEach(function (i) { N[i] = { n: 0, old: [], miss: i !== HUB }; });
+    return caches.keys().then(function (ks) { return ks.length ? caches.open(ks[ks.length - 1]) : null; }).then(function (c) {
+      if (!c) { N = {}; return; }
+      return c.keys().then(function (rq) {
+        rq.forEach(function (q) { var u = new URL(q.url), p, i; if (u.origin !== location.origin || u.search) return; p = decodeURIComponent(u.pathname.slice(1)); if (!p || /\/$/.test(p)) p += "index.html"; if (p === "index.html" || !GH.tree[p]) return; i = p.indexOf("/") < 0 ? HUB : idOf(p.split("/")[0]); if (!i || !N[i]) return; jobs.push([q, p, i]); });
+        return jobs.reduce(function (z, j) { return z.then(function () { return c.match(j[0]); }).then(function (r) { return r ? r.arrayBuffer() : null; }).then(function (b) { return b && sha(b); }).then(function (h) { if (!h) return; var x = N[j[2]]; x.n++; if (/index\.html$/.test(j[1])) x.miss = false; if (h !== GH.tree[j[1]]) x.old.push(j[0].url); }).catch(function () {}); }, Promise.resolve());
+      });
+    }).then(function () { VR = N; vrFor = GH.head; vrBusy = false; paint(); if (!again) return renew(); }).catch(function () { vrBusy = false; });
+  }
+  function renew() { /* تنزيل الناقص مرة واحدة لكل نشرة؛ عامل الخدمة يحفظه */
+    var L = Object.keys(VR).filter(function (i) { return VR[i].old.length || (VR[i].miss && i !== HUB); }); if (!L.length || !navigator.serviceWorker || !navigator.serviceWorker.controller || (navigator.connection && navigator.connection.saveData)) return;
+    return L.reduce(function (z, i) { return z.then(function () { VR[i].now = Date.now(); paint(); var us = VR[i].old.slice(); if (VR[i].miss) us.push(new URL(folder(i) + "/", location.href).href); return Promise.all(us.map(function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { return r.blob(); }).catch(function () {}); })); }).then(function () { VR[i].now = 0; VR[i].got = Date.now(); }); }, Promise.resolve()).then(function () { return new Promise(function (k) { setTimeout(k, 1500); }); }).then(function () { return versions(true); });
+  }
+  function jobs0() { /* مهام GitHub السرية: تكتب وقتها في Firebase */
+    jobRefs.forEach(function (r) { try { r.off(); } catch (e) {} }); jobRefs = []; var d = new Date(), k = function (x) { return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate()); };
+    [["push", "_push_state/lastRun"], ["insp", "_inspector/at"], ["back", "_backup/days/" + k(d) + "/at"], ["back", "_backup/days/" + k(new Date(d - DAY)) + "/at"]].forEach(function (x) { try { var r = firebase.database().ref("egtph-apps/" + x[1]); jobRefs.push(r); r.on("value", function (s) { var v = s.val(); v = typeof v === "number" ? v : Date.parse(v); if (v) { JB[x[0]] = Math.max(JB[x[0]] || 0, v); moves(); } }, function () {}); } catch (e) {} });
+  }
+  function ago(x) { var s = Math.max(0, Math.round((Date.now() - x) / 1e3)); return s < 5 ? t("الآن", "à l’instant") : s < 60 ? t("قبل " + s + " ث", "il y a " + s + " s") : s < 3600 ? t("قبل " + Math.round(s / 60) + " د", "il y a " + Math.round(s / 60) + " min") : when(x); }
+  function bytes(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : n > 1024 ? Math.round(n / 1024) + " KB" : n + " B"; }
+  function moveOf(i) { /* [اللون، الحركة، النسخة، الأولوية، الوقت] */
+    var A = flows(4e3).filter(function (f) { return f.i === i; }), T = tot(i), P = i === HUB ? 0 : pend(i), v = VR[i], a, b, c = "", pr = 0, up = A.filter(function (f) { return f.d === "up"; })[0], dn = A.filter(function (f) { return f.d === "down"; })[0], bad = A.some(function (f) { return f.ok === false; });
+    if (P) { a = t("لم يُرسل بعد: ", "Non envoyé : ") + P; c = "wait"; pr = 6; }
+    else if (bad) { a = t("طلب إلى Firebase فشل", "Échec vers Firebase"); c = "bad"; pr = 6; }
+    else if (up) { a = t("↑ يرفع إلى Firebase", "↑ Envoie vers Firebase") + (up.n ? " (" + bytes(up.n) + ")" : ""); c = "go"; pr = 5; }
+    else if (dn) { a = t("↓ يجلب من Firebase", "↓ Reçoit de Firebase"); c = "ok"; pr = 5; }
+    else if (T && (T.lu || T.ld)) { a = [T.lu ? t("↑ آخر رفع ", "↑ envoi ") + ago(T.lu) + " (" + T.u + ")" : "", T.ld ? t("↓ آخر جلب ", "↓ réception ") + ago(T.ld) + " (" + T.d + ")" : ""].filter(Boolean).join(" · "); pr = 1; }
+    else a = t("لا حركة اليوم على هذا الجهاز", "Aucun mouvement aujourd’hui sur cet appareil");
+    if (!v) b = vrBusy ? t("تُفحص النسخة", "Vérification de la version") : t("النسخة لم تُفحص", "Version non vérifiée");
+    else if (v.now) { b = t("⟳ يُحدَّث الآن من GitHub", "⟳ Mise à jour depuis GitHub"); c = c || "go"; pr = Math.max(pr, 5.5); }
+    else if (v.old.length) { b = deploying() ? t("نسخة جديدة تُنشر الآن على GitHub", "Nouvelle version en cours de publication") : t("ناقص: ", "Incomplet : ") + v.old.length + t(" من ملفاته قديمة على هذا الجهاز", " fichier(s) ancien(s) sur cet appareil"); c = c || "wait"; pr = Math.max(pr, 4); }
+    else if (v.miss) { b = t("غير محفوظ على هذا الجهاز بعد", "Pas encore enregistré sur cet appareil"); c = c || "wait"; pr = Math.max(pr, 3); }
+    else b = v.got && Date.now() - v.got < 36e5 ? t("✓ حُدّث ", "✓ Mis à jour ") + ago(v.got) : t("✓ آخر نسخة", "✓ Dernière version");
+    return [c || (v ? "ok" : ""), a, b, pr, T ? Math.max(T.lu, T.ld) : 0];
+  }
+  function edited(i) { if (!GH) return 0; var f = i === HUB ? /^(apps\.html|sw\.js|egtph-)/ : null, c = GH.commits.filter(function (x) { return x.p && x.p.some(function (p) { return f ? f.test(p) : p === folder(i); }); })[0]; return c ? c.at : 0; }
+  function touched(c) { return (c.p || []).map(function (p) { return idOf(p) && p.indexOf(".") < 0 ? idOf(p) : /^(apps\.html|sw\.js|egtph-)/.test(p) ? HUB : null; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
+  function fresh() { var k = Object.keys(VR); return k.length ? [k.filter(function (i) { return !VR[i].old.length && !VR[i].miss; }).length, k.length] : null; }
+  function moves() {
+    if (sec.hidden || !g("mkMv")) return; var L = [HUB].concat(list()).map(function (i) { return { i: i, m: moveOf(i) }; }).sort(function (a, b) { return b.m[3] - a.m[3] || b.m[4] - a.m[4]; }), S = mvAll ? L : L.filter(function (x, j) { return j < 5 || x.m[3] >= 3; }), V = fresh();
+    g("mkMT").textContent = t("حركة البرامج", "Mouvements des applis") + (V ? t("، محدَّث ", ", à jour ") + V[0] + "/" + V[1] : "");
+    g("mkMv").innerHTML = S.map(function (x) { var e = edited(x.i); return '<li><i class="' + x.m[0] + (x.m[3] >= 5 ? " pl" : "") + '"></i><span><b>' + esc(nameOf(x.i)) + "</b><small>" + esc(x.m[1]) + "<br>" + esc(x.m[2] + (e ? t("، عُدّل ", ", modifié ") + when(e) : "")) + "</small></span></li>"; }).join("");
+    g("mkAll").textContent = mvAll ? t("الأهم فقط", "L’essentiel") : t("كل البرامج", "Toutes les applis"); g("mkAll").hidden = L.length <= S.length && !mvAll;
+    var oth = (live() || []).filter(function (x) { return x.d !== SV.me && x.f; }).map(function (x) { return li("go", x.dev + "، " + x.city, x.f.split(",").map(function (y) { var q = y.split(":"), n = idOf(q[0]); return n ? nameOf(n) + (+q[1] ? " ↑" + q[1] : "") + (+q[2] ? " ↓" + q[2] : "") + (+q[3] ? t(" فشل ", " échec ") + q[3] : "") : ""; }).filter(Boolean).join(" · "), ""); }).join("");
+    g("mkOt").innerHTML = oth; g("mkOt").hidden = !oth;
+    g("mkGT").textContent = "GitHub"; var run = running(), J = [["push", t("مهمة الإشعارات والآجال: قرأت Firebase وكتبت", "Tâche alertes et délais")], ["back", t("النسخ الاحتياطي: جلب كل القواعد وحفظها", "Sauvegarde de toutes les bases")], ["insp", t("المفتش: فحص البرامج وكتب النتيجة", "Inspecteur")]].filter(function (x) { return JB[x[0]]; });
+    g("mkGh").innerHTML = (!GH ? "<li><span><small>" + esc(ghBad ? t("تعذّر الوصول إلى GitHub، يعيد وحده كل دقيقة", "GitHub injoignable, nouvel essai chaque minute") : t("يقرأ حركة GitHub", "Lecture de GitHub")) + "</small></span></li>" : "") +
+      run.slice(0, 3).map(function (r) { return li("go pl", "⟳ " + runName(r.n), t("تعمل الآن", "En cours"), hm(r.at)); }).join("") +
+      (GH ? GH.commits.slice(0, 4).map(function (c) { var w = touched(c); return li("ok", c.m, w.length ? w.map(nameOf).join("، ") : t("ملفات مشتركة", "Fichiers communs"), when(c.at)); }).join("") : "") +
+      J.map(function (x) { return li(Date.now() - JB[x[0]] < 15e4 ? "go pl" : "ok", x[1], ago(JB[x[0]]), hm(JB[x[0]])); }).join("");
+  }
+  function sumFlow() { /* يُرسل مع النبضة: ما جرى على هذا الجهاز في آخر دقيقة ونصف */
+    var o = {}; flows(9e4).forEach(function (f) { if (f.d === "look") return; var k = f.i === HUB ? "apps" : f.i, x = o[k] || (o[k] = [0, 0, 0]); x[f.ok === false ? 2 : f.d === "up" ? 0 : 1]++; }); return Object.keys(o).slice(0, 10).map(function (k) { return k + ":" + o[k].join(":"); }).join(",");
+  }
+  /* في المشهد: عقدتا Firebase وGitHub، وأشعة تسير في اتجاه الحركة الحقيقية فقط */
+  function hubs(V, w, h, POS) {
+    var wide = w > 700, al = birth < .8 ? 0 : (birth - .8) * 5 * (1 - .6 * cam.z); if (al <= .02) return; var fb = wide ? [w * .15, h * .2] : [44, 142], gh = wide ? [w * .72, h * .13] : [w - 44, 142], FW = flows(4500), run = running(), now = Date.now(), i;
+    var arc = function (a, b, c, n, s) { var mx = (a[0] + b[0]) / 2 + (b[1] - a[1]) * .22 * s, my = (a[1] + b[1]) / 2 - (b[0] - a[0]) * .22 * s; cx.strokeStyle = c; cx.globalAlpha = al * .18; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.quadraticCurveTo(mx, my, b[0], b[1]); cx.stroke(); cx.globalAlpha = al * .75; cx.lineWidth = 1.2; cx.stroke();
+      for (i = 0; i < n; i++) for (var j = 0; j < 5; j++) { var u = (tick * .75 + i / n) % 1 - j * .022; if (u < 0) continue; cx.globalAlpha = al * (1 - j * .19); cx.fillStyle = j ? c : "#ffffff"; cx.beginPath(); cx.arc((1 - u) * (1 - u) * a[0] + 2 * u * (1 - u) * mx + u * u * b[0], (1 - u) * (1 - u) * a[1] + 2 * u * (1 - u) * my + u * u * b[1], 3.1 - j * .45, 0, 6.3); cx.fill(); } };
+    cx.save(); cx.globalCompositeOperation = "lighter"; var Gp = {}; FW.forEach(function (f) { var k = f.i + "|" + (f.ok === false ? "bad" : f.d); (Gp[k] = Gp[k] || []).push(f); });
+    Object.keys(Gp).forEach(function (k) { var q = k.split("|"), p = POS[q[0]]; if (!p) return; var c = q[1] === "bad" ? RED : q[1] === "up" ? OR : q[1] === "down" ? "#56e6ff" : "#7f8fd0", n = Math.min(4, Gp[k].length); if (q[1] === "up" || q[1] === "bad") arc(p, fb, c, n, 1); else arc(fb, p, c, n, -1); });
+    Object.keys(VR).forEach(function (k) { if (VR[k].now && POS[k]) arc(gh, POS[k], "#b99cff", 4, 1); }); var J = Object.keys(JB).some(function (k) { return now - JB[k] < 15e4; }); if (J) arc(gh, fb, "#8fd0ff", 3, 1);
+    [[fb, "Firebase", "#ffb03b", FW.some(function (f) { return f.d !== "look"; }) || J], [gh, "GitHub", "#c9b6ff", run.length || J || Object.keys(VR).some(function (k) { return VR[k].now; })]].forEach(function (q) { var p = q[0], r = 13; cx.globalCompositeOperation = "lighter"; cx.fillStyle = q[2]; cx.globalAlpha = al * (q[3] ? .32 : .13); cx.beginPath(); cx.arc(p[0], p[1], r * (q[3] ? 2 + .25 * Math.sin(tick * 5) : 1.7), 0, 6.3); cx.fill(); cx.globalAlpha = al; cx.strokeStyle = q[2]; cx.lineWidth = 1.8; cx.beginPath(); for (i = 0; i < 6; i++) { var A = i * 1.0472 + (q[3] ? tick * 1.4 : .52); cx[i ? "lineTo" : "moveTo"](p[0] + Math.cos(A) * r, p[1] + Math.sin(A) * r); } cx.closePath(); cx.stroke(); cx.globalAlpha = al * .95; cx.beginPath(); cx.arc(p[0], p[1], 4.2, 0, 6.3); cx.fill(); if (q[3]) reticle(p[0], p[1], 19, q[2], al); });
+    cx.globalCompositeOperation = "source-over"; cx.textAlign = "center"; var up = FW.filter(function (f) { return f.d === "up"; }).pop(), dn = FW.filter(function (f) { return f.d === "down"; }).pop();
+    var tx = function (p, L) { L.forEach(function (s, j) { if (!s) return; cx.font = (j ? "500 11.5px" : "600 13px") + ' "IBM Plex Sans Arabic",sans-serif'; cx.direction = K.lang === "fr" || !j ? "ltr" : "rtl"; var m = cx.measureText(s).width / 2 + 3, x = Math.max(m, Math.min(w - m, p[0])); cx.globalAlpha = al; cx.lineWidth = 4; cx.strokeStyle = "#070b18"; cx.strokeText(s, x, p[1] + 38 + j * 17); cx.fillStyle = j ? "#d5e3f7" : "#ffffff"; cx.fillText(s, x, p[1] + 38 + j * 17); }); };
+    tx(fb, ["Firebase", up ? "↑ " + nameOf(up.i) : "", dn ? "↓ " + nameOf(dn.i) : ""]); tx(gh, ["GitHub", deploying() ? t("⟳ ينشر الآن", "⟳ publie") : run.length ? t("⟳ يفحص الآن", "⟳ contrôle") : Object.keys(VR).filter(function (k) { return VR[k].now; }).map(function (k) { return "⟳ " + nameOf(k); })[0] || ""]); cx.restore();
+  }
+
   sec.addEventListener("click", function (e) { var b = e.target.closest("[data-mk]"); if (b) { sel = sel === b.dataset.mk ? null : b.dataset.mk; paint(); pickView(); return; } b = e.target.closest("[data-mk-open]"); if (b) { if (full) setFull(false); openApplication(b.dataset.mkOpen); } });
   g("mkGo").onclick = check; g("mkStop").onclick = function () { still = !still; birth = 1; if (still && card) { typed = 999; type(); } paint(); start(); };
   document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); }); window.addEventListener("online", check); window.addEventListener("offline", paint);
@@ -327,13 +459,14 @@ window.egtphMarkaz = function (K) {
       if (ref) { try { ref.off(); } catch (e) {} ref = null; } R = []; seen = null; logOk = null;
       if (!u) return paint();
       setTimeout(function () {
-        enter(); paint(); beat(); if (!owner()) return;
+        enter(); paint(); beat(); if (!owner()) return; git(); jobs0();
         try { ref = firebase.database().ref("_log").orderByChild("at").limitToLast(400); ref.on("value", function (s) { var a = [], ks = {}; s.forEach(function (c) { var v = c.val(); if (v && v.at) { a.push(parse(v)); ks[c.key] = v; } }); if (seen) Object.keys(ks).forEach(function (k) { var y; if (!seen[k] && (y = parse(ks[k])).k === "open") beams.push({ id: y.app, at: Date.now() }); }); seen = ks; R = a; logOk = true; paint(); warn(); }, function () { logOk = false; paint(); }); } catch (e) { logOk = false; paint(); }
       }, 400);
     });
   }
-  setInterval(beat, 6e4); document.addEventListener("visibilitychange", function () { if (!document.hidden) beat(); });
+  setInterval(beat, 6e4); setInterval(function () { if (running().length || Date.now() - ghAt > 15e4) git(); }, 5e4); setInterval(function () { if (vis && !document.hidden && !K.active) moves(); }, 5e3);
+  if (FL) FL.on(function () { if (!K.active && !document.hidden) { moves(); if (calm || still) draw(); } }); g("mkAll").onclick = function () { mvAll = !mvAll; moves(); }; document.addEventListener("visibilitychange", function () { if (!document.hidden) { beat(); git(); } });
   setTimeout(function () { var a = g("authGate"); if (!K.user && a && a.classList.contains("show")) try { post("knock", { k: "gate", w: "dashboard" }).catch(function () {}); } catch (e) {} }, 5000);
   attach(); setInterval(function () { if (vis && !document.hidden && !K.active) check(); else paint(); }, 3e5);
-  window.egMarkaz = { K: K, sv: function (d) { SV = d; svAt = Date.now(); svBad = false; paint(); warn(); }, risk: risk, tries: tries, rows: function (a) { R = a.map(parse); logOk = true; paint(); warn(); }, set: function (w, d, ai) { W = w; D = d; AI = ai; at = Date.now(); busy = false; paint(); warn(); }, check: check, verdict: verdict, enter: enter, pick: function (i) { sel = i; paint(); pickView(); }, full: setFull, step: step, draw: draw, cam: cam };
+  window.egMarkaz = { K: K, git0: function () { ghAt = 0; ghBusy = false; git(); }, gh: function (d, v) { GH = d; ghAt = Date.now(); vrFor = d.head; if (v) VR = v; paint(); }, moveOf: moveOf, versions: versions, sha: sha, job: function (k, v) { JB[k] = v; moves(); }, sv: function (d) { SV = d; svAt = Date.now(); svBad = false; paint(); warn(); }, risk: risk, tries: tries, rows: function (a) { R = a.map(parse); logOk = true; paint(); warn(); }, set: function (w, d, ai) { W = w; D = d; AI = ai; at = Date.now(); busy = false; paint(); warn(); }, check: check, verdict: verdict, enter: enter, pick: function (i) { sel = i; paint(); pickView(); }, full: setFull, step: step, draw: draw, cam: cam };
 };
