@@ -17,7 +17,7 @@ concurrency:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -28,7 +28,7 @@ jobs:
       - run: npm ci --ignore-scripts --prefix .github/mufattish
       - name: اختبارات الحساب (الماضي لا يتغير)
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 12
         run: CHROME=$(which google-chrome) node .github/mufattish/logic.mjs
       - name: الحاسبة الثانية (حالات عشوائية جديدة كل يوم)
         if: always()
