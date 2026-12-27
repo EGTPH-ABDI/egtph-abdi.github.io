@@ -194,6 +194,7 @@
         })
           .catch(function (err) {
             errBox.textContent = errText(err && err.message);
+            try { if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|TOO_MANY/.test(String(err && err.message))) { var rq = JSON.parse(localStorage.getItem("egtph_refused_q")) || []; rq.push({ at: Date.now(), w: String(opts.appId || "").slice(0, 20) }); localStorage.setItem("egtph_refused_q", JSON.stringify(rq.slice(-40))); } } catch (x) {}
             passInput.value = "";
             passInput.focus();
           });

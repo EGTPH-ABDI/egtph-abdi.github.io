@@ -536,6 +536,15 @@ html[dir=ltr] .alert-compact-main b{text-align:left}
         <div class="section-head"><h2 data-ar="البرامج" data-fr="Applications">البرامج</h2><div class="section-actions"><button class="chip" id="favoriteFilter">☆ <span data-ar="المفضلة" data-fr="Favoris">المفضلة</span></button></div></div>
         <div class="categorybar" id="categoryBar"></div>
         <div class="app-grid" id="appGrid"></div>
+        <section id="markazSection" class="mk" hidden aria-labelledby="mkT">
+          <div class="mk-h"><h2 id="mkT">مركز المراقبة</h2><p class="mk-v off" id="mkV" role="status"><i></i><span>—</span></p></div>
+          <div class="mk-b"><canvas id="mkG" aria-hidden="true"></canvas><canvas id="mkC" role="img"></canvas><div class="mk-n" id="mkN"></div><div class="mk-card" id="mkCard" aria-hidden="true"></div><div class="mk-q" id="mkQ"></div></div>
+          <div class="mk-s" id="mkS" hidden></div>
+          <div class="mk-l" id="mkL"></div>
+          <div class="mk-g"><div><h3 id="mkFT">ماذا يحدث</h3><ul id="mkF"></ul></div><div><h3 id="mkPT">الحماية</h3><ul id="mkP"></ul></div></div>
+          <p class="mk-x" id="mkH"></p>
+          <div class="mk-a"><button type="button" id="mkGo">افحص الآن</button><button type="button" id="mkStop">أوقف الحركة</button></div>
+        </section>
       </div>
     </section>
 
@@ -552,7 +561,7 @@ html[dir=ltr] .alert-compact-main b{text-align:left}
 <div class="toast" id="toast"></div>
 
 <script src="egtph-clean.js"></script><script>(function(){try{if(window.top!==window.self){var same=false;try{same=window.top.location.origin===location.origin}catch(e){}if(!same){document.documentElement.style.visibility="hidden";try{window.top.location.replace(location.href)}catch(e){}}}}catch(e){}})();</script>
-<script src="egtph-company.js"></script><script src="egtph-password.js"></script><script src="egtph-package.js" defer></script><script src="egtph-assistant.js?v=20261223b" defer></script>
+<script src="egtph-company.js"></script><script src="egtph-password.js"></script><script src="egtph-markaz.js"></script><script src="egtph-package.js" defer></script><script src="egtph-assistant.js?v=20261223b" defer></script>
 <script src="vendor/firebase/firebase-app-compat.js"></script>
 <script src="vendor/firebase/firebase-auth-compat.js"></script>
 <script src="vendor/firebase/firebase-database-compat.js"></script>
@@ -938,9 +947,15 @@ setZoom(uiZoom);if(localStorage.getItem(FOCUS_KEY)==="1")focus(true);render();in
 
 /* سجل النشاط: يُكتب في egtph-apps/_log (المالك يقرأ، الكل يكتب سطره فقط حسب القاعدة) */
 function logActivity(id){try{if(!window.firebase||!currentUser)return;firebase.database().ref("_log").push({uid:currentUser.uid,who:isViewer?"viewer":"owner",app:String(id).slice(0,60),at:firebase.database.ServerValue.TIMESTAMP,ua:(/iPhone|iPad/.test(navigator.userAgent)?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC")}).catch(function(){})}catch(e){}}
-function activityModal(){modal(t("🕘 سجل النشاط","🕘 Journal d’activité"),'<div id="actList" class="lock-setup"><p class="st">'+esc(t("جارٍ التحميل…","Chargement…"))+'</p></div>');firebase.database().ref("_log").orderByChild("at").limitToLast(100).once("value").then(function(snap){var rows=[];snap.forEach(function(c){rows.push(c.val()||{})});rows.reverse();var el=document.getElementById("actList");if(!el)return;if(!rows.length){el.innerHTML='<p class="st">'+esc(t("لا يوجد نشاط مسجّل بعد.","Aucune activité enregistrée."))+'</p>';return}el.innerHTML='<table class="alert-table" style="min-width:0"><thead><tr><th>'+esc(t("التاريخ","Date"))+'</th><th>'+esc(t("الحساب","Compte"))+'</th><th>'+esc(t("البرنامج","Application"))+'</th><th>'+esc(t("الجهاز","Appareil"))+'</th></tr></thead><tbody>'+rows.map(function(r){var d=r.at?new Date(r.at):null;return '<tr><td style="font-family:var(--mono);direction:ltr">'+esc(d?d.toLocaleString(lang==="fr"?"fr-FR":"ar-DZ-u-nu-latn"):"—")+'</td><td>'+esc(r.who==="viewer"?t("حساب العرض","Lecture"):t("المسير","Gérant"))+'</td><td>'+esc(app(r.app)?appLabel(r.app):r.app||"—")+'</td><td>'+esc(r.ua||"")+'</td></tr>'}).join("")+'</tbody></table>'}).catch(function(){var el=document.getElementById("actList");if(el)el.innerHTML='<p class="st">'+esc(t("تعذّرت القراءة (تحقق من قاعدة _log في Firebase).","Lecture impossible (vérifiez la règle _log)."))+'</p>'})}
+function activityModal(){modal(t("🕘 سجل النشاط","🕘 Journal d’activité"),'<div id="actList" class="lock-setup"><p class="st">'+esc(t("جارٍ التحميل…","Chargement…"))+'</p></div>');firebase.database().ref("_log").orderByChild("at").limitToLast(100).once("value").then(function(snap){var rows=[];snap.forEach(function(c){rows.push(c.val()||{})});rows.reverse();var el=document.getElementById("actList");if(!el)return;if(!rows.length){el.innerHTML='<p class="st">'+esc(t("لا يوجد نشاط مسجّل بعد.","Aucune activité enregistrée."))+'</p>';return}el.innerHTML='<table class="alert-table" style="min-width:0"><thead><tr><th>'+esc(t("التاريخ","Date"))+'</th><th>'+esc(t("الحساب","Compte"))+'</th><th>'+esc(t("البرنامج","Application"))+'</th><th>'+esc(t("الجهاز","Appareil"))+'</th></tr></thead><tbody>'+rows.map(function(r){var d=r.at?new Date(r.at):null;return '<tr><td style="font-family:var(--mono);direction:ltr">'+esc(d?d.toLocaleString(lang==="fr"?"fr-FR":"ar-DZ-u-nu-latn"):"—")+'</td><td>'+esc(r.who==="viewer"?t("حساب العرض","Lecture"):t("المسير","Gérant"))+'</td><td>'+esc(app(r.app)?appLabel(r.app):window.egtphLogName&&egtphLogName(r.app)||r.app||"—")+'</td><td>'+esc(r.ua||"")+'</td></tr>'}).join("")+'</tbody></table>'}).catch(function(){var el=document.getElementById("actList");if(el)el.innerHTML='<p class="st">'+esc(t("تعذّرت القراءة (تحقق من قاعدة _log في Firebase).","Lecture impossible (vérifiez la règle _log)."))+'</p>'})}
 /* إشعارات عند وصول تنبيه عاجل جديد (والتطبيق مفتوح) */
 var __ra=receiveAlerts;receiveAlerts=function(p){var before={};try{Object.keys(state.alerts||{}).forEach(function(k){before[k]=1})}catch(e){}__ra(p);try{Object.keys(state.alerts||{}).forEach(function(k){var a=state.alerts[k];if(before[k]||!a||a.read||a.severity!=="critical")return;var title=String(a.title||t("تنبيه عاجل","Alerte urgente")),body=String(a.message||"");if(!notifyPhone("EGTPH — "+title,body,k,a.app))toast("🔔 "+title)})}catch(e){}};
+/* مركز المراقبة تحت البرامج (egtph-markaz.js) */
+(function(){if(!window.egtphMarkaz)return;var K={ids:ids,BUILTIN:BUILTIN,app:app,appLabel:appLabel,t:t,esc:esc,rdb:rdb,SSO_APPS:SSO_APPS,owner:OWNER_UID,logActivity:function(id){return firebase.database().ref("_log").push({uid:currentUser.uid,who:isViewer?"viewer":"owner",app:String(id).slice(0,60),at:firebase.database.ServerValue.TIMESTAMP,ua:(/iPhone|iPad/.test(navigator.userAgent)?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC")})},receiveAlerts:function(a){receiveAlerts(a)},openApplication:function(i){openApplication(i)},
+ get user(){return currentUser},get viewer(){return isViewer},get net(){return netPend||{}},get active(){return activeId},get lang(){return lang},get state(){return state}};
+ var ho=home,lu=lockUnlocked,le=loginError,tell=function(k,x){try{K.on&&K.on[k](x)}catch(e){}};
+ home=function(){ho.apply(this,arguments);tell("home")};lockUnlocked=function(){lu.apply(this,arguments);tell("unlock")};loginError=function(e){tell("refused",e);return le.apply(this,arguments)};
+ try{egtphMarkaz(K)}catch(e){}})();
 /* حالة الشبكة والإرسال: دون إنترنت / لم يُرسل بعد / أُرسل */
 var netPend={};function netPill(){var el=document.getElementById("netPill");if(!el){el=document.createElement("div");el.id="netPill";el.style.cssText="flex:none;padding:7px 12px;font-size:.8rem;line-height:1.5;font-weight:600;text-align:center;display:none;z-index:19";document.querySelector("#shell>.topbar").insertAdjacentElement("afterend",el)}return el}
 /* البرنامج يعرّف نفسه بمجلده (egtph-rh، Semaine)، واللوحة تكتب اسمه */
@@ -1303,6 +1318,27 @@ function attach(){if(!window.firebase||!firebase.apps||!firebase.apps.length){re
 g("inspBar").onclick=show;window.egInspector={set:function(v){I=v;bar()},show:show};setInterval(bar,6e5);attach();
 })();
 </script>
+
+<style id="egtph-markaz-css">
+.mk-cw small{text-align:start}
+.mk{margin:32px 0 8px;border:1px solid var(--line2);border-radius:16px;background:#0b0d10;color:var(--text);overflow:hidden}.mk[hidden],html.viewer .mk{display:none}
+.mk h2{font-size:1.12rem;font-weight:600;margin:0}.mk h3{font-size:.95rem;font-weight:600;margin:0 0 4px}
+.mk-h{padding:16px 16px 0}.mk-v{display:flex;align-items:center;gap:9px;margin:4px 0 0;font-size:.92rem;line-height:1.6;color:#c6ccd5}
+.mk i{flex:none;width:9px;height:9px;border-radius:50%;background:#8b939e}.mk i.ok,.mk-v.ok i{background:#5fd6b4}.mk i.go,.mk i.warn,.mk i.wait,.mk-v.warn i{background:var(--gold)}.mk i.bad,.mk-v.bad i{background:#ff6257}.mk-v.bad{color:#ff9a92;font-weight:600}.mk-v.warn{color:#ffd27a}
+.mk-b{position:relative;height:620px;overflow:hidden;background:radial-gradient(120% 80% at 40% 40%,#15181d,#0b0d10 70%)}.mk canvas{position:absolute;inset:0;display:block;width:100%;height:100%}#mkC{touch-action:pan-y;cursor:grab}
+.mk-n{position:absolute;top:18px;right:16px;display:grid;gap:16px;pointer-events:none;opacity:calc(1 - var(--mkz,0)*1.6);transform:translateX(calc(var(--mkz,0)*40px))}.mk-n>div{display:flex;flex-direction:column-reverse}.mk-n b{font-size:2.7rem;font-weight:300;line-height:1.1;color:#ffb054;text-shadow:0 0 14px rgba(255,150,40,.55);font-variant-numeric:tabular-nums}.mk-n b.bad{color:#ff6a5e;text-shadow:0 0 14px rgba(255,70,50,.6)}.mk-n em{font-style:normal;font-weight:600;color:#ff9d3c}.mk-n small{text-shadow:0 0 5px #0b0d10,0 0 5px #0b0d10}.mk small{display:block;font-size:.8rem;line-height:1.6;color:#c6ccd5}
+.mk-card{position:absolute;top:43%;right:12px;width:min(68%,330px);padding:10px 12px 8px;border:1.5px solid var(--c,#ffa53a);background:rgba(12,14,18,.86);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;pointer-events:none}.mk-card.on{opacity:calc((var(--mkz,0) - .6)*3);transform:none}.mk-ch{font-size:.82rem;font-weight:600;color:#fff;margin-bottom:7px}
+.mk-cb{padding:9px 10px;border:1px solid #5b6b82;background:linear-gradient(160deg,#25303f,#1d2a4a)}.mk-cw{display:flex;align-items:center;gap:8px}.mk .mk-cw i{width:22px;height:22px;background:var(--c)}.mk-cw span{flex:1;min-width:0}.mk-cw b{display:block;font-size:.86rem;font-weight:600;line-height:1.4;color:#fff}.mk-cw em{flex:none;font-style:normal;font-size:.76rem;font-weight:600;color:var(--c);filter:brightness(1.15)}.mk-cb p{margin:8px 0 0;min-height:3.2em;font-size:.88rem;line-height:1.6;color:#eaf0f8}.mk-cb p.ty::after{content:"";display:inline-block;width:8px;height:1em;margin-inline-start:3px;vertical-align:-2px;background:#eaf0f8}
+.mk-cr{display:flex;align-items:baseline;gap:7px;padding-top:6px;font-size:.8rem;color:#d5dae2}.mk-cr u{flex:1;border-bottom:1px dotted #6c7583;text-decoration:none}.mk-cr span:last-child{color:var(--c);filter:brightness(1.15)}
+.mk-q::before{content:"";position:absolute;inset:-10px -16px;z-index:-1;background:rgba(11,13,16,.72);filter:blur(8px)}.mk-q{isolation:isolate;position:absolute;left:14px;bottom:12px;width:min(62%,260px);pointer-events:none;font-size:.82rem;text-shadow:0 0 5px #0b0d10}.mk-q h4{margin:0 0 4px;font-size:.82rem;font-weight:600;color:#ff9d3c}.mk-q div{display:flex;justify-content:space-between;line-height:1.75;color:#d5dae2}.mk-q b{font-weight:500;font-variant-numeric:tabular-nums}.mk-q .bad b{color:#ff6a5e}.mk-q .good{color:#5be3a0;border-bottom:2px solid #35c98a}
+.mk-s{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 16px 0;padding:12px 14px;border:1px solid #5fd6b4;border-radius:12px}.mk-s[hidden]{display:none}.mk-s.wait{border-color:var(--gold)}.mk-s.bad{border-color:#ff6257}.mk-s.none{border-color:var(--line2)}
+.mk-s button,.mk-a button{min-height:44px;padding:0 18px;border:1px solid var(--line2);border-radius:10px;background:#1c2026;color:var(--text);font:inherit;font-size:.88rem}.mk button:active{background:#2a3038}.mk button:disabled{color:#a4abb6}
+.mk-l{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;scrollbar-width:none}.mk-l::-webkit-scrollbar{display:none}.mk-l button{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid var(--line2);border-radius:20px;background:transparent;color:var(--text);font:inherit;font-size:.84rem;white-space:nowrap}.mk-l button[aria-pressed=true]{border-color:#e9edf2;background:#1c2026}
+.mk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;padding:4px 16px 0}.mk ul{list-style:none;margin:0;padding:0}.mk li{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}.mk li:last-child{border:0}.mk li span{flex:1;min-width:0}.mk li b{display:block;font-size:.9rem;font-weight:500;line-height:1.55}.mk time{flex:none;font-size:.82rem;color:#b3bac5;font-variant-numeric:tabular-nums}
+.mk-x{margin:10px 16px 0;font-size:.8rem;line-height:1.7;color:#a4abb6}.mk-a{display:flex;gap:10px;padding:12px 16px 16px}.mk-a button:first-child{flex:1;border-color:#e9edf2;background:#e9edf2;color:#0b0d10;font-weight:600}.mk-a button:first-child:disabled{background:#1c2026;color:#c6ccd5}
+@media(min-width:900px){.mk-b{height:640px}.mk-n{top:34px;right:34px;gap:26px}.mk-n b{font-size:3.6rem}.mk-card{top:30%;right:8%;width:380px}.mk-q{left:28px;bottom:24px}}
+@media print{.mk{display:none}}
+</style>
 
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
 @media(max-width:900px){html body .topbar .iconbtn,html body .topbar .zoom button{flex:none}}
