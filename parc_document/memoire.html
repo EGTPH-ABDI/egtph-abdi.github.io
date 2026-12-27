@@ -2695,13 +2695,16 @@ async function rhSetPoste(id, fn){
   renderMoyens();
 }
 function rhOpen(doc, id){ window.open("../egtph-rh/index.html#doc="+doc+(id?"&w="+encodeURIComponent(id):""), "_blank"); }
-function humSelected(w){ const sel=store.moyens.humSel; return Array.isArray(sel) ? sel.indexOf(String(w.id))>=0 : w.st!=="INACTIF"; }
+/* من سُجّل بعد حفظ الاختيار (عامل أو آلة) يدخل وحده: القائمة المحفوظة تخص من كان معروفاً وقتها فقط (selKnown، humKnown) */
+function pickNew(known,id){ return Array.isArray(known) && known.indexOf(String(id))<0; }
+function humSelected(w){ const sel=store.moyens.humSel; return Array.isArray(sel) && !pickNew(store.moyens.humKnown,w.id) ? sel.indexOf(String(w.id))>=0 && w.st!=="INACTIF" : w.st!=="INACTIF"; }
+function humKnow(){ store.moyens.humKnown=(rhWorkers||[]).map(w=>String(w.id)); }
 function toggleHum(id){
-  if(!Array.isArray(store.moyens.humSel)) store.moyens.humSel=(rhWorkers||[]).filter(humSelected).map(w=>String(w.id));
+  store.moyens.humSel=(rhWorkers||[]).filter(humSelected).map(w=>String(w.id)); humKnow();
   id=String(id); const i=store.moyens.humSel.indexOf(id); if(i>=0) store.moyens.humSel.splice(i,1); else store.moyens.humSel.push(id);
   renderMoyens();
 }
-function humAll(on){ store.moyens.humSel = on ? (rhWorkers||[]).filter(w=>w.st!=="INACTIF").map(w=>String(w.id)) : []; renderMoyens(); }
+function humAll(on){ store.moyens.humSel = on ? (rhWorkers||[]).filter(w=>w.st!=="INACTIF").map(w=>String(w.id)) : []; humKnow(); renderMoyens(); }
 function rhRows(L){ return (rhWorkers||[]).filter(humSelected).map(w=>({nom:(w.N+" "+(w.P||"")).trim()+(rhPoste(w,L)?" — "+rhPoste(w,L):""), rec:fmtDate(w.et), dob:fmtDate(w.dd), dip:rhDipl(w,L), ass:w.ss||""})); }
 
 /* ---------- Moyens ---------- */
@@ -2719,16 +2722,16 @@ async function loadParcEquip(){
 }
 function equipSelected(e){
   const sel = store.moyens.sel;
-  if(!Array.isArray(sel)) return !/(panne|hs|hors)/i.test(String(e.etat||""));
+  if(!Array.isArray(sel) || pickNew(store.moyens.selKnown,e.id)) return !/(panne|hs|hors)/i.test(String(e.etat||""));
   return sel.indexOf(String(e.id))>=0;
 }
 function toggleEquip(id){
-  if(!Array.isArray(store.moyens.sel)) store.moyens.sel = (parcEquip||[]).filter(equipSelected).map(e=>String(e.id));
+  store.moyens.sel = (parcEquip||[]).filter(equipSelected).map(e=>String(e.id)); store.moyens.selKnown=(parcEquip||[]).map(e=>String(e.id));
   id = String(id); const i = store.moyens.sel.indexOf(id);
   if(i>=0) store.moyens.sel.splice(i,1); else store.moyens.sel.push(id);
   renderMoyens();
 }
-function equipAll(on){ store.moyens.sel = on ? (parcEquip||[]).map(e=>String(e.id)) : []; renderMoyens(); }
+function equipAll(on){ store.moyens.sel = on ? (parcEquip||[]).map(e=>String(e.id)) : []; store.moyens.selKnown=(parcEquip||[]).map(e=>String(e.id)); renderMoyens(); }
 function saveMoyens(){ persist(); toast(px("saved")); }
 function renderMoyens(){
   const wrap = document.getElementById("moyMatList"); if(!wrap) return;

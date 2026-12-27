@@ -370,14 +370,14 @@ const S={pieces:{},settings:{},choices:{veh:{},role:{},docs:{}},ext:{},subs:{},e
 const PS=()=>Object.values(S.pieces).filter(p=>p&&!p.deleted);
 const byCat=c=>PS().filter(p=>p.cat===c).sort((a,b)=>(a.cat.startsWith("abe")?String(b.date||"").localeCompare(String(a.date||"")):0)||(b.year||0)-(a.year||0)||(a.ord||0)-(b.ord||0));
 
-async function loadAll(){
+async function loadAll(quiet){const prog=quiet?()=>{}:window.prog;S.err="";
   prog("تحميل الملف…",0.1);
   const [pieces,settings,choices,ext,subs,model,cdc]=await Promise.all([fget(DOSSIER,D+"/pieces"),fget(DOSSIER,D+"/settings"),fget(DOSSIER,D+"/choices"),fget(DOSSIER,D+"/ext"),fget(DOSSIER,D+"/subs"),fget(DOSSIER,D+"/ai/model").catch(()=>null),fget(DOSSIER,D+"/cdcIndex").catch(()=>null)]);
   S.pieces=pieces||{};S.settings=settings||{};S.choices=Object.assign({veh:{},role:{},docs:{}},choices||{});S.ext=ext||{};S.subs=subs||{};S.model=model;S.cdc=cdc||{};
   ["veh","role","docs","poste","dip","abe"].forEach(k=>{if(!S.choices[k])S.choices[k]={};});
   prog("قراءة العتاد (parc_document)…",0.4);
   try{const d=await fget(PARC,PARC.base);S.equip=(d&&d.equipment||[]).filter(e=>e&&e.id!=null);const del=new Set((d.deletedIds||[]).map(x=>String(x&&x.id!=null?x.id:x)));S.equip=S.equip.filter(e=>!del.has(String(e.id)));
-    S.imgKeys=new Set(Object.keys(await fget(PARC,PARC.base+"_img","&shallow=true")||{}));}catch(e){S.err+="تعذّرت قراءة برنامج العتاد. ";}
+    S.imgKeys=new Set(Object.keys(await fget(PARC,PARC.base+"_img","&shallow=true")||{}));S.imgv=await fget(PARC,PARC.base+"_imgv").catch(()=>S.imgv)||{};S.parcMod=(d&&d._mod)||0;}catch(e){S.err+="تعذّرت قراءة برنامج العتاد. ";}
   prog("قراءة العمال (egtph-rh)…",0.7);
   try{const w=await fget(RH,RH.base+"/records/workers")||{};S.workers=Object.values(w).map(x=>x&&x.data).filter(x=>x&&x.id&&!x.deleted&&(x.N||x.P)).sort((a,b)=>(parseInt(a.rk,10)||999)-(parseInt(b.rk,10)||999));
     const keys=Object.keys(await fget(RH,RH.base+"/files","&shallow=true")||{});
@@ -396,7 +396,7 @@ function fileToDataURL(b){return new Promise((res,rej)=>{const r=new FileReader(
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("img"));i.src=src;});}
 async function dossierPage(ref){const ck="d:"+ref.k;let v=await cget(ck);if(v)return v;v=await fget(baseConf(ref.b||0),D+"/pages/"+ref.k);if(!v)throw new Error("page "+ref.k);await cset(ck,v);return v;}
 function eqMod(e){return String(e&&e._mod||0);}
-async function parcImg(e,k){const key=e.id+"_"+k;if(!S.imgKeys.has(key))return null;const ck="p:"+key+":"+eqMod(e);let v=await cget(ck);if(v)return v;v=await fget(PARC,PARC.base+"_img/"+key);if(v)await cset(ck,v);return v;}
+async function parcImg(e,k){const key=e.id+"_"+k;if(!S.imgKeys.has(key))return null;const ck="p:"+key+":"+eqMod(e)+":"+((S.imgv||{})[key]||0);let v=await cget(ck);if(v)return v;v=await fget(PARC,PARC.base+"_img/"+key);if(v)await cset(ck,v);return v;}
 async function rhFile(k){const f=S.rhFiles[k];if(!f)return null;const ck="r:"+k+":"+f.ms;let v=await cget(ck);if(!v){v=await fget(RH,RH.base+"/files/"+k);if(!v||v.deleted||!v.b64){f.deleted=true;return null;}await cset(ck,v);}
   const meta={ms:f.ms,label:v.label||"",name:v.name||"",type:v.type||"",meta:v.meta||null};Object.assign(f,meta);await cset("rm:"+k,meta);return v;}
 let _pdfjs=null;
@@ -425,7 +425,17 @@ function stHtml(fin,limit){const s=state(fin,limit);if(!s)return "";const [t,c]=
 /* ---------------- choix par défaut ---------------- */
 function vehFamily(e){if(S.choices.fam&&S.choices.fam[e.id])return S.choices.fam[e.id];if(e.cat==1)return "eng";if(/v[ée]hicule de service|plateau|chery|peugeot|toyota/i.test((e.name||"")+" "+(e.model||"")))return "vl";return "cam";}
 const FAM=[["eng","الآليات","Engins"],["cam","الشاحنات","Camions"],["vl","السيارات النفعية","Véhicules utilitaires"]];
-function vehIncluded(e){const v=S.choices.veh[e.id];return v==null?false:!!v;}
+/* العتاد في الملف (27/12/2026): كل مركبة اكتملت وثائقها في برنامج العتاد تدخل وحدها، ولا تخرج إلا إذا أخرجها المسير (choices.vehNo).
+   القيم القديمة false في choices.veh كتبها البرنامج نفسه يوم كانت بلا وثائق، فلا تُحسب قراراً. */
+const vehHas=(e,k)=>S.imgKeys.has(e.id+"_"+k);
+function vehMiss(e){return [!vehHas(e,"cg")&&"البطاقة الرمادية",!vehHas(e,"as")&&"التأمين",e.needsCT&&!vehHas(e,"ct")&&"المراقبة التقنية"].filter(Boolean);}
+function vehOut(e){return !!(S.choices.vehNo&&S.choices.vehNo[e.id]);}
+function vehIncluded(e){return !vehOut(e)&&(S.choices.veh[e.id]===true||!vehMiss(e).length);}
+/* اختيار من «تحضير مناقصة»: ما نُزع بيد المسير يُسجَّل إخراجاً، وما اختير يرجع */
+function vehKeep(sel){const no=Object.assign({},S.choices.vehNo),yes=Object.assign({},S.choices.veh);vehicles().forEach(e=>{const v=sel[e.id];if(v===true){delete no[e.id];yes[e.id]=true;}else if(v===false&&vehIncluded(e)){no[e.id]=Date.now();yes[e.id]=false;}});S.choices.vehNo=no;S.choices.veh=yes;}
+async function vehSet(id,on){const e=vehicles().find(x=>String(x.id)===String(id));if(!e||viewer())return;vehKeep({[e.id]:on});if(SUB)SUB.veh[e.id]=on;try{await fput(DOSSIER,D+"/choices/vehNo/"+e.id,on?null:S.choices.vehNo[e.id]);await fput(DOSSIER,D+"/choices/veh/"+e.id,on);toast(on?"أُدرجت في الملف ✓":"أُخرجت من الملف");}catch(x){toast("لم يُحفظ: "+x.message,4000);}const y=window.scrollY;render();window.scrollTo(0,y);}
+function vehOutHtml(){const L=vehicles().filter(e=>!vehIncluded(e));if(!L.length)return "";
+  return `<div class="sec"><span>عتاد خارج الملف<small>يدخل وحده عندما تكتمل وثائقه في برنامج العتاد</small></span><em>${L.length}</em></div><div class="card">${L.map(e=>{const m=vehMiss(e);return `<div class="row"><div class="t"><b>${esc((e.name||"")+" "+(e.matricule||""))}</b><span>${vehOut(e)?"أخرجتها أنت":"ينقصها: "+m.join("، ")}</span></div><button class="b" onclick="${m.length&&!vehOut(e)?"openSrc('p')":`vehSet('${e.id}',true)`}">${m.length&&!vehOut(e)?"أضف الوثيقة":"أدرجها"}</button></div>`;}).join("")}</div>`;}
 function vehicles(){return S.equip.filter(e=>e.veh);}
 function roleOf(w){const r=S.choices.role[w.id];if(r)return r;if(w.st==="INACTIF")return "off";return (w.dp&&w.dp!=="sans")?"cadre":"ouvrier";}
 function workerDocs(w){/* pièces RH du travailleur, dans l'ordre att → af → dip → exp */
@@ -754,6 +764,7 @@ function vDos(){const o=defaultOpts();o.optAll=true;o.years=byCat("bilan").map(p
   ${R.it.length?`<details class="notes"${R.score<90?" open":""}><summary><b>ملاحظات</b><em>${R.it.length}</em></summary>${R.it.map(x=>`<div class="note ${x.lv==="er"?"er":x.lv==="wa"?"wa":"in"}"><span class="dot"></span><p>${esc(x.t)}</p>${x.a?`<button class="b" onclick="${x.a[1]}">${x.a[0]}</button>`:""}</div>`).join("")}</details>`:""}`;
   secs.forEach((x,i)=>{if(!x.items.length){h+=`<h3 class="grp" id="s${i}">${esc(x.ar)}</h3>`;return;}h+=`<div class="sec" id="s${i}"><span>${esc(x.ar)}${x.sub?`<small>${esc(x.sub)}</small>`:""}</span><em>${x.items.length||""}</em></div><div class="card">${x.items.map(rowHtml).join("")}</div>`;});
   if(pl.miss.length)h+=`<div class="errbox"><b>وثائق ناقصة في برامجها المصدر:</b><br>${pl.miss.map(esc).join("<br>")}</div>`;
+  h+=vehOutHtml();
   h+=`<div class="sec"><span>إضافة وثيقة حسب الصنف</span></div><div class="card addc">${Object.keys(CATS).map(c=>`<div class="row"><div class="t"><b>${CATS[c][0]}</b><span>${byCat(c).length} وثيقة</span></div><button class="b ic" onclick="addPiece('${c}')" aria-label="إضافة">＋</button></div>`).join("")}</div>`;
   $("#view").innerHTML=h;pgThumbs();if(S.q)searchDos(S.q);
   if(!S.ringDone){S.ringDone=1;const f=document.querySelector("#view .ring .fg");if(f&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const to=f.style.strokeDashoffset;f.style.transition="none";f.style.strokeDashoffset=C.toFixed(1);f.getBoundingClientRect();f.style.transition="";requestAnimationFrame(()=>{f.style.strokeDashoffset=to;});}}}
@@ -771,7 +782,18 @@ function renewHtml(){const lim=addDays(today(),31),L=[];
   return `<div class="warnbox"><b>للتجديد (منتهية أو تنتهي خلال شهر):</b><br>${L.map(([a,f])=>`${esc(a)} — ${f<today()?'<span class="er">منتهية</span>':'<span class="wa">تنتهي</span>'} ${fd(f)}`).join("<br>")}</div>`;}
 
 function openSrc(s){window.open(s==="p"?"../parc_document/":"../egtph-rh/","_blank");}
-async function refreshSrc(){await loadAll();render();toast("تم التحديث ✓");}
+async function refreshSrc(){await loadAll();FR.t=Date.now();subFresh();render();toast("تم التحديث ✓");}
+/* الأحدث دائماً: عند الرجوع إلى الملف يُسأل برنامج العتاد عن أي تغيير، وكل المصادر بعد دقيقتين. لا يُعاد الرسم إلا إذا تغيّر شيء، ولا أثناء طباعة أو نافذة مفتوحة */
+const FR={t:Date.now(),q:0,b:false};
+const srcSig=()=>JSON.stringify([S.equip.map(e=>[e.id,eqMod(e)]),[...S.imgKeys].sort(),S.imgv,PS().map(p=>[p.id,p.v,p.fin]),Object.values(S.rhFiles).map(f=>[f.key,f.ms]),S.workers.map(w=>[w.id,w.st,w.N,w.P,w.fn]),S.choices]);
+function subFresh(){if(!SUB)return;const d=defaultOpts();vehicles().forEach(e=>{if(!SUB.again&&!(SUB.vehT&&e.id in SUB.vehT))SUB.veh[e.id]=d.veh[e.id];});S.workers.forEach(w=>{if(!(w.id in SUB.roles))SUB.roles[w.id]=d.roles[w.id];});}
+const busyNow=()=>document.hidden||!navigator.onLine||$("#modal").style.display==="flex"||$("#prog").style.display==="flex";
+async function fresh(){const now=Date.now();if(!S.loaded||S.off||FR.b||busyNow()||now-FR.q<10000)return;FR.b=true;FR.q=now;const keep=Object.assign({},S);
+  try{if(now-FR.t<120000&&String(await fget(PARC,PARC.base+"/_mod")||0)===String(S.parcMod||0))return;const a=srcSig();await loadAll(true);if(S.err)throw new Error(S.err);FR.t=Date.now();
+    if(srcSig()!==a){subFresh();if(!busyNow()&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||"")){const y=window.scrollY;if(VIEW==="dos")render();else if(VIEW==="sub")vSubKeep();window.scrollTo(0,y);}}
+  }catch(e){Object.assign(S,keep);}finally{FR.b=false;}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh();});addEventListener("focus",fresh);addEventListener("pageshow",fresh);addEventListener("online",fresh);
+try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))fresh();}).observe(document.querySelector("header")||document.body);}catch(e){} // التبويب داخل برنامج العتاد
 async function viewItem(id){const o=defaultOpts();o.optAll=true;o.years=byCat("bilan").map(p=>p.year);Object.keys(o.veh).forEach(k=>o.veh[k]=true);Object.keys(o.roles).forEach(k=>{if(o.roles[k]==="off")o.roles[k]="ouvrier";});
   const it=buildPlan(o).items.find(x=>x.id===id);if(!it)return;prog("تحميل…",0.3);let ps=[];try{ps=await srcPages(it);}catch(e){}prog(false);
   VPDF=null;modal(`<h3>${esc(it.ar||it.label)}</h3><div class="mu">${esc(it.label)}</div>${ps.map(p=>`<img src="${p.src}" style="width:100%;margin:6px 0;border:1px solid #ddd">`).join("")||'<div class="errbox">لا توجد صفحات</div>'}<div class="vbar">${ps.length?`${canSharePdf()?`<button class="b p" id="vShare" disabled onclick="viewShare()">${VIC.share}<span>مشاركة PDF</span></button>`:""}<button class="b" id="vDl" disabled onclick="viewDownload()">${VIC.dl}<span>تحميل PDF</span></button>`:""}<button class="b" onclick="closeModal()">إغلاق</button></div>`);
@@ -803,7 +825,7 @@ function vSub(){if(!SUB)SUB=defaultOpts();const o=SUB;const ys=byCat("bilan").ma
      <select style="width:auto" onchange="SUB.roles['${w.id}']=this.value;vSubKeep()">${[["cadre","إطار"],["ouvrier","عامل"],["off","لا يُدرج"]].map(([v,t])=>`<option value="${v}" ${o.roles[w.id]===v?"selected":""}>${t}</option>`).join("")}</select>
      <select style="width:auto;max-width:46%" onchange="SUB.poste['${w.id}']=this.value;vSubKeep()"><option value="">— المنصب —</option>${posteOpts(posteOf(o,w))}</select>${(()=>{const pi=posteIssue(o,w);return pi?`<div class="wa" style="width:100%;font-size:12.5px">! إطار بمنصب «${esc(pi.cur)}»${pi.sug?` — <a href="#" onclick="SUB.poste['${w.id}']='${pi.sug}';vSubKeep();return false">اختيار «${esc(posteFr(pi.sug))}»</a>`:""}</div>`:"";})()}
      <select style="width:auto;max-width:46%" onchange="SUB.dip['${w.id}']=this.value"><option value="*" ${dc==="*"?"selected":""}>كل الشهادات (${dk.length})</option>${dk.map(k=>`<option value="${k}" ${dc===k?"selected":""}>${esc(S.rhFiles[k].label||k)}</option>`).join("")}<option value="" ${dc===""?"selected":""}>بدون شهادة</option></select></div>`;}).join("");
-  const vRows=FAM.map(([f,ar])=>{const vs=vehicles().filter(e=>vehFamily(e)===f);return vs.length?`<div class="mu" style="margin-top:6px">${ar}</div><div class="chips">${vs.map(e=>`<label><input type="checkbox" ${o.veh[e.id]?"checked":""} onchange="SUB.veh['${e.id}']=this.checked">${esc((e.name||"")+" "+(e.matricule||""))}</label>`).join("")}</div>`:"";}).join("");
+  const vRows=FAM.map(([f,ar])=>{const vs=vehicles().filter(e=>vehFamily(e)===f);return vs.length?`<div class="mu" style="margin-top:6px">${ar}</div><div class="chips">${vs.map(e=>`<label><input type="checkbox" ${o.veh[e.id]?"checked":""} onchange="SUB.veh['${e.id}']=(SUB.vehT=SUB.vehT||{})['${e.id}']=this.checked">${esc((e.name||"")+" "+(e.matricule||""))}</label>`).join("")}</div>`:"";}).join("");
   $("#view").innerHTML=`<div class="card"><label class="mu">اسم المناقصة (للسجل)</label><input type="text" id="sName" value="${esc(o.name||"")}" placeholder="مثال: طلب العروض رقم 06/2026 — بلدية …">
    <label class="mu" style="display:block;margin-top:8px">آخر أجل لإيداع العروض (لفحص الصلاحية في ذلك التاريخ)</label><input type="date" id="sLim" value="${esc(o.limit||"")}">
    ${o.cdcNote?`<div class="warnbox" style="margin-top:8px">${o.cdcNote}</div>`:""}</div>
@@ -837,7 +859,7 @@ function checkAndPrint(full){readSubForm();const pl=buildPlan(SUB);const noSt=!s
 async function doPrint(){const skip={};let rep=null;document.querySelectorAll("[data-exp]").forEach(s=>{if(s.value==="skip")skip[s.dataset.exp]=true;if(s.value==="replace"&&!rep)rep=s.dataset.exp;});
   if(rep){closeModal();if(rep.startsWith("veh:")||rep.startsWith("rh:")){toast("الاستبدال يتم في برنامجها المصدر",3500);openSrc(rep.startsWith("veh:")?"p":"r");}else editPiece(rep);return;}
   SUB.skip=skip;closeModal();
-  if($("#sSave")&&$("#sSave").checked&&!viewer()){Object.assign(S.choices,{veh:Object.assign({},S.choices.veh,SUB.veh),role:Object.assign({},S.choices.role,SUB.roles),docs:SUB.docs,rib:SUB.rib,nYears:SUB.years.length,poste:SUB.poste,dip:SUB.dip,abe:SUB.abe,t:Date.now()});
+  if($("#sSave")&&$("#sSave").checked&&!viewer()){vehKeep(SUB.vehT||{});const act=new Set(S.workers.filter(w=>w.st!=="INACTIF").map(w=>String(w.id)));Object.assign(S.choices,{role:Object.assign({},S.choices.role,Object.fromEntries(Object.entries(SUB.roles).filter(([k])=>act.has(String(k))))),docs:SUB.docs,rib:SUB.rib,nYears:SUB.years.length,poste:SUB.poste,dip:SUB.dip,abe:SUB.abe,t:Date.now()});
     fput(DOSSIER,D+"/choices",S.choices).catch(()=>{});}
   const pl=buildPlan(SUB);const mode=S.settings.printer||"duplex";let out;
   const wmOn=SUB.wmOn!=null?SUB.wmOn:S.settings.wmOn,deco={number:SUB.number||S.settings.number||"off",wm:wmOn?(SUB.wmText||S.settings.wmText||"نسخة مخصصة لـ: {المناقصة}").replace(/\{(المناقصة|المشروع|الملف)\}/g,SUB.name||"الملف الكامل").trim():""};SUB.deco=deco;
@@ -1172,7 +1194,7 @@ function openSub(id){const s=S.subs[id];const items=s.items||[];let lastSep="";
   modal(`<h3>${esc(s.name)}</h3><p class="mu">${fd(s.date)} · ${s.pages} صفحة · ${s.faces} وجه / ${s.sheets} ورقة</p>
    <div class="chips"><button class="b p" onclick="regen('${id}')">🖨 إعادة إنشاء الملف كاملاً بنفس الاختيارات</button><button class="b" onclick="closeModal()">إغلاق</button></div>
    <p class="mu">لتصحيح وثيقة بعد الطباعة: استبدلها أولاً (✎ في «الملف» أو في برنامجها)، ثم اضغط 🖨 أمامها لطباعتها وحدها.</p><div class="card">${rows}</div>`);}
-async function regen(id){const s=S.subs[id];SUB=Object.assign(defaultOpts(),s.opts||{},{name:s.name+" (إعادة)",limit:s.limit||"",mode:s.mode||"duplex"});SUB.skip=SUB.skip||{};closeModal();VIEW="sub";document.querySelector("[data-v=sub]").click();}
+async function regen(id){const s=S.subs[id];SUB=Object.assign(defaultOpts(),s.opts||{},{name:s.name+" (إعادة)",limit:s.limit||"",mode:s.mode||"duplex",again:true});SUB.skip=SUB.skip||{};closeModal();VIEW="sub";document.querySelector("[data-v=sub]").click();}
 async function reprint(sid,i){const s=S.subs[sid],x=s.items[i];const o=Object.assign(defaultOpts(),s.opts||{});o.skip={};o.optAll=true;const it=buildPlan(o).items.find(q=>q.id===x.id);
   if(!it){toast("الوثيقة غير موجودة الآن");return;}
   const prev=[...s.items.slice(0,i)].reverse().find(q=>q.t==="doc"),next=s.items.slice(i+1).find(q=>q.t==="doc"),sepBefore=[...s.items.slice(0,i)].reverse().find(q=>q.t!=="doc"),afterSep=i>0&&s.items[i-1].t!=="doc";
@@ -1295,7 +1317,7 @@ async function routeParc(k){if(viewer())return;const id=$("#rtVeh").value;if(!id
   const cv=rotCv(ED.pages[0].cv,ED.pages[0].rot),s0=Math.min(1,1800/Math.max(cv.width,cv.height)),c2=document.createElement("canvas");c2.width=Math.round(cv.width*s0);c2.height=Math.round(cv.height*s0);c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);
   const img=c2.toDataURL("image/jpeg",0.76),key=id+"_"+k,now=Date.now();prog("الحفظ في العتاد…",0.4);
   try{const old=await fget(PARC,PARC.base+"_img/"+key).catch(()=>null);if(old)await fput(PARC,PARC.base+"_img_hist/"+key+"/"+now,{img:old,t:now,by:"dossier"});
-    await fput(PARC,PARC.base+"_img/"+key,img);await fput(PARC,PARC.base+"_imgv/"+key,now).catch(()=>{});S.imgKeys.add(key);
+    await fput(PARC,PARC.base+"_img/"+key,img);await fput(PARC,PARC.base+"_imgv/"+key,now).catch(()=>{});S.imgKeys.add(key);(S.imgv=S.imgv||{})[key]=now;
     const deb=$("#rtDeb").value,fin=$("#rtFin").value;
     if(k!=="cg"&&(deb||fin)){const eq=await fget(PARC,PARC.base+"/equipment");const i=(eq||[]).findIndex(e=>e&&String(e.id)===String(id));
       if(i>=0){const f=k==="as"?"assurance":"ct";const cur=eq[i][f]||{};await fput(PARC,PARC.base+"/equipment/"+i+"/"+f,Object.assign({},cur,deb?{deb}:{},fin?{fin}:{}));await fput(PARC,PARC.base+"/equipment/"+i+"/_mod",now);
