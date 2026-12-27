@@ -541,7 +541,8 @@ html[dir=ltr] .alert-compact-main b{text-align:left}
           <div class="mk-b"><canvas id="mkG" aria-hidden="true"></canvas><canvas id="mkC" role="img"></canvas><div class="mk-n" id="mkN"></div><div class="mk-card" id="mkCard" aria-hidden="true"></div><div class="mk-q" id="mkQ"></div><button type="button" class="mk-fu" id="mkFull">ملء الشاشة</button></div>
           <div class="mk-s" id="mkS" hidden></div>
           <div class="mk-l" id="mkL"></div>
-          <div class="mk-g"><div><h3 id="mkFT">ماذا يحدث</h3><ul id="mkF"></ul></div><div><h3 id="mkPT">الحماية</h3><ul id="mkP"></ul></div></div>
+          <p class="mk-an" id="mkA" hidden></p>
+          <div class="mk-g"><div><h3 id="mkLT">متصل الآن</h3><ul id="mkLv"></ul></div><div><h3 id="mkTT">من حاول الدخول</h3><ul id="mkTr"></ul></div><div><h3 id="mkFT">ماذا يحدث</h3><ul id="mkF"></ul></div><div><h3 id="mkPT">الحماية</h3><ul id="mkP"></ul></div></div>
           <p class="mk-x" id="mkH"></p>
           <div class="mk-a"><button type="button" id="mkGo">افحص الآن</button><button type="button" id="mkStop">أوقف الحركة</button></div>
         </section>
@@ -561,7 +562,7 @@ html[dir=ltr] .alert-compact-main b{text-align:left}
 <div class="toast" id="toast"></div>
 
 <script src="egtph-clean.js"></script><script>(function(){try{if(window.top!==window.self){var same=false;try{same=window.top.location.origin===location.origin}catch(e){}if(!same){document.documentElement.style.visibility="hidden";try{window.top.location.replace(location.href)}catch(e){}}}}catch(e){}})();</script>
-<script src="egtph-company.js"></script><script src="egtph-password.js"></script><script src="egtph-markaz.js"></script><script src="egtph-package.js" defer></script><script src="egtph-assistant.js?v=20261223b" defer></script>
+<script src="egtph-company.js"></script><script src="egtph-password.js"></script><script src="egtph-markaz.js?v=90"></script><script src="egtph-package.js" defer></script><script src="egtph-assistant.js?v=20261223b" defer></script>
 <script src="vendor/firebase/firebase-app-compat.js"></script>
 <script src="vendor/firebase/firebase-auth-compat.js"></script>
 <script src="vendor/firebase/firebase-database-compat.js"></script>
@@ -951,7 +952,7 @@ function activityModal(){modal(t("🕘 سجل النشاط","🕘 Journal d’ac
 /* إشعارات عند وصول تنبيه عاجل جديد (والتطبيق مفتوح) */
 var __ra=receiveAlerts;receiveAlerts=function(p){var before={};try{Object.keys(state.alerts||{}).forEach(function(k){before[k]=1})}catch(e){}__ra(p);try{Object.keys(state.alerts||{}).forEach(function(k){var a=state.alerts[k];if(before[k]||!a||a.read||a.severity!=="critical")return;var title=String(a.title||t("تنبيه عاجل","Alerte urgente")),body=String(a.message||"");if(!notifyPhone("EGTPH — "+title,body,k,a.app))toast("🔔 "+title)})}catch(e){}};
 /* مركز المراقبة تحت البرامج (egtph-markaz.js) */
-(function(){if(!window.egtphMarkaz)return;var K={ids:ids,BUILTIN:BUILTIN,app:app,appLabel:appLabel,t:t,esc:esc,rdb:rdb,SSO_APPS:SSO_APPS,owner:OWNER_UID,logActivity:function(id){return firebase.database().ref("_log").push({uid:currentUser.uid,who:isViewer?"viewer":"owner",app:String(id).slice(0,60),at:firebase.database.ServerValue.TIMESTAMP,ua:(/iPhone|iPad/.test(navigator.userAgent)?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC")})},receiveAlerts:function(a){receiveAlerts(a)},openApplication:function(i){openApplication(i)},
+(function(){if(!window.egtphMarkaz)return;var K={ids:ids,BUILTIN:BUILTIN,app:app,appLabel:appLabel,t:t,esc:esc,rdb:rdb,SSO_APPS:SSO_APPS,owner:OWNER_UID,tok:function(){return ssoToken(SSO_APPS.filter(function(a){return a.id==="rh"})[0])},logActivity:function(id){return firebase.database().ref("_log").push({uid:currentUser.uid,who:isViewer?"viewer":"owner",app:String(id).slice(0,60),at:firebase.database.ServerValue.TIMESTAMP,ua:(/iPhone|iPad/.test(navigator.userAgent)?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC")})},receiveAlerts:function(a){receiveAlerts(a)},openApplication:function(i){openApplication(i)},
  get user(){return currentUser},get viewer(){return isViewer},get net(){return netPend||{}},get active(){return activeId},get lang(){return lang},get state(){return state}};
  var ho=home,lu=lockUnlocked,le=loginError,tell=function(k,x){try{K.on&&K.on[k](x)}catch(e){}};
  home=function(){ho.apply(this,arguments);tell("home")};lockUnlocked=function(){lu.apply(this,arguments);tell("unlock")};loginError=function(e){tell("refused",e);return le.apply(this,arguments)};
@@ -1263,7 +1264,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)tick
 /* فتح فوري: اللوحة تُعرض من النسخة المحفوظة، وإن وُجدت نسخة أحدث على الموقع تُطبَّق تلقائياً عند العودة للوحة أو بزر */
 /* تحميل كل البرامج على الهاتف مرة في اليوم (للعمل دون إنترنت) */
 setTimeout(function(){try{var k="egtph_warm_at",last=Number(localStorage.getItem(k)||0);if(!navigator.onLine||Date.now()-last<20*3600*1000)return;navigator.serviceWorker.ready.then(function(r){if(r.active){r.active.postMessage({type:"egtph-warm"});localStorage.setItem(k,String(Date.now()))}})}catch(e){}},12000);
-navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.type!=="egtph-new-version"||!/\/apps\.html$|\/$/.test(e.data.path||""))return;var busy=document.querySelector(".modal-backdrop.show,.pd.show")||!document.getElementById("framePanel").hidden;if(document.getElementById("lockGate").classList.contains("show")||document.getElementById("authGate").classList.contains("show")||(!busy&&performance.now()<8000)){location.reload();return}var b=document.getElementById("egtphUpd");if(b)return;b=document.createElement("button");b.id="egtphUpd";b.type="button";b.textContent=(document.documentElement.lang==="fr"?"⟳ Nouvelle version — actualiser":"⟳ نسخة جديدة — تحديث");b.style.cssText="position:fixed;z-index:1003;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 16px;border-radius:999px;background:#f4aa21;color:#211300;font-weight:800;border:0;box-shadow:0 10px 30px rgba(0,0,0,.5)";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>
+addEventListener("pointerdown",function(){window.__egTouch=Date.now()},true);window.__egTouch=Date.now();navigator.serviceWorker.addEventListener("message",function(e){if(!e.data||e.data.type!=="egtph-new-version"||!/\/apps\.html$|\/$/.test(e.data.path||""))return;var busy=document.querySelector(".modal-backdrop.show,.pd.show")||!document.getElementById("framePanel").hidden;var tch=window.__egTouch||0,inp=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");if(!busy&&!inp&&Date.now()-tch>12000){location.reload();return}if(document.getElementById("lockGate").classList.contains("show")||document.getElementById("authGate").classList.contains("show")||(!busy&&performance.now()<8000)){location.reload();return}var b=document.getElementById("egtphUpd");if(b)return;b=document.createElement("button");b.id="egtphUpd";b.type="button";b.textContent=(document.documentElement.lang==="fr"?"⟳ Nouvelle version — actualiser":"⟳ نسخة جديدة — تحديث");b.style.cssText="position:fixed;z-index:1003;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 16px;border-radius:999px;background:#f4aa21;color:#211300;font-weight:800;border:0;box-shadow:0 10px 30px rgba(0,0,0,.5)";b.onclick=function(){location.reload()};document.body.appendChild(b)})}</script>
 <style id="insp-css">
 .insp{margin:10px 0 14px}.insp[hidden],html.viewer .insp{display:none}
 .insp>button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:inherit;text-align:start;cursor:pointer}
@@ -1320,6 +1321,8 @@ g("inspBar").onclick=show;window.egInspector={set:function(v){I=v;bar()},show:sh
 </script>
 
 <style id="egtph-markaz-css">
+.mk-an{margin:4px 16px 16px;padding:12px 14px;border:1px solid #2f4f7d;background:linear-gradient(160deg,#101c36,#0b1122);font-size:.9rem;line-height:1.8;color:#dbe7fb}.mk-an b{color:#7fe3ff;margin-inline-end:4px}.mk-an[hidden]{display:none}
+.mk-ip bdi{font-family:var(--mono);font-size:.92rem;letter-spacing:.01em;color:#8ff0ff;overflow-wrap:anywhere}.mk-ip em{font-style:normal;font-size:.76rem;color:#ffc46b}
 .mk-cw small{text-align:start}
 .mk{margin:32px 0 8px;border:1px solid var(--line2);border-radius:16px;background:#0b0d10;color:var(--text);overflow:hidden}.mk[hidden],html.viewer .mk{display:none}
 .mk h2{font-size:1.12rem;font-weight:600;margin:0}.mk h3{font-size:.95rem;font-weight:600;margin:0 0 4px}
@@ -1345,7 +1348,7 @@ g("inspBar").onclick=show;window.egInspector={set:function(v){I=v;bar()},show:sh
 @media(prefers-reduced-motion:reduce){.mk-card::after,.mk-card.in{animation:none}}
 @media(min-width:900px){.mk-b{height:640px}.mk-n{top:34px;right:34px;gap:26px}.mk-n b{font-size:3.6rem}.mk-card{top:30%;right:8%;width:380px}.mk-q{left:28px;bottom:24px}}
 @media print{.mk{display:none}}
-@media(max-width:899px){.mk-n{left:8px;right:8px;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;transform:translateY(calc(var(--mkz,0)*-24px))}.mk-n em{display:block}.mk-n u{display:none}.mk-n b{font-size:2.4rem}.mk-card{left:12px;right:12px;width:auto;top:47%}.mk-cb p{min-height:1.6em}}
+@media(max-width:899px){.mk-n{left:8px;right:8px;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;transform:translateY(calc(var(--mkz,0)*-24px))}.mk-n em{display:block}.mk-n u{display:none}.mk-n b{font-size:2.4rem}.mk-card{left:12px;right:12px;width:auto;top:47%}.mk-cb p{min-height:1.6em}.mk-q{opacity:calc(1 - var(--mkz,0)*1.5)}}
 </style>
 
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */

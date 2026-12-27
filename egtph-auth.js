@@ -194,14 +194,18 @@
         })
           .catch(function (err) {
             errBox.textContent = errText(err && err.message);
-            try { if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|TOO_MANY/.test(String(err && err.message))) { var rq = JSON.parse(localStorage.getItem("egtph_refused_q")) || []; rq.push({ at: Date.now(), w: String(opts.appId || "").slice(0, 20) }); localStorage.setItem("egtph_refused_q", JSON.stringify(rq.slice(-40))); } } catch (x) {}
+            try { if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|TOO_MANY/.test(String(err && err.message))) { var rq = JSON.parse(localStorage.getItem("egtph_refused_q")) || []; rq.push({ at: Date.now(), w: String(opts.appId || "").slice(0, 20) }); localStorage.setItem("egtph_refused_q", JSON.stringify(rq.slice(-40))); secKnock("refused", opts.appId); } } catch (x) {}
             passInput.value = "";
             passInput.focus();
           });
       }
       form.addEventListener("submit", onSubmit);
+      setTimeout(function () { if (document.contains(form) && form.offsetParent) secKnock("gate", opts.appId); }, 5000);
     });
   }
+
+  // الحارس: من فتح صفحة الدخول أو أخطأ كلمة السر، ليظهر عنوانه في مركز المراقبة (بلا إيميل ولا كلمة سر)
+  function secKnock(k, w) { try { if (location.protocol !== "https:") return; fetch("https://egtph-mostashar.egtph.workers.dev/sec?op=knock", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: k, w: String(w || "").slice(0, 20) }) }).catch(function () {}); } catch (e) {} }
 
   // ─────────── وضع العرض فقط ───────────
   var viewerOn = false, lastBlockToast = 0;
