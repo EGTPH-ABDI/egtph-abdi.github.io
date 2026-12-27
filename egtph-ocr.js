@@ -115,6 +115,9 @@
   function prepare(src,mode){return toCanvas(src).then(cv=>{const n=scaled(cv,normScale(cv));return mode==="bin"?sauvola(cleanCv(n)):mode==="clean"?cleanCv(n):n;});}
   /* ---------- résultats ---------- */
   function linesOf(data){const out=[];(data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>out.push(l))));return out;}
+  // Tesseract, ligne arabe : l'espace avant le dernier mot est déplacé en tête de ligne (« وادي سلي » → « واديسلي »). Les mots, eux, sont bien séparés.
+  function unglue(l){const w=l.words||[],n=w.length;if(n<2||!/[\u0600-\u06FF]/.test(l.text||""))return;const e=/\s*$/.exec(l.text)[0],t=l.text.slice(0,l.text.length-e.length),z=w[n-1].text;
+    if(z&&t.endsWith(w[n-2].text+z))l.text=t.slice(0,t.length-z.length).replace(/^ /,"")+" "+z+e;}
   function rescale(data,f){
     if(f===1)return;const fix=o=>{if(o&&o.bbox){const b=o.bbox;o.bbox={x0:b.x0/f,y0:b.y0/f,x1:b.x1/f,y1:b.y1/f};}};
     (data.blocks||[]).forEach(b=>{fix(b);(b.paragraphs||[]).forEach(p=>{fix(p);(p.lines||[]).forEach(l=>{fix(l);(l.words||[]).forEach(w=>{fix(w);(w.symbols||[]).forEach(fix);});});});});
@@ -180,7 +183,7 @@
       if(i===2&&res.length-n0>=2&&Math.min(...res.slice(n0).map(r=>r.data.confidence||0))>=85)break; // déjà très sûr
       curLogger=opts.logger?m=>{if(m&&m.status==="recognizing text")opts.logger(Object.assign({},m,{progress:(n0?0.5:0)+(n0?0.5:1)*(i+(m.progress||0))/Math.max(1,Math.min(want,variants.length))}));else opts.logger(m);}:null;
       const r=await w.recognize(variants[i][1](),{},{blocks:true,text:true});
-      r.variant=variants[i][0];res.push(r);
+      linesOf(r.data).forEach(unglue);r.variant=variants[i][0];res.push(r);
     }
     curLogger=null;
     const best=fuse(res,lang);
@@ -285,5 +288,5 @@
     const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:x,viewport:vp}).promise;return c;
   }
-  window.EGTPHOcr={recognize,aiLib,prepare,pdfPageCanvas,worker,lib,paddle,paddleLoad};
+  window.EGTPHOcr={recognize,aiLib,unglue,prepare,pdfPageCanvas,worker,lib,paddle,paddleLoad};
 })();
