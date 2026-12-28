@@ -1,0 +1,32 @@
+name: EGTPH طقس الورشات
+# أذن به المسير 28/12/2026. يقرأ ملفات عامة من opendata.dwd.de وdata.ecmwf.int فقط، ويكتب taqs.json في فرع taqs.
+on:
+  schedule:
+    - cron: "23 1,4,7,10,13,16,19,22 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: egtph-taqs
+  cancel-in-progress: false
+jobs:
+  taqs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: pip install -q eccodes numpy
+      - name: تنزيل ومقارنة
+        run: |
+          mkdir -p /tmp/o
+          git fetch -q --depth 1 origin taqs && git show FETCH_HEAD:taqs.json > /tmp/old.json || true
+          python3 .github/taqs/test.py
+          python3 .github/taqs/taqs.py /tmp/o/taqs.json /tmp/old.json
+      - name: حفظ في فرع taqs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s /tmp/o/taqs.json ] || exit 0
+          cd /tmp/o && git init -q -b taqs && git add taqs.json
+          git -c user.name=EGTPH -c user.email=noreply@github.com commit -qm "طقس $(date -u +%F_%H:%M)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" taqs
