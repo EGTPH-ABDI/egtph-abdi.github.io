@@ -10,4 +10,5 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - run: pip install -q eccodes numpy
       - run: python3 .github/taqs/probe.py
