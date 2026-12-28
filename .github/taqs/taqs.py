@@ -109,13 +109,14 @@ def ec(P, u, t0, files):
     box = np.where((A > 30) & (A < 40) & (O > -6) & (O < 10))[0]; I, W = weights(P, A[box], O[box], L[box], 12); I = box[I]
     def one(h):
         o = {}
-        for p, b in msg(h, ("2t", "tp", "10fg")):
+        for p, b in msg(h, ("2t", "tp", "10fg", "10fg3")):
             v, g = grid(b)
             if epoch(g["dataDate"], g["dataTime"]) != t0 or int(g["endStep"]) != h: raise ValueError("ملف أوروبي غير مطابق %d" % h)
+            if p == "10fg3": o["w"] = 3; p = "10fg"  # أقوى هبة في 3 ساعات بدل ساعة
             o[p] = (v[I] * W).sum(1) * (1000 if p == "tp" and g["units"] == "m" else 1)
         return o
     with ThreadPoolExecutor(4) as x: r = list(x.map(one, H))
-    return dict(t0=t0, H=H, T=np.array([q["2t"] for q in r]) - 273.15, R=np.array([q["tp"] for q in r]), G=np.array([q["10fg"] for q in r]) * 3.6)
+    return dict(t0=t0, H=H, T=np.array([q["2t"] for q in r]) - 273.15, R=np.array([q["tp"] for q in r]), G=np.array([q["10fg"] for q in r]) * 3.6, w=[q.get("w", 1) for q in r])
 
 def sane(n, s):
     for k, a, b in (("T", -25, 55), ("R", -.01, 600), ("G", 0, 220)):
@@ -135,7 +136,7 @@ def agree(a, b, i):
         s = d * 24 if d * 24 in C else c[0]; e = c[-1]
         ra, rb = a["R"][ta[e], i] - a["R"][ta[s], i], b["R"][tb[e], i] - b["R"][tb[s], i]
         xa, xb = max(a["T"][ta[t], i] for t in c), max(b["T"][tb[t], i] for t in c)
-        fa, fb = max(a["G"][ga[t], i] for t in c), max(b["G"][tb[t], i] for t in c)
+        fa, fb = max(a["G"][ga[t - k], i] for t in c for k in range(b["w"][tb[t]]) if t - k in ga), max(b["G"][tb[t], i] for t in c)
         bad = [n for n, x in (("r", (ra >= RAIN) != (rb >= RAIN) and abs(ra - rb) > .5), ("t", abs(xa - xb) > DT), ("g", abs(fa - fb) > DG)) if x]
         out[str(d)] = [bad, [round(float(x), 1) for x in (ra, rb, xa, xb, fa, fb)]]
     return out
