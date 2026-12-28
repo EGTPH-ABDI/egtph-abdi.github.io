@@ -27,7 +27,10 @@ function find(p){var z=A.place(p);if(z){var k=Object.keys(D.places).filter(funct
 function title(k){var a=k.split("|");return A.fr?a[1].replace(/(^| )[a-z]/g,function(c){return c.toUpperCase()}):a[0]}
 function detail(p,o){var h='<div class="tq-h" tabindex="0" role="group" aria-label="'+tr("الساعات القادمة","Prochaines heures")+'">',n=0;for(var j=o.i;j<o.H.length&&n<24;j++,n++){var hh=(o.H[j]+1)%24;h+='<span><small dir="ltr">'+(hh<10?"0":"")+hh+':00</small>'+ico(kind(p.W[j]),hh<7||hh>18)+'<b>'+num(p.T[j],"°")+'</b><i class="'+(p.R[j]>=.1?"w":"")+'">'+(p.R[j]>=.1?MM(p.R[j]):"—")+'</i><i>'+KM(p.G[j])+'</i></span>'}
  h+='</div>';o.days.forEach(function(x){h+='<div class="tq-d"><b>'+dayName(x.d)+'</b>'+ico(x.k)+'<span><b>'+num(x.hi,"°")+' / '+num(x.lo,"°")+'</b><small>'+(x.k==="ra"?"":tr(NAME[x.k][0],NAME[x.k][1])+' · ')+tr("مطر ","pluie ")+MM(x.r)+' · '+tr("هبات ","rafales ")+KM(x.g)+'</small>'+other(x)+'</span>'+sure(x)+'</div>'});return h}
-function draw(){var el=document.getElementById("taqs");if(!el||!A)return;if(!A.ls.length){el.hidden=true;return}el.hidden=false;el.dir=A.fr?"ltr":"rtl";
+/* شارة صغيرة فوق كل ورشة في الخريطة: المطر المنتظر اليوم أولاً، وإلا حالة الآن */
+function pins(){if(!A)return;var now=Date.now(),old=D&&now/HR-D.de>30;A.ls.forEach(function(p){var e=[].filter.call(document.querySelectorAll("#projMap [data-twp]"),function(x){return x.dataset.twp===String(p.id)})[0];if(!e)return;var k=D&&!old&&find(p),o=k&&calc(D.places[k],now),x=o&&o.days[0];if(!x){e.hidden=true;e.innerHTML="";return}
+ var wet=x.k==="ra"||x.k==="st"||x.k==="sn",kk=wet?x.k:kind(o.W),hh=new Date(now+HR).getUTCHours();e.hidden=false;e.innerHTML=ico(kk,hh<7||hh>18)+num(o.T,"°")+(x.r>=1?'<small>'+MM(x.r)+'</small>':"");e.setAttribute("title",tr(NAME[kk][0],NAME[kk][1]))})}
+function draw(){pins();var el=document.getElementById("taqs");if(!el||!A)return;if(!A.ls.length){el.hidden=true;return}el.hidden=false;el.dir=A.fr?"ltr":"rtl";
  var now=Date.now(),head='<div class="tq-t"><b>'+tr("طقس الورشات","Météo des chantiers")+'</b><small>';
  if(!D){el.innerHTML=head+(bad?tr("تعذر تحميل الطقس، يُعاد وحده","Météo indisponible, nouvel essai automatique"):tr("جارٍ التحميل…","Chargement…"))+'</small></div>';return}
  var old=now/HR-D.de,G={},miss=[];A.ls.forEach(function(p){var k=find(p);if(k)(G[k]=G[k]||[]).push(p);else miss.push(p)});
@@ -45,5 +48,5 @@ function load(){if(busy||document.hidden||!A||!A.ls.length||Date.now()-last<(bad
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-tq]");if(!b)return;open=open===b.dataset.tq?null:b.dataset.tq;draw()});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){draw();load()}});
 setInterval(function(){if(document.hidden)return;load();draw()},5*6e4);setInterval(function(){if(bad)load()},7e4);
-window.egTaqs=function(ls,place,nk,fr){A={ls:ls,place:place,nk:nk,fr:fr};draw();load()};
+window.egTaqs=function(ls,place,nk,fr){A={ls:ls,place:place,nk:nk,fr:fr};draw();load()};window.egTaqs.pins=pins;
 })();
