@@ -18,6 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: pip install -q eccodes numpy
+      - run: |
+          cd .github/taqs && python3 - <<'X'
+          import taqs as t, json
+          u,t0,f=t.ec_run(t.epoch(*[int(x) for x in ("20261227","1800")])+120); print("تم:",u,t0,len(f),max(f))
+          for h in f:
+            q=[json.loads(x) for x in t.raw(u+f[h]).decode().split("\n") if x]; print("تم:",h,[ (j["param"],j["step"]) for j in q if "fg" in j["param"] or j["param"] in("tp","2t")])
+          X
       - name: تنزيل ومقارنة
         run: |
           mkdir -p /tmp/o
