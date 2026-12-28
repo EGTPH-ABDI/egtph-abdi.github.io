@@ -3,6 +3,8 @@
    «مؤكد» = المصدران متفقان في ذلك اليوم على المطر والحرارة والريح. */
 (function(){"use strict";
 var URL_="https://raw.githubusercontent.com/EGTPH-ABDI/egtph-abdi.github.io/taqs/taqs.json",KEY="egtph_taqs_v1",HR=36e5;
+/* إخفاء البطاقة: يتذكّره الجهاز، والعنوان وشارات الخريطة تبقى */
+var FK="egtph_taqs_folded",fold=false;try{fold=localStorage.getItem(FK)==="1"}catch(e){}
 var D=null,A=null,open=null,last=0,busy=false,bad=false;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!D||D.v!==1)D=null;
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})},tr=function(a,f){return A&&A.fr?f:a};
 function num(x,u){return '<bdi dir="ltr">'+(Math.round(x*10)/10).toString().replace("-","−")+(u||"")+'</bdi>'}
@@ -31,21 +33,21 @@ function detail(p,o){var h='<div class="tq-h" tabindex="0" role="group" aria-lab
 function pins(){if(!A)return;var now=Date.now(),old=D&&now/HR-D.de>30;A.ls.forEach(function(p){var e=[].filter.call(document.querySelectorAll("#projMap [data-twp]"),function(x){return x.dataset.twp===String(p.id)})[0];if(!e)return;var k=D&&!old&&find(p),o=k&&calc(D.places[k],now),x=o&&o.days[0];if(!x){e.hidden=true;e.innerHTML="";return}
  var wet=x.k==="ra"||x.k==="st"||x.k==="sn",kk=wet?x.k:kind(o.W),hh=new Date(now+HR).getUTCHours();e.hidden=false;e.innerHTML=ico(kk,hh<7||hh>18)+num(o.T,"°")+(x.r>=1?'<small>'+MM(x.r)+'</small>':"");e.setAttribute("title",tr(NAME[kk][0],NAME[kk][1]))})}
 function draw(){pins();var el=document.getElementById("taqs");if(!el||!A)return;if(!A.ls.length){el.hidden=true;return}el.hidden=false;el.dir=A.fr?"ltr":"rtl";
- var now=Date.now(),head='<div class="tq-t"><b>'+tr("طقس الورشات","Météo des chantiers")+'</b><small>';
- if(!D){el.innerHTML=head+(bad?tr("تعذر تحميل الطقس، يُعاد وحده","Météo indisponible, nouvel essai automatique"):tr("جارٍ التحميل…","Chargement…"))+'</small></div>';return}
+ var now=Date.now(),head='<div class="tq-t"><span><b>'+tr("طقس الورشات","Météo des chantiers")+'</b><small>',tail='</small></span><button type="button" class="chip" data-tqf aria-expanded="'+!fold+'">'+(fold?tr("إظهار","Afficher"):tr("إخفاء","Masquer"))+'</button></div>',ff=el.contains(document.activeElement)&&document.activeElement.hasAttribute("data-tqf"),refocus=function(){if(ff)el.querySelector("[data-tqf]").focus({preventScroll:true})};el.classList.toggle("folded",fold);
+ if(!D){el.innerHTML=head+(bad?tr("تعذر تحميل الطقس، يُعاد وحده","Météo indisponible, nouvel essai automatique"):tr("جارٍ التحميل…","Chargement…"))+tail;refocus();return}
  var old=now/HR-D.de,G={},miss=[];A.ls.forEach(function(p){var k=find(p);if(k)(G[k]=G[k]||[]).push(p);else miss.push(p)});
  var pd=new Date((D.de+1)*HR),pt=("0"+pd.getUTCDate()).slice(-2)+"/"+("0"+(pd.getUTCMonth()+1)).slice(-2)+" "+("0"+pd.getUTCHours()).slice(-2)+":00";
  var sc=el.querySelector(".tq-h"),sx=sc?sc.scrollLeft:0,fo=el.contains(document.activeElement)&&document.activeElement.dataset?document.activeElement.dataset.tq:null;
- el.innerHTML=head+(old>18?'<u>'+tr("التوقع قديم: ","Prévision ancienne : ")+'<bdi dir="ltr">'+pt+'</bdi></u>':tr("توقع ","Prévision du ")+'<bdi dir="ltr">'+pt+'</bdi>')+'</small></div>'+
+ el.innerHTML=head+(old>18?'<u>'+tr("التوقع قديم: ","Prévision ancienne : ")+'<bdi dir="ltr">'+pt+'</bdi></u>':tr("توقع ","Prévision du ")+'<bdi dir="ltr">'+pt+'</bdi>')+tail+(fold?"":
  Object.keys(G).map(function(k){var p=D.places[k],o=calc(p,now),nm='<b>'+esc(title(k))+'</b><small dir="auto">'+esc(G[k].map(function(x){return x.name||tr("مشروع","Projet")}).join(" · "))+'</small>';if(!o||!o.days.length)return '<div class="tq-r"><span class="tq-n">'+nm+'</span><em class="no">'+tr("لا توقع حديث","pas de prévision")+'</em></div>';
   var x=o.days[0],hh=new Date(now+HR).getUTCHours(),kk=kind(o.W);
   return '<button type="button" class="tq-r" data-tq="'+esc(k)+'" aria-expanded="'+(open===k)+'">'+ico(kk,hh<7||hh>18)+'<strong>'+num(o.T,"°")+'</strong><span class="tq-n">'+nm+'<small class="tq-w">'+tr(NAME[kk][0]+" الآن · باقي اليوم: مطر ",NAME[kk][1]+" · reste du jour : pluie ")+MM(x.r)+tr("، هبات ",", rafales ")+KM(x.g)+'</small></span>'+sure(x)+'</button>'+(open===k?'<div class="tq-x">'+detail(p,o)+'</div>':"")}).join("")+
  (miss.length?'<p>'+tr("بلا طقس لأن البلدية غير مكتوبة أو غير معروفة: ","Sans météo (commune absente ou inconnue) : ")+esc(miss.map(function(p){return p.name||tr("مشروع","Projet")}).join(tr("، ",", ")))+'</p>':"")+
- '<p>'+tr("التوقع لوسط البلدية. «مؤكد» = المصدران متفقان.","Prévision au centre de la commune. « confirmé » = les deux sources concordent.")+' <a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · <a href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'+tr("، بيانات محوّلة",", données adaptées")+')</p>';
+ '<p>'+tr("التوقع لوسط البلدية. «مؤكد» = المصدران متفقان.","Prévision au centre de la commune. « confirmé » = les deux sources concordent.")+' <a href="https://www.dwd.de/" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · <a href="https://www.ecmwf.int/" target="_blank" rel="noopener">ECMWF</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'+tr("، بيانات محوّلة",", données adaptées")+')</p>');refocus();
  var ns=el.querySelector(".tq-h");if(ns)ns.scrollLeft=sx;if(fo){var f=[].filter.call(el.querySelectorAll("[data-tq]"),function(b){return b.dataset.tq===fo})[0];if(f)f.focus({preventScroll:true})}}
 function load(){if(busy||document.hidden||!A||!A.ls.length||Date.now()-last<(bad?6e4:15*6e4))return;busy=true;last=Date.now();
  fetch(URL_,{cache:"no-cache",credentials:"omit",referrerPolicy:"no-referrer"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(!j||j.v!==1||!j.places||!Array.isArray(j.h))throw 0;bad=false;if(!D||j.de>=D.de){D=j;try{localStorage.setItem(KEY,JSON.stringify(j))}catch(e){}}}).catch(function(){bad=true}).then(function(){busy=false;draw()})}
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-tq]");if(!b)return;open=open===b.dataset.tq?null:b.dataset.tq;draw()});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-tqf]")){fold=!fold;try{localStorage.setItem(FK,fold?"1":"0")}catch(x){}draw();return}var b=e.target.closest&&e.target.closest("[data-tq]");if(!b)return;open=open===b.dataset.tq?null:b.dataset.tq;draw()});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){draw();load()}});
 setInterval(function(){if(document.hidden)return;load();draw()},5*6e4);setInterval(function(){if(bad)load()},7e4);
 window.egTaqs=function(ls,place,nk,fr){A={ls:ls,place:place,nk:nk,fr:fr};draw();load()};window.egTaqs.pins=pins;
