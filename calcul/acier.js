@@ -273,10 +273,10 @@ function faconnage(rows) {
 }
 
 /* ───── 5. التحقق التقني ───── */
-// RPA 99/2003، 7.7.4.3 (جدران): التباعد ≤ 1,5e و30 سم، القطر ≤ e/10، النسبة ≥ 0,15%، 4 épingles/م² على الأقل
+// RPA 2024 (DTR BC 2.48، 7.7.4، المعادلة 7.32)، مُصادق عليه في 24/06/2024 ويلغي RPA 99/2003. جدران التدعيم: التباعد ≤ 1,5e و25 سم، القطر ≤ e/10، النسبة ≥ 0,15%، 4 épingles/م² على الأقل
 function verif(sec) {
   var g; if (sec === "tamp") g = { e: gv("tamp-e"), nap: (S.layers.tamp || {}).m || 1, dv: gi("tamp-yd"), tv: gv("tamp-ys"), dh: gi("tamp-xd"), th: gv("tamp-xs"), c: S.cover / 10, ep: epOf("tamp") }; else { if (!FN[sec] || /^(seml|poteau|dall|dtamp|resC)$/.test(sec)) return []; g = CalcDXF.geo(sec); }
-  var o = [], sm = Math.min(1.5 * g.e, 30), f = function (x, k) { return x.toFixed(k == null ? 1 : k).replace(".", ","); }, r = function (d, t) { return g.nap * Math.PI * d * d / 400 / (t * g.e) * 100; }, t = Math.max(g.tv, g.th), dm = Math.max(g.dv, g.dh), a = r(g.dv, g.tv), b = r(g.dh, g.th);
+  var o = [], sm = Math.min(1.5 * g.e, 25), f = function (x, k) { return x.toFixed(k == null ? 1 : k).replace(".", ","); }, r = function (d, t) { return g.nap * Math.PI * d * d / 400 / (t * g.e) * 100; }, t = Math.max(g.tv, g.th), dm = Math.max(g.dv, g.dh), a = r(g.dv, g.tv), b = r(g.dh, g.th);
   o.push([t <= sm + 1e-9 ? "ok" : "w", ["تباعد الجدار " + f(t) + " سم، والأقصى " + f(sm) + " سم", "Espacement " + f(t) + " cm, maximum " + f(sm) + " cm"]]);
   o.push([dm <= g.e + 1e-9 ? "ok" : "w", ["القطر Ø" + dm + "، والأقصى عُشر السمك: " + f(g.e) + " مم", "Diamètre Ø" + dm + ", maximum e/10 = " + f(g.e) + " mm"]]);
   o.push([Math.min(a, b) >= .15 - 1e-9 ? "ok" : "w", ["نسبة الحديد: عمودي " + f(a, 2) + "%، أفقي " + f(b, 2) + "%، والأدنى 0,15%", "Taux d'acier : vertical " + f(a, 2) + " %, horizontal " + f(b, 2) + " %, minimum 0,15 %"]]);
@@ -285,7 +285,7 @@ function verif(sec) {
 }
 function apres(sec) { // أعلى النتائج: الأزرار والتحقق
   var v = (RES[sec] && RES[sec].verif) || [], b = function (p, x) { return '<button type="button" class="btn bs" onclick="ACIER.va(\'' + sec + "','" + p + "')\">" + L(x) + "</button>"; };
-  return '<div class="bbar">' + b("acier", ["الحديد 3D", "Acier 3D"]) + b("coup", ["مخطط القص", "Plan de coupe"]) + b("ferr", ["المقطع والمسقط", "Coupe et plan"]) + "</div>" + (v.length ? '<div class="card"><div class="ct">' + L(["التحقق التقني للجدران", "Vérification technique des murs"]) + "</div>" + CALC.chks(v.map(function (x) { return [x[0], L(x[1])]; })) + '<p class="sub">' + L(["المرجع: RPA 99 نسخة 2003، المادة 7.⁠7.⁠4.⁠3. مكتب الدراسات هو من يؤكد الأقطار.", "Référence : RPA 99 version 2003, art. 7.⁠7.⁠4.⁠3. Diamètres à confirmer par le bureau d'études."]) + "</p></div>" : "");
+  return '<div class="bbar">' + b("acier", ["الحديد 3D", "Acier 3D"]) + b("coup", ["مخطط القص", "Plan de coupe"]) + b("ferr", ["المقطع والمسقط", "Coupe et plan"]) + "</div>" + (v.length ? '<div class="card"><div class="ct">' + L(["التحقق التقني للجدران", "Vérification technique des murs"]) + "</div>" + CALC.chks(v.map(function (x) { return [x[0], L(x[1])]; })) + '<p class="sub">' + L(["الحدود من RPA 2024، القسم 7.⁠7.⁠4. وُضعت لجدران المباني المقاومة للزلازل، ونستعملها هنا للاسترشاد. لا تعوّض حساب مكتب الدراسات.", "Limites du RPA 2024, § 7.⁠7.⁠4, prévues pour les voiles de contreventement et utilisées ici à titre indicatif. Ne remplace pas la note de calcul du bureau d'études."]) + "</p></div>" : "");
 }
 function onglet(sec, pan) { if (!FN[sec]) return; if (pan === "acier" || pan === "inp" || !RES[sec]) direct(sec); }
 window.ACIER = { cage: cage, verif: verif, apres: apres, faconnage: faconnage, onglet: onglet, file: file, direct: direct, FN: FN, code: code, coul: coul, rep: rep, champ: champ, CH: CH, PRE: PRE, etat: function () { return { hl: hl, sec: cur, vst: host && host.querySelector(".vst").textContent }; }, va: function (sec, pan) { swTabByName(sec, pan); onglet(sec, pan); scrollTo(0, 0); }, lang: function () { var o = ouverte(); Object.keys(RES).forEach(function (k) { if (FN[k] && k !== o) { LIVE = true; try { window[FN[k]](); } finally { LIVE = false; } } }); if (o) direct(o); } };
