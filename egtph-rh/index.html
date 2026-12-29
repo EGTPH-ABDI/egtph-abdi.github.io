@@ -178,6 +178,14 @@ body.auth-locked{overflow:hidden}
 .doc-store{padding:10px;border:1px dashed var(--br);border-radius:8px;background:rgba(200,150,12,.04)}
 .doc-store-info{font-size:11.5px;color:var(--mt);min-height:18px}
 .doc-store-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ib-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ib-r{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--br);border-radius:10px;padding:10px;margin-top:8px;background:rgba(255,255,255,.025)}
+.ib-r input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:2px}
+.ib-b{flex:1;min-width:0;font-size:13px;color:var(--tx);overflow-wrap:anywhere}
+.ib-b small{display:block;font-size:12px;color:var(--mt);margin-top:3px}
+.ib-b .ib-s{display:block;font-size:12.5px;margin-top:4px;font-weight:600}
+.ib-b select{width:100%;min-height:38px;margin-top:6px;background:var(--dkr);color:var(--tx);border:1px solid var(--br);border-radius:8px;padding:0 8px;font:inherit}
+.ib-x{flex:none;width:36px;height:36px;border:1px solid var(--br);border-radius:8px;background:none;color:var(--tx);font-size:15px;cursor:pointer}
 .ocr-text{max-height:190px;overflow:auto;white-space:pre-wrap;background:var(--dkr);border:1px solid var(--br);padding:10px;border-radius:7px;color:var(--mt);font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
 [hidden]{display:none!important}
 /* PROGRESS */
@@ -353,19 +361,19 @@ body.auth-locked{overflow:hidden}
             </select>
           </div>
           <div class="fl"><label data-t="im_scan_type">Type accepté</label>
-            <input value="JPG, PNG, WEBP ou PDF (1re page)" readonly>
+            <input value="JPG, PNG, WEBP, PDF" readonly>
           </div>
         </div>
 
         <div id="imDrop" style="margin-top:12px;border:2px dashed var(--br);border-radius:12px;padding:26px;text-align:center">
           <div style="font-size:32px">📄</div>
-          <p style="margin-top:8px" data-t="im_drop">Prenez une photo ou choisissez un fichier PDF/image</p>
+          <p style="margin-top:8px" data-t="im_drop">Prenez des photos ou choisissez un ou plusieurs fichiers PDF/image</p>
           <div class="scan-actions">
             <button class="btp solid" type="button" id="imCameraBtn" data-t="im_camera">📷 Prendre une photo</button>
-            <button class="btp gray" type="button" id="imFileBtn" data-t="im_choosefile">📁 Choisir un fichier</button>
+            <button class="btp gray" type="button" id="imFileBtn" data-t="im_choosefile">📁 Choisir des fichiers</button>
           </div>
           <input type="file" id="imCamera" accept="image/*" capture="environment" style="display:none">
-          <input type="file" id="imFile" accept="application/pdf,image/jpeg,image/png,image/webp" style="display:none">
+          <input type="file" id="imFile" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display:none">
         </div>
 
         <div class="scan-selected" id="imSelected" hidden>
@@ -379,6 +387,8 @@ body.auth-locked{overflow:hidden}
           </div>
         </div>
 
+        <div id="imBatch" hidden></div>
+        <div id="imReport" class="cd-report" hidden></div>
         <div class="prog" id="imProg" style="display:none"><div></div></div>
         <p class="hint" id="imMsg" aria-live="polite"></p>
         <details id="imOcrDetails" style="display:none;margin-top:10px">
@@ -773,9 +783,9 @@ const I18N = {
   f_active:"Actifs", f_all:"Tous", f_inactive:"Inactifs",
   im_title:"📥 Import Attestation d'Affiliation CNAS",
   im_hint:"Photographiez ou joignez une attestation CNAS. La lecture OCR est effectuée localement, puis vous contrôlez les données avant l'enregistrement dans le dossier du travailleur.",
-  im_drop:"Prenez une photo ou choisissez un fichier PDF/image", im_save:"💾 Enregistrer dans le dossier travailleur",
+  im_drop:"Prenez des photos ou choisissez un ou plusieurs fichiers PDF/image", im_save:"💾 Enregistrer dans le dossier travailleur",
   im_lang:"Langue du document", im_lang_fr:"Français", im_lang_ar:"العربية", im_lang_bi:"Français + العربية",
-  im_scan_type:"Type accepté", im_camera:"📷 Prendre une photo", im_choosefile:"📁 Choisir un fichier",
+  im_scan_type:"Type accepté", im_camera:"📷 Prendre une photo", im_choosefile:"📁 Choisir des fichiers",
   im_read:"🔎 Lire et remplir", im_remove:"Retirer", im_ocr_text:"Texte lu (contrôle)",
   im_no_file:"⚠️ Choisissez d'abord une photo ou un fichier.", im_bad_file:"⚠️ Format non pris en charge. Utilisez JPG, PNG, WEBP ou PDF.",
   im_file_limit:"⚠️ Le fichier est trop volumineux. Limite : 12 Mo.", im_ocr_empty:"⚠️ Aucun texte exploitable n'a été détecté. Complétez les champs manuellement.",
@@ -875,9 +885,9 @@ const I18N = {
   f_active:"النشطون", f_all:"الكل", f_inactive:"غير النشطين",
   im_title:"📥 استيراد شهادة الانتساب CNAS",
   im_hint:"صوّر أو أرفق شهادة انتساب CNAS. تتم القراءة الضوئية محليًا، ثم راجع البيانات قبل حفظها داخل ملف العامل.",
-  im_drop:"التقط صورة أو اختر ملف PDF/صورة", im_save:"💾 حفظ داخل ملف العامل",
+  im_drop:"التقط صوراً أو اختر ملفاً أو عدة ملفات PDF/صور دفعة واحدة", im_save:"💾 حفظ داخل ملف العامل",
   im_lang:"لغة الوثيقة", im_lang_fr:"الفرنسية", im_lang_ar:"العربية", im_lang_bi:"الفرنسية + العربية",
-  im_scan_type:"النوع المقبول", im_camera:"📷 التقاط صورة", im_choosefile:"📁 اختيار ملف",
+  im_scan_type:"النوع المقبول", im_camera:"📷 التقاط صورة", im_choosefile:"📁 اختيار ملفات",
   im_read:"🔎 قراءة وملء", im_remove:"إزالة", im_ocr_text:"النص المقروء (للمراجعة)",
   im_no_file:"⚠️ اختر صورة أو ملفًا أولاً.", im_bad_file:"⚠️ صيغة غير مدعومة. استعمل JPG أو PNG أو WEBP أو PDF.",
   im_file_limit:"⚠️ الملف كبير جدًا. الحد الأقصى: 12 ميغابايت.", im_ocr_empty:"⚠️ لم يتم العثور على نص قابل للاستعمال. أكمل الخانات يدويًا.",
@@ -1314,7 +1324,7 @@ function applyLang(){
   // refresh active page
   const cur=document.querySelector('.pg.on');if(cur){const id=cur.id.replace('pg-','');
     if(id==='db')renderDB();else if(id==='wk')renderWk();else if(id==='tl'&&window.EGTPHRhTalab)EGTPHRhTalab.render();else if(id==='ln')renderLN();
-    else if(id==='cg')renderCg();else if(id==='av')renderAv();else if(id==='st')fillSettings();else if(id==='cnasdoc')renderCnasDocs();
+    else if(id==='cg')renderCg();else if(id==='av')renderAv();else if(id==='st')fillSettings();else if(id==='cnasdoc')renderCnasDocs();else if(id==='im')renderImBatch();
     else if(id==='pay'){fillWorkerSelect('pW');calcPay();}else if(id==='att'){fillWorkerSelect('aW');buildPosteOverride();buildDipOverride();calcAtt();}
     else if(id==='cnt'){fillWorkerSelect('cW');buildCntPoste();calcCnt();}
     else if(id==='ats'){initAtsModule();syncAtsRhWorkers();}
@@ -2326,32 +2336,38 @@ async function cnasOcrItems(canvas){
     return items;
   }finally{try{await w.terminate();}catch(e){}}
 }
+/* Lecture d'un fichier (PDF ou photo) sans rien enregistrer. */
+async function cnasReadFile(f,opts){
+  opts=opts||{};let meta,pdf=f;
+  if(cnasIsImage(f)){
+    const conv=await cnasImageToPdf(f);
+    const ocrItems=await cnasOcrItems(conv.canvas);
+    meta=parseCnasItems(ocrItems,f.name)||cnasMetaFromFileName(f.name||'')||(opts.targetWid?{kind:'af',source:'photo'}:opts.companyKind?{kind:opts.companyKind,source:'photo'}:null);
+    if(meta&&opts.companyKind==='afe'&&meta.kind!=='afe'&&!ssDigits(meta.ss))meta=parseCnasEmployer(ocrItems,ocrItems.map(z=>z.s).join(' '));
+    if(meta){meta.source='photo';meta.img=conv.img;}
+    pdf=conv.pdf;
+  } else meta=await readCnasPdfMeta(f);
+  if(!meta&&opts.companyKind)meta={kind:opts.companyKind,source:'pdf'};
+  if(meta&&opts.companyKind&&!CNAS_CO_KINDS.includes(meta.kind)&&!ssDigits(meta.ss))meta.kind=opts.companyKind;
+  return {meta,pdf};
+}
 async function importCnasFiles(fileList,opts){
   opts=opts||{};
   const files=[...(fileList||[])].filter(f=>/pdf/i.test(f.type||'')||/\.pdf$/i.test(f.name||'')||cnasIsImage(f));
   if(!files.length){toast(L('Choisissez des fichiers PDF ou des photos.','اختر ملفات PDF أو صوراً.'),'wa');return;}
-  const prog=$('cdProgress');let saved=0,older=0,errors=0,unknown=0,filled=0,enhancedN=0;const newUnmatched=[],created=[],stChanged=[];
+  const prog=$(opts.progId||'cdProgress'),done=new Set();let saved=0,older=0,errors=0,unknown=0,filled=0,enhancedN=0;const newUnmatched=[],created=[],stChanged=[];
   for(let i=0;i<files.length;i++){
     const f=files[i];if(prog)prog.textContent='⏳ '+(i+1)+' / '+files.length+' — '+f.name;
     try{
       if(f.size>OCR_MAX_FILE)throw new Error('size');
-      let meta;
-      if(cnasIsImage(f)){
-        if(prog)prog.textContent='⏳ '+(i+1)+' / '+files.length+' — OCR '+f.name;
-        const conv=await cnasImageToPdf(f);
-        const ocrItems=await cnasOcrItems(conv.canvas);
-        meta=parseCnasItems(ocrItems,f.name)||cnasMetaFromFileName(f.name||'')||(opts.targetWid?{kind:'af',source:'photo'}:opts.companyKind?{kind:opts.companyKind,source:'photo'}:null);
-        if(meta)meta.source='photo';
-        if(meta&&opts.companyKind==='afe'&&meta.kind!=='afe'&&!ssDigits(meta.ss))meta=parseCnasEmployer(ocrItems,ocrItems.map(z=>z.s).join(' '));
-        if(meta){meta.source='photo';meta.img=conv.img;if(conv.img.enhanced)enhancedN++;}
-        files[i]=conv.pdf;
-      } else meta=await readCnasPdfMeta(f);
-      if(!meta&&opts.companyKind)meta={kind:opts.companyKind,source:'pdf'};
-      if(meta&&opts.companyKind&&!CNAS_CO_KINDS.includes(meta.kind)&&!ssDigits(meta.ss))meta.kind=opts.companyKind;
+      const pr=opts.pre&&opts.pre.get(f),tw=(pr&&pr.wid)||opts.targetWid;
+      if(!pr&&cnasIsImage(f)&&prog)prog.textContent='⏳ '+(i+1)+' / '+files.length+' — OCR '+f.name;
+      const rd=pr||await cnasReadFile(f,opts),meta=rd.meta;
+      files[i]=rd.pdf;if(meta&&meta.img&&meta.img.enhanced)enhancedN++;
       if(!meta){unknown++;continue;}
-      let wid=CNAS_CO_KINDS.includes(meta.kind)?CNAS_COMPANY:(opts.targetWid||matchWorkerBySS(meta.ss));
-      if(meta.kind==='af'&&opts.targetWid&&meta.ss){
-        const w=S.workers.find(x=>x.id===opts.targetWid);
+      let wid=CNAS_CO_KINDS.includes(meta.kind)?CNAS_COMPANY:(tw||matchWorkerBySS(meta.ss));
+      if(meta.kind==='af'&&tw&&meta.ss){
+        const w=S.workers.find(x=>x.id===tw);
         if(w&&ssDigits(w.ss)&&ssDigits(w.ss)!==ssDigits(meta.ss)&&!confirm(L('Le N° SS de ce PDF ('+meta.ss+') ne correspond pas à '+w.N+' '+w.P+'. Continuer ?','رقم الضمان في هذا الملف ('+meta.ss+') لا يطابق '+w.N+' '+w.P+'. هل تواصل؟'))){continue;}
       }
       if(!wid&&meta.kind==='af'){
@@ -2360,7 +2376,7 @@ async function importCnasFiles(fileList,opts){
       }
       if(wid&&meta.kind==='af'){const w=S.workers.find(x=>x.id===wid);if(w&&fillWorkerFromCnas(w,meta))filled++;}
       if(!wid){newUnmatched.push({uid:makeId('u'),file:f,meta});continue;}
-      const r=await storeCnasDoc(wid,meta.kind,files[i],meta,!!opts.targetWid);
+      const r=await storeCnasDoc(wid,meta.kind,files[i],meta,!!tw);done.add(f);
       if(r==='older')older++;else{
         saved++;
         // Date d'entrée / sortie / réintégration vérifiées à chaque import (voir applyAfPeriod).
@@ -2384,9 +2400,9 @@ async function importCnasFiles(fileList,opts){
   if(unknown)parts.push(L(unknown+' non reconnue(s)',unknown+' غير معروفة'));
   if(errors)parts.push(L(errors+' erreur(s)',errors+' خطأ'));
   toast('📑 '+parts[0]+(stChanged.length?' — '+L(stChanged.length+' changement(s), voir le rapport',stChanged.length+' تغيير، راجع التقرير'):''),errors||unknown?'wa':'ok');
-  const rb=$('cdReport');
-  if(rb){rb.hidden=false;rb.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b>📋 '+L('Rapport d’import','تقرير الإدخال')+' — '+new Date().toLocaleTimeString(LANG==='ar'?'ar-DZ':'fr-DZ')+'</b><span style="cursor:pointer" onclick="this.closest(\'.cd-report\').hidden=true">✕</span></div><ul>'+parts.filter(x=>!stChanged.length||x!==stChanged.join(' — ')).concat(stChanged).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';}
+  [$('cdReport'),opts.reportId&&$(opts.reportId)].forEach(rb=>{if(!rb)return;rb.hidden=false;rb.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b>📋 '+L('Rapport d’import','تقرير الإدخال')+' — '+new Date().toLocaleTimeString(LANG==='ar'?'ar-DZ':'fr-DZ')+'</b><span style="cursor:pointer" onclick="this.closest(\'.cd-report\').hidden=true">✕</span></div><ul>'+parts.filter(x=>!stChanged.length||x!==stChanged.join(' — ')).concat(stChanged).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';});
   updateCnasAlertsUi();renderCnasDocs();cnasCloudSync();
+  return done;
 }
 async function linkUnmatchedCnas(uid){
   const u=cnasUnmatched.find(x=>x.uid===uid),sel=$('cdLink_'+uid);if(!u||!sel||!sel.value)return;
@@ -3475,6 +3491,105 @@ function clearImportFile(keepFields=false){
   if(!keepFields){clearImportFields();$('imForm').style.display='none';}
 }
 function cancelImport(){clearImportFile();}
+/* ----- plusieurs attestations à la fois : lecture automatique, contrôle, puis un seul enregistrement ----- */
+let imBatch=[],imBatchBusy=false,imBatchSaving=false;
+function addImportFiles(list){
+  let fs=[...(list||[])];if(!fs.length)return;
+  if(imBatchSaving){toast(L('Enregistrement en cours…','الحفظ جارٍ…'),'wa');return;}
+  $('imCamera').value='';$('imFile').value='';$('imReport').hidden=true;
+  const cur=pendingImport.file,same=(a,b)=>a.name===b.name&&a.size===b.size&&a.lastModified===b.lastModified;
+  if(!imBatch.length&&fs.length===1&&(!cur||same(cur,fs[0]))){selectImportFile(fs[0]);return;}
+  if(cur){fs.unshift(cur);clearImportFile();}
+  let bad=0,big=0,twice=0;
+  fs.forEach(f=>{
+    if(!(/pdf/i.test(f.type||'')||/\.pdf$/i.test(f.name||'')||cnasIsImage(f))){bad++;return;}
+    if(f.size>OCR_MAX_FILE){big++;return;}
+    if(imBatch.some(x=>same(x.file,f))){twice++;return;}
+    imBatch.push({uid:makeId('ib'),file:f,st:'wait',meta:null,pdf:null,pick:'',sel:null});
+  });
+  const m=[];
+  if(bad)m.push(L(bad+' fichier(s) de format non pris en charge',bad+' ملف بصيغة غير مدعومة'));
+  if(big)m.push(L(big+' fichier(s) de plus de 12 Mo',big+' ملف أكبر من 12 ميغابايت'));
+  if(twice)m.push(L(twice+' déjà dans la liste',twice+' موجود في القائمة من قبل'));
+  if(m.length)toast('⚠️ '+m.join(' — '),'wa');
+  renderImBatch();runImBatch();
+}
+async function runImBatch(){
+  if(imBatchBusy)return;imBatchBusy=true;
+  try{
+    let it;while((it=imBatch.find(x=>x.st==='wait'))){
+      it.st='read';renderImBatch();
+      try{const rd=await cnasReadFile(it.file);it.meta=rd.meta;it.pdf=rd.pdf;it.st='ok';}
+      catch(e){console.error(e);it.st='err';}
+      renderImBatch();
+    }
+  }finally{imBatchBusy=false;renderImBatch();}
+}
+/* k : wait | read | err | co | none | dup | same | older | old | new ; on = peut être enregistrée ; def = cochée d'office */
+function imBatchState(it){
+  if(it.st!=='ok')return {k:it.st};
+  const m=it.meta;
+  if(m&&CNAS_CO_KINDS.includes(m.kind))return imBatchCmp(it,{k:'co',wid:CNAS_COMPANY,key:m.kind,on:true,def:true});
+  if(it.pick)return imBatchCmp(it,{k:'old',wid:it.pick,key:'af:'+it.pick,on:true,def:true});
+  if(!m||m.kind!=='af')return {k:'none',ask:true};
+  const wid=matchWorkerBySS(m.ss)||matchWorkerByName(m);
+  if(wid)return imBatchCmp(it,{k:'old',wid,key:'af:'+wid,on:true,def:true});
+  if(m.nom&&m.prenom&&ssDigits(m.ss).length===10)return imBatchCmp(it,{k:'new',key:'ss:'+ssDigits(m.ss),on:true,def:m.source==='pdf',ask:m.source!=='pdf'}); // photo : à contrôler avant de créer
+  return {k:'none',ask:true};
+}
+function imBatchCmp(it,s){
+  const m=it.meta||{},r=s.wid&&cnasIndex[docId(s.wid,s.k==='co'?m.kind:'af')],old=(r&&r.meta)||{};
+  it._key=s.key;
+  if(r&&m.issued&&old.issued){
+    if(m.issued<old.issued)return {k:'older',wid:s.wid};
+    if(m.issued===old.issued&&(m.since||'')===(old.since||'')&&(m.until||'')===(old.until||''))return {k:'same',wid:s.wid};
+  }
+  return s;
+}
+function imBatchStates(){
+  imBatch.forEach(x=>x._key='');
+  const st=imBatch.map(imBatchState),best={};
+  st.forEach((s,i)=>{if(!s.on)return;const k=imBatch[i]._key,d=((imBatch[i].meta||{}).issued)||'';if(!(k in best)||d>best[k].d)best[k]={i,d};});
+  return st.map((s,i)=>s.on&&best[imBatch[i]._key].i!==i?{k:'dup',wid:s.wid}:s);
+}
+function imBatchOn(it,s){return !!(s.on&&(it.sel===null?s.def:it.sel));}
+function renderImBatch(){
+  const box=$('imBatch');if(!box)return;
+  box.hidden=!imBatch.length;$('imMsg').hidden=!!imBatch.length;
+  if(!imBatch.length){box.innerHTML='';return;}
+  const st=imBatchStates(),left=imBatch.filter(x=>x.st==='wait'||x.st==='read').length,n=imBatch.filter((x,i)=>imBatchOn(x,st[i])).length;
+  const wn=id=>{const w=S.workers.find(x=>x.id===id);return w?w.N+' '+w.P:'';};
+  const T={wait:()=>'⏳ '+L('En attente','في الانتظار'),read:()=>'🔎 '+L('Lecture…','جارٍ القراءة…'),err:()=>'⛔ '+L('Lecture impossible','تعذّرت القراءة'),
+    co:()=>'🏢 '+L('Document de l’entreprise','وثيقة المؤسسة'),none:()=>'❓ '+L('Non reconnue : choisissez le travailleur','لم يُعرف صاحبها: اختر العامل'),
+    dup:()=>'⏭️ '+L('En double dans la liste : un seul exemplaire est gardé (le plus récent)','مكررة في القائمة: تُحفظ نسخة واحدة (الأحدث)'),same:s=>'☑️ '+L('Déjà enregistrée','محفوظة من قبل')+(s.wid!==CNAS_COMPANY?' — '+wn(s.wid):''),
+    older:()=>'⏭️ '+L('Plus ancienne que celle enregistrée','أقدم من المحفوظة'),old:s=>'✅ '+L('Dossier : ','ملف العامل: ')+wn(s.wid),
+    new:()=>'➕ '+L('Nouveau travailleur','عامل جديد')};
+  box.innerHTML='<div class="ib-h"><b>'+(left?'⏳ '+L('Lecture ','القراءة ')+(imBatch.length-left)+' / '+imBatch.length:L(imBatch.length+' document(s)',imBatch.length+' وثيقة'))+'</b><button type="button" class="btp gray" onclick="clearImBatch()"'+(imBatchSaving?' disabled':'')+'>'+L('Tout retirer','إزالة الكل')+'</button></div>'+
+    imBatch.map((it,i)=>{
+      const s=st[i],m=it.meta||{},nm=((m.nom||'')+' '+(m.prenom||'')).trim(),inf=[m.ss,m.issued&&L('établie le ','صادرة في ')+fd(m.issued),m.until&&L('sortie le ','خروج في ')+fd(m.until)].filter(Boolean).join(' — ');
+      const photo=s.k==='new'&&m.source!=='pdf'?' — '+L('lu sur une photo : contrôlez le nom et le N°, puis cochez','مقروء من صورة: راجع الاسم والرقم ثم ضع العلامة'):'';
+      const pick=(s.ask||it.pick)?'<select onchange="pickImBatch(\''+it.uid+'\',this.value)"><option value="">'+(s.k==='new'?L('— Nouveau travailleur —','— عامل جديد —'):L('— Choisir le travailleur —','— اختر العامل —'))+'</option>'+S.workers.map(w=>'<option value="'+esc(w.id)+'"'+(it.pick===w.id?' selected':'')+'>'+esc(w.N+' '+w.P)+'</option>').join('')+'</select>':'';
+      return '<div class="ib-r"><input type="checkbox" aria-label="'+esc(it.file.name||'')+'"'+(imBatchOn(it,s)?' checked':'')+(s.on&&!imBatchSaving?'':' disabled')+' onchange="selImBatch(\''+it.uid+'\',this.checked)">'+
+        '<div class="ib-b"><b>'+esc(nm||it.file.name||'scan')+'</b>'+(inf?'<small><bdi>'+esc(inf)+'</bdi></small>':'')+(nm?'<small><bdi>'+esc(it.file.name||'')+'</bdi></small>':'')+'<span class="ib-s">'+esc(T[s.k](s)+photo)+'</span>'+pick+'</div>'+
+        '<button type="button" class="ib-x" title="'+esc(t('im_remove'))+'" aria-label="'+esc(t('im_remove'))+'" onclick="dropImBatch(\''+it.uid+'\')"'+(imBatchSaving?' disabled':'')+'>✕</button></div>';
+    }).join('')+
+    '<p class="hint" id="imBatchProg" aria-live="polite"></p><div class="mft"><button type="button" class="btp solid" id="imBatchSave" onclick="saveImBatch()"'+(left||!n||imBatchSaving?' disabled':'')+'>💾 '+L('Enregistrer tout ('+n+')','حفظ الكل ('+n+')')+'</button></div>';
+}
+function selImBatch(uid,v){const it=imBatch.find(x=>x.uid===uid);if(it)it.sel=!!v;renderImBatch();}
+function pickImBatch(uid,wid){const it=imBatch.find(x=>x.uid===uid);if(it){it.pick=wid;it.sel=null;}renderImBatch();}
+function dropImBatch(uid){imBatch=imBatch.filter(x=>x.uid!==uid);renderImBatch();}
+function clearImBatch(){imBatch=[];renderImBatch();}
+async function saveImBatch(){
+  if(imBatchSaving||imBatch.some(x=>x.st==='wait'||x.st==='read'))return;
+  const st=imBatchStates(),go=imBatch.filter((x,i)=>imBatchOn(x,st[i]));if(!go.length)return;
+  const pre=new Map(go.map(x=>[x.file,{meta:Object.assign({},x.meta||{kind:'af',source:'photo'},x.pick?{kind:'af'}:{}),pdf:x.pdf||x.file,wid:x.pick}]));
+  imBatchSaving=true;renderImBatch();
+  try{
+    const done=await importCnasFiles(go.map(x=>x.file),{pre,progId:'imBatchProg',reportId:'imReport'});
+    imBatch=imBatch.filter(x=>!(done&&done.has(x.file)));
+  }catch(e){console.error(e);toast(t('doc_save_fail'),'er');}
+  finally{imBatchSaving=false;renderImBatch();}
+}
 async function fileToCanvas(file){
   if(file.type==='application/pdf'){
     await ensurePdfJs();const buf=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:buf}).promise,pg=await pdf.getPage(1);
@@ -3610,15 +3725,15 @@ function bindEvents(){
   $('wEXM').addEventListener('change',onExpModeChange);
   $('imCameraBtn').addEventListener('click',()=>$('imCamera').click());
   $('imFileBtn').addEventListener('click',()=>$('imFile').click());
-  $('imCamera').addEventListener('change',e=>{if(e.target.files[0])selectImportFile(e.target.files[0]);});
-  $('imFile').addEventListener('change',e=>{if(e.target.files[0])selectImportFile(e.target.files[0]);});
+  $('imCamera').addEventListener('change',e=>addImportFiles(e.target.files));
+  $('imFile').addEventListener('change',e=>addImportFiles(e.target.files));
   $('imReadBtn').addEventListener('click',runImportOcr);
   $('imClearBtn').addEventListener('click',()=>clearImportFile());
   $('wCnasFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)await onWorkerDocSelected(f);});
   const dz=$('imDrop');
   dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--g)';});
   dz.addEventListener('dragleave',()=>dz.style.borderColor='var(--br)');
-  dz.addEventListener('drop',e=>{e.preventDefault();dz.style.borderColor='var(--br)';if(e.dataTransfer.files[0])selectImportFile(e.dataTransfer.files[0]);});
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.style.borderColor='var(--br)';addImportFiles(e.dataTransfer.files);});
   $('impData').addEventListener('change',e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
     const r=new FileReader();r.onload=()=>{

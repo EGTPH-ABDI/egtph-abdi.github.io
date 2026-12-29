@@ -319,5 +319,11 @@
   "name": "الحاسبة: مشابك الربط لا تُحسب مع شبكتين",
   "find": "if(p.nap===2)rows.push(epRow(",
   "put": "if(p.nap===3)rows.push(epRow("
+ },
+ {
+  "app": "egtph-rh",
+  "name": "شهادات CNAS دفعة واحدة: المكرر يُحفظ مرتين",
+  "find": "best[imBatch[i]._key].i!==i?",
+  "put": "false?"
  }
 ]
