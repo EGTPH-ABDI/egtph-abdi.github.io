@@ -371,7 +371,38 @@
  {
   "app": "dossier",
   "name": "ملف المؤسسة: وثيقة أقدم من مكتب الأمانة تدخل مكان الأحدث",
-  "find": "if(n.fin&&c.fin)return n.fin>c.fin;",
-  "put": "if(n.fin&&c.fin)return n.fin!==c.fin;"
+  "find": "if (n.fin && c.fin) return n.fin > c.fin;",
+  "put": "if (n.fin && c.fin) return n.fin !== c.fin;",
+  "file": "egtph-latest.js"
+ },
+ {
+  "app": "parc_document",
+  "name": "العتاد: تعديل اسم الآلة في هاتف يُرجع التأمين القديم",
+  "find": "if(B&&f in B){if(l===B[f])",
+  "put": "if(false){if(l===B[f])"
+ },
+ {
+  "app": "parc_document",
+  "name": "العتاد: صورة قديمة تُكتب فوق الأحدث التي وصلت من برنامج آخر",
+  "find": "if(rv>mv&&_imgLS(\"egtph_parc_imgside\")[f]===\"r\"){",
+  "put": "if(false){"
+ },
+ {
+  "app": "parc_document",
+  "name": "العتاد: صورة تُستبدل بلا أرشيف",
+  "find": "await _imgArch(f,old);}\n    await _imgPut(\"/\"+f,v);",
+  "put": "}\n    await _imgPut(\"/\"+f,v);"
+ },
+ {
+  "app": "egtph-rh",
+  "name": "العمال: شهادة أقدم أُضيفت بلا شبكة تغلب الأحدث",
+  "find": "if(lr&&cnasBothNew(lr,rms)&&",
+  "put": "if(false&&"
+ },
+ {
+  "app": "egtph-rh",
+  "name": "العمال: الطباعة لا تسأل عن آخر نسخة",
+  "find": "if(ms>((r&&Number(r.updatedAtMs))||0))get=true;",
+  "put": ""
  }
 ]

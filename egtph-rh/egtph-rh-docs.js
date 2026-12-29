@@ -43,9 +43,9 @@
   }
   async function storeDoc(wid,kind,file,extra){
     if(!(extra&&extra.raw))file=await cleanFile(file);
-    await archiveOld(wid,kind);
+    await archiveOld(wid,kind);let base0=0,ms0=0;try{const o=await getWorkerDoc(wid,kind)||{};base0=Number(o.cloudMs)||0;ms0=Number(o.updatedAtMs)||0;}catch(e){}
     await putWorkerDoc(wid,kind,file,extra||{});
-    const rec=await idbGetDoc(kind+":"+wid);if(rec){rec.updatedAtMs=Date.now();if(extra&&extra.label)rec.label=extra.label;if(extra&&extra.fin)rec.fin=extra.fin;await idbPutDoc(rec);}
+    const rec=await idbGetDoc(kind+":"+wid);if(rec){rec.cloudMs=base0;rec.updatedAtMs=Math.max(Date.now(),ms0+1);if(extra&&extra.label)rec.label=extra.label;if(extra&&extra.fin)rec.fin=extra.fin;await idbPutDoc(rec);}
     const t=tombs();if(t[key(kind,wid)]){delete t[key(kind,wid)];saveTombs(t);}
     sync();return rec;
   }
@@ -54,7 +54,9 @@
   }
 
   /* ---------- التزامن (نفس منطق CNAS، لأنواع وثائق العامل فقط، مع الاحتفاظ بنوع الملف) ---------- */
-  let busy=false,pending=false;
+  let busy=false,pending=false,_h=0;const hT=()=>_h=Math.max(Date.now(),_h+1);// مفتاح أرشيف لا يتكرر
+  /* قبل الفتح: هل هي آخر نسخة؟ طابع صغير، ولا مزامنة إلا إذا تغيّرت */
+  async function fresh1(wid,kind){if(!ready()||!navigator.onLine)return false;const job=(async()=>{const ms=Number((await fbRef.child("files/"+key(kind,wid)+"/updatedAtMs").once("value")).val())||0,r=await getWorkerDoc(wid,kind);if(ms>((r&&Number(r.updatedAtMs))||0)){for(let i=0;i<20&&busy;i++)await new Promise(x=>setTimeout(x,200));await sync();}return true;})().catch(()=>false);return Promise.race([job,new Promise(x=>setTimeout(()=>x(false),9000))]);}
   async function sync(){
     if(!ready())return;if(busy){pending=true;return;}busy=true;let changed=false;
     try{
@@ -64,7 +66,12 @@
       for(const k of Object.keys(remote)){
         const rv=remote[k];if(!rv||typeof rv!=="object")continue;const kind=rv.kind||k.split("_")[0];if(!isPK(kind))continue;
         const rms=Number(rv.updatedAtMs)||0,lr=local[k];
-        if(tb[k]&&tb[k]>=rms)continue;if(lr&&(Number(lr.updatedAtMs)||0)>=rms)continue;
+        if(tb[k]&&tb[k]>=rms)continue;const lm=lr?Number(lr.updatedAtMs)||0:0;if(lr&&lm===rms)continue;
+        if(lr&&lm!==(Number(lr.cloudMs)||0)&&rms!==(Number(lr.cloudMs)||0)&&!rv.deleted&&rv.b64){/* تغيّرت هنا وهناك: تاريخ الوثيقة يحسم ثم آخر حفظ، والخاسرة إلى الأرشيف */
+          const c=window.EGTPHLatest?EGTPHLatest.cmp({fin:lr.fin},{fin:rv.fin}):0;
+          if(c>0||(c===0&&lm>rms)){lr.updatedAtMs=Math.max(lm,rms+1);await idbPutDoc(lr);continue;}
+          if(!viewer())await fbRef.child("files_hist/"+k+"/"+hT()).set(fbNormalize({kind:lr.kind,wid:lr.workerId,name:lr.name,label:lr.label||"",fin:lr.fin||"",type:lr.type,size:lr.size,updatedAtMs:lm,b64:await blobToB64(lr.blob)}));
+        }else if(lr&&lm>rms)continue;
         const wid=k.slice(k.indexOf("_")+1);
         if(rv.deleted){if(lr){await idbDelDoc(lr.id);delete local[k];changed=true;}continue;}
         if(!S.workers.some(w=>w.id===wid)||!rv.b64)continue;
@@ -76,7 +83,8 @@
         for(const k of Object.keys(local)){
           const lr=local[k],lms=Number(lr.updatedAtMs)||0,rv=remote[k],rms=rv?Number(rv.updatedAtMs)||0:0;
           if(!lms||(rv&&rms>=lms))continue;
-          try{await fbRef.child("files/"+k).set(fbNormalize({kind:lr.kind,wid:lr.workerId,name:lr.name,label:lr.label||"",fin:lr.fin||"",type:lr.type,size:lr.size,updatedAtMs:lms,ocrText:String(lr.ocrText||"").slice(0,5000),b64:await blobToB64(lr.blob)}));
+          try{if(rv&&!rv.deleted&&rv.b64&&rms!==(Number(lr.cloudMs)||0))await fbRef.child("files_hist/"+k+"/"+hT()).set(rv);
+            await fbRef.child("files/"+k).set(fbNormalize({kind:lr.kind,wid:lr.workerId,name:lr.name,label:lr.label||"",fin:lr.fin||"",type:lr.type,size:lr.size,updatedAtMs:lms,ocrText:String(lr.ocrText||"").slice(0,5000),b64:await blobToB64(lr.blob)}));
             lr.cloudMs=lms;await idbPutDoc(lr);}catch(e){console.warn("[RH docs] envoi",k,e&&e.message);}
         }
         for(const k of Object.keys(tb)){const ms=tb[k],rv=remote[k],rms=rv?Number(rv.updatedAtMs)||0:0;
@@ -168,7 +176,7 @@
     const pick=slot=>{const i=document.getElementById("wPersFile");i.dataset.kind=slot;i.click();};
     box.querySelectorAll("[data-pk-add]").forEach(b=>b.onclick=()=>pick(b.dataset.pkAdd));
     box.querySelectorAll("[data-pk-new]").forEach(b=>b.onclick=async()=>{const s=await freeSlot(editW,b.dataset.pkNew);if(!s){toast(L("Maximum atteint","وصلت للحد الأقصى"),"er");return;}pick(s);});
-    box.querySelectorAll("[data-pk-open]").forEach(b=>b.onclick=async()=>{const r=await getWorkerDoc(editW,b.dataset.pkOpen);if(r&&r.blob)view(r,r.label||r.name);});
+    box.querySelectorAll("[data-pk-open]").forEach(b=>b.onclick=async()=>{const w0=editW,s0=b.dataset.pkOpen;if(!await fresh1(w0,s0))toast(L("Dernière version non vérifiée (Internet).","لم يُتأكد أنها آخر نسخة (الشبكة)."),"wa");const r=await getWorkerDoc(w0,s0);if(r&&r.blob)view(r,r.label||r.name);});
     // صورة صغيرة من الوثيقة نفسها، فتظهر عند فتح العامل
     (async()=>{for(const b of box.querySelectorAll("[data-th]")){try{const r=await getWorkerDoc(wid,b.dataset.th),p=r&&r.blob&&(await pagesOf(r.blob,r.type,1,160))[0];if(p&&b.isConnected){p.style.cssText="width:100%;height:100%;object-fit:cover;display:block";b.appendChild(p);}}catch(e){}}})();
     box.querySelectorAll("[data-pk-del]").forEach(b=>b.onclick=async()=>{if(!confirm(L("Retirer cette pièce ? (une copie reste dans l'historique)","حذف هذه الوثيقة؟ (تبقى نسخة في السجل)")))return;

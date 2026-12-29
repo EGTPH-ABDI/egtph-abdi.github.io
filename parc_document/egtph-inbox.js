@@ -12,7 +12,6 @@
   const TYPE2TT={carte_grise:"cg",assurance:"as",controle_technique:"ct",permis:"pm"};
   const MKEY="egtph_ai_model_parc";
   const fbModelPath=()=>FB_URL+"/egtph/"+FB_SECRET+"_ai/model.json"+_fbAuthQS();
-  const histPath=k=>FB_URL+FB_IMG_BASE+"_hist/"+_imgKey(k)+"/"+Date.now()+".json"+_fbAuthQS();
   const esc2=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const D=()=>window.EGTPHDoc;
 
@@ -150,8 +149,7 @@
         const tt=document.querySelector(`[data-tt="${i}"]`).value,eid=document.querySelector(`[data-veh="${i}"]`).value;
         const e=DATA.equipment.find(x=>x&&x.id===eid);if(!tt||!e)continue;
         const key=e.id+"_"+tt;
-        // السجل: نحفظ القديمة قبل الاستبدال
-        try{const old=await getImg(key);if(old&&navigator.onLine)await fetch(histPath(key),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({img:old,t:new Date().toISOString(),by:"inbox"})});}catch(x){}
+        // القديمة إلى السجل: يفعلها setImg نفسه قبل كل استبدال
         await setImg(key,r.img);
         const deb=(document.querySelector(`[data-deb="${i}"]`)||{}).value||"",fin=(document.querySelector(`[data-fin="${i}"]`)||{}).value||"";
         const f=tt==="as"?"assurance":tt==="ct"?"ct":tt==="pm"?"permis":null;

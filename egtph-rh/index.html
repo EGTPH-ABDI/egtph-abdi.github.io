@@ -5,6 +5,7 @@
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261223b" defer></script>
 <script src="../egtph-scan.js"></script>
+<script src="../egtph-latest.js"></script>
 <script src="../egtph-ocr.js"></script>
 <script src="egtph-rh-docs.js" defer></script><script src="egtph-rh-talab.js" defer></script>
 <meta charset="UTF-8">
@@ -2231,9 +2232,11 @@ function matchWorkerBySS(ss){const d=ssDigits(ss);if(d.length<10)return null;con
 async function storeCnasDoc(wid,kind,file,meta,force){
   const id=docId(wid,kind),old=cnasIndex[id];
   if(!force&&old&&old.meta&&old.meta.issued&&meta.issued&&meta.issued<old.meta.issued)return 'older';
-  const ms=cnasNowMs();
+  // تاريخ غير مقروء لا يحل محل تاريخ معروف في صمت
+  if(old&&old.meta&&old.meta.validUntil&&!meta.validUntil&&!confirm(L('Date de validité non lue sur le nouveau document. L’enregistrer à la place de celui valable jusqu’au ','لم يُقرأ تاريخ صلاحية الشهادة الجديدة. تُحفظ مكان الموجودة الصالحة إلى ')+fd(old.meta.validUntil)+L(' ?','؟')))return 'older';
+  const ms=Math.max(cnasNowMs(),(Number(old&&old.updatedAtMs)||0)+1);
   const rec={id,workerId:wid,kind,name:file.name||(kind+'.pdf'),type:'application/pdf',size:Number(file.size)||0,
-    updatedAt:new Date(ms).toISOString(),updatedAtMs:ms,cloudMs:0,blob:file,meta:Object.assign({},meta)};
+    updatedAt:new Date(ms).toISOString(),updatedAtMs:ms,cloudMs:Number(old&&old.cloudMs)||0,blob:file,meta:Object.assign({},meta)};
   await idbPutDoc(rec);cnasIndex[id]=indexEntry(rec);
   const tombs=loadCnasTombs();delete tombs[cnasCloudKey(kind,wid)];saveCnasTombs(tombs);
   return 'saved';
@@ -2577,7 +2580,7 @@ function cnasFileName(ids){
 }
 async function viewCnasDoc(id){
   const w=cnasWaitWindow();
-  try{cnasShowBlob(await cnasPdfBlob([id]),w,cnasFileName([id]));}
+  try{if(!await cnasFresh([id]))toast(cnasOldMsg(),'wa');cnasShowBlob(await cnasPdfBlob([id]),w,cnasFileName([id]));}
   catch(e){console.error(e);if(w)try{w.close();}catch(_){}toast(L('Fichier introuvable sur cet appareil (synchronisation en attente).','الملف غير موجود في هذا الجهاز (في انتظار المزامنة).'),'er');}
 }
 async function printCnasIds(ids,fromSelection){
@@ -2585,6 +2588,7 @@ async function printCnasIds(ids,fromSelection){
   if(!ids.length){toast(L('Sélectionnez au moins une attestation.','حدّد شهادة واحدة على الأقل.'),'wa');return;}
   const mobile=isMobilePrint(),w=mobile?cnasWaitWindow():null,name=cnasFileName(ids);
   try{
+    if(!await cnasFresh(ids))toast(cnasOldMsg(),'wa');
     const blob=await cnasPdfBlob(ids);
     if(mobile)cnasShowBlob(blob,w,name);else cnasPrintDesktop(blob,name);
   }catch(e){
@@ -2596,6 +2600,34 @@ function printSelectedCnas(){printCnasIds(cnasSelectedIds(),true);}
 /* ----- synchronisation des fichiers (nœud files) ----- */
 function blobToB64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(blob);});}
 function b64ToBlob(b64,type){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type||'application/pdf'});}
+let _histT=0;const histT=()=>_histT=Math.max(Date.now(),_histT+1);// مفتاح أرشيف لا يتكرر
+const cnasDates=m=>({fin:(m&&m.validUntil)||'',date:(m&&(m.issued||m.au))||''});
+/* cloudMs = آخر نسخة من السحابة رآها هذا الهاتف. تغيّرت هنا وهناك منذ ذلك الحين؟ */
+const cnasBothNew=(lr,rms)=>(Number(lr.updatedAtMs)||0)!==(Number(lr.cloudMs)||0)&&rms!==(Number(lr.cloudMs)||0);
+/* قبل العرض أو الطباعة: هل هي آخر نسخة؟ طابع صغير لكل شهادة، ولا تُنزَّل إلا المتغيرة. true = مؤكد */
+async function cnasFresh(ids){
+  let ready=false;try{ready=!!(fbReady&&fbRef)&&navigator.onLine;}catch(e){}if(!ready)return false;
+  const job=(async()=>{let get=false;for(const id of ids){const j=id.indexOf(':'),kind=id.slice(0,j),key=cnasCloudKey(kind,id.slice(j+1)),ms=Number((await fbRef.child('files/'+key+'/updatedAtMs').once('value')).val())||0,r=await idbGetDoc(id);if(ms>((r&&Number(r.updatedAtMs))||0))get=true;}
+    if(get){for(let i=0;i<20&&cnasCloudBusy;i++)await new Promise(r=>setTimeout(r,200));await cnasCloudSync();}return true;})().catch(()=>false);
+  return Promise.race([job,new Promise(r=>setTimeout(()=>r(false),9000))]);
+}
+const cnasOldMsg=()=>L('Dernière version non vérifiée (Internet) : copie de cet appareil.','لم يُتأكد أنها آخر نسخة (الشبكة): هذه المحفوظة في الهاتف.');
+/* شهادة أحدث للمؤسسة حُفظت في مكتب الأمانة ولم تصل هنا: تدخل وحدها، والقديمة إلى الأرشيف */
+let cnasDeskT=0,cnasDeskB=false;const cnasDeskSkip={};
+async function cnasDeskPull(){
+  let ready=false;try{ready=!!(fbReady&&fbRef)&&!fbIsViewer();}catch(e){}
+  if(!ready||cnasDeskB||!cnasIndexLoaded||!navigator.onLine||!window.EGTPHLatest||Date.now()-cnasDeskT<120000)return 0;
+  cnasDeskB=true;cnasDeskT=Date.now();let n=0;
+  try{await EGTPHLatest.list();
+    for(const [kind,am,ar] of [['maj','cnas','CNAS'],['cac','cacob','CACOBATPH']]){const d=EGTPHLatest.of(am)[0];if(!d||cnasDeskSkip[d.f])continue;const id=docId(CNAS_COMPANY,kind);if(!await cnasFresh([id]))break;
+      const r=cnasIndex[id],c=Object.assign({has:!!r},cnasDates(r&&r.meta));if((r&&(Number(r.updatedAtMs)||0)>=(d.at||0))||loadCnasTombs()[cnasCloudKey(kind,CNAS_COMPANY)]||!EGTPHLatest.newer(c,d))continue;
+      cnasDeskSkip[d.f]=1;const rd=await cnasReadFile(await EGTPHLatest.file(d),{companyKind:kind}),m=Object.assign({},rd.meta&&rd.meta.kind===kind?rd.meta:{kind,source:'amana'});if(d.date)m.issued=m.au=d.date;if(d.fin)m.validUntil=d.fin;
+      if(!m.validUntil||!EGTPHLatest.newer(c,{fin:m.validUntil,date:m.issued||''}))continue;
+      await storeCnasDoc(CNAS_COMPANY,kind,rd.pdf,m,true);await cnasCloudSync();n++;toast(L('Mise à jour automatique : ','تحدّثت وحدها: شهادة ')+ar+' → '+fd(m.validUntil));}
+  }catch(e){}finally{cnasDeskB=false;}
+  if(n){updateCnasAlertsUi();renderCnasDocs();}return n;
+}
+setInterval(cnasDeskPull,60000);
 async function cnasCloudSync(remoteFiles){
   let ready=false;try{ready=!!(fbReady&&fbRef);}catch(e){}
   if(!ready||!cnasIndexLoaded)return;
@@ -2611,7 +2643,12 @@ async function cnasCloudSync(remoteFiles){
       const kind=rv.kind||key.split('_')[0];if(!CNAS_KINDS.includes(kind))continue;
       const rms=Number(rv.updatedAtMs)||0,lr=local[key];
       if(tombs[key]&&tombs[key]>=rms)continue;
-      if(lr&&(Number(lr.updatedAtMs)||0)>=rms)continue;
+      if(lr&&(Number(lr.updatedAtMs)||0)===rms)continue;
+      if(lr&&cnasBothNew(lr,rms)&&!rv.deleted&&rv.b64){ // مُضافة هنا بلا شبكة، ووصلت أخرى من برنامج آخر: تاريخ الشهادة يحسم، والخاسرة إلى الأرشيف
+        const c=window.EGTPHLatest?EGTPHLatest.cmp(cnasDates(lr.meta),cnasDates(rv.meta)):0;
+        if(c>0||(c===0&&(Number(lr.updatedAtMs)||0)>rms)){lr.updatedAtMs=Math.max(Number(lr.updatedAtMs)||0,rms+1);lr.updatedAt=new Date(lr.updatedAtMs).toISOString();await idbPutDoc(lr);continue;}
+        if(!fbIsViewer())await fbRef.child('files_hist/'+key+'/'+histT()).set(fbNormalize({kind:lr.kind,wid:lr.workerId,name:lr.name,size:lr.size,meta:lr.meta||{},updatedAtMs:Number(lr.updatedAtMs)||0,by:syncMeta.deviceId,b64:await blobToB64(lr.blob)}));
+      }else if(lr&&(Number(lr.updatedAtMs)||0)>rms)continue;
       const wid=cnasWidFromKey(key);
       if(rv.deleted){if(lr){await idbDelDoc(lr.id);delete local[key];changed=true;}continue;}
       if(wid!==CNAS_COMPANY&&!S.workers.some(w=>w.id===wid))continue;
@@ -2625,7 +2662,8 @@ async function cnasCloudSync(remoteFiles){
       if(rv&&rms>=lms){if(rms===lms&&lr.cloudMs!==lms){lr.cloudMs=lms;await idbPutDoc(lr);changed=true;}continue;}
       try{
         const b64=await blobToB64(lr.blob);
-        if(fbIsViewer())continue;await fbRef.child('files/'+key).set(fbNormalize({kind:lr.kind,wid:lr.workerId,name:lr.name,size:lr.size,meta:lr.meta||{},updatedAtMs:lms,by:syncMeta.deviceId,b64}));
+        if(fbIsViewer())continue;if(rv&&!rv.deleted&&rv.b64&&rv.b64!==b64)await fbRef.child('files_hist/'+key+'/'+histT()).set(rv); // القديمة إلى الأرشيف قبل الاستبدال
+        await fbRef.child('files/'+key).set(fbNormalize({kind:lr.kind,wid:lr.workerId,name:lr.name,size:lr.size,meta:lr.meta||{},updatedAtMs:lms,by:syncMeta.deviceId,b64}));
         lr.cloudMs=lms;await idbPutDoc(lr);changed=true;
       }catch(e){failed++;console.warn('[CNAS] envoi refusé',key,e&&e.message);}
     }
