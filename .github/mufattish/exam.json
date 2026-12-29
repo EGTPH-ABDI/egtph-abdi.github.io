@@ -404,5 +404,8 @@
   "name": "العمال: الطباعة لا تسأل عن آخر نسخة",
   "find": "if(ms>((r&&Number(r.updatedAtMs))||0))get=true;",
   "put": ""
- }
+ },
+{"app": "dossier", "name": "ملف المؤسسة: تاريخ من قراءة واحدة يُحفظ وحده", "find": "return read(await ocrTxt(c))===a?a:\"\";", "put": "return a;"},
+{"app": "apps.html", "file": "apps.html", "name": "اللوحة: وثيقة العتاد الواقفة في الهاتف لا تُرسل وحدها", "find": "ses(\"parc_document\")&&wait(\"egtph_parc_imgwait\")", "put": "false"},
+{"app": "egtph-rh", "name": "العمال: وثيقة لم تصل إلى السحابة لا تُعلَّم", "find": "docWait(rec.id,Number(rec.updatedAtMs)>0", "put": "docWait(rec.id,false"}
 ]

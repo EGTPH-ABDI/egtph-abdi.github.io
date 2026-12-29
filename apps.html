@@ -1272,6 +1272,32 @@ render();setInterval(tick,1000);
 var tries=0,iv=setInterval(function(){tries++;if(window.firebase&&firebase.apps.length){clearInterval(iv);attach()}else if(tries>60)clearInterval(iv)},500);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});
 })();
+/* ===== «كل هذا تلقائياً» (29/12/2026، بأمر المسير) =====
+   عند فتح اللوحة، وكل ربع ساعة وهي مفتوحة: تُرسل أولاً الوثائق التي بقيت في هذا الهاتف (الأمانة، العتاد، العمال)، ثم يعمل ملف المؤسسة مخفياً فيجلب الأحدث
+   إلى مكانه ويقرأ التواريخ الناقصة. لا يُفتح شيء أمام المسير. نفس كود البرامج وجلساتها، لا دخول جديد. حساب العرض لا يشغّلها */
+(function(){
+var last=0,run=false,EV=900000,was=0;
+function ses(id){try{var s=JSON.parse(localStorage.getItem("egtph_auth_"+id));return !!(s&&s.refreshToken&&s.role==="owner")}catch(e){return false}}
+function wait(k){try{return Object.keys(JSON.parse(localStorage.getItem(k))||{}).length}catch(e){return 0}}
+/* صندوق مكتب الأمانة في هذا الهاتف. القاعدة غير موجودة ← لا تُنشأ */
+function desk(){return new Promise(function(y){try{var r=indexedDB.open("egtph_amana");r.onupgradeneeded=function(){r.transaction.abort()};r.onerror=function(e){e.preventDefault();y(0)};r.onsuccess=function(){var d=r.result,z=function(n){d.close();y(n)};try{var q=d.transaction("out","readonly").objectStore("out").count();q.onsuccess=function(){z(q.result)};q.onerror=function(){z(0)}}catch(e){z(0)}}}catch(e){y(0)}})}
+function free(){var s=window.EGBG.st();return !!s.user&&!s.viewer&&!document.hidden&&navigator.onLine!==false&&!document.getElementById("lockGate").classList.contains("show")&&!document.getElementById("authGate").classList.contains("show")}
+/* برنامج مخفي حتى ينتهي (end) أو تمضي المدة. يُغلق فوراً إذا فتح المسير نفس البرنامج */
+function hid(id,end,ms){return new Promise(function(y){if(window.EGBG.st().act===id)return y(null);var f=document.createElement("iframe"),t0=Date.now(),iv;f.className="usearch-preload";f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.dataset.bg=id;
+ f.onload=function(){try{var w=f.contentWindow;w.requestAnimationFrame=function(g){return w.setTimeout(function(){g(w.performance.now())},16)}}catch(e){}}; /* الهاتف يوقف الرسم في الإطار المخفي */
+ function fin(v){clearInterval(iv);try{f.remove()}catch(e){}y(v)}
+ iv=setInterval(function(){if(window.EGBG.st().act===id||!window.EGBG.st().user||Date.now()-t0>ms)return fin(null);Promise.resolve().then(function(){return end(f.contentWindow)}).then(function(v){if(v)fin(v)}).catch(function(){})},EGBG.step);
+ f.src=window.EGBG.href(id)+"?bg=1&v="+now();document.body.appendChild(f)})}
+function go(){if(run||!free()||window.EGBG.st().act==="dossier")return Promise.resolve(0);run=true;last=Date.now();var names=[];
+ return desk().then(function(n){return n?hid("amana",function(){return desk().then(function(k){return !k})},120000):0})
+ .then(function(){return ses("parc_document")&&wait("egtph_parc_imgwait")?hid("parc_document",function(){return !wait("egtph_parc_imgwait")},90000):0})
+ .then(function(){return wait("egtph_rh_wait")?hid("rh",function(){return !wait("egtph_rh_wait")},90000):0})
+ .then(function(){return ses("dossier")&&ses("parc_document")&&ses("rh")?hid("dossier",function(w){return w.EGTPH_BG&&w.EGTPH_BG.end&&w.EGTPH_BG},300000):0})
+ .then(function(b){names=b&&b.done?[].slice.call(b.done):[];if(names.length)window.EGBG.say(t("تحدّثت وحدها: ","Mis à jour : ")+names.join("، ")+" ✓")}).catch(function(){}).then(function(){run=false;if(document.hidden)last=0;return names.length})}
+window.EGBG={go:go,desk:desk,wait:wait,step:700,st:function(){return {user:currentUser,viewer:isViewer,act:activeId}},href:function(id){return BUILTIN[id].href},say:toast};
+setInterval(function(){if(!free()){was=0;return}if(!was)was=Date.now();if(!run&&Date.now()-was>5000&&Date.now()-last>EV)go()},2500);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-last>120000)last=0});window.addEventListener("online",function(){last=0});
+})();
 })();
 </script>
 <script>if("serviceWorker" in navigator){if(location.protocol==="https:")navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(){});

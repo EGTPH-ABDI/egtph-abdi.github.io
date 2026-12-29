@@ -827,10 +827,10 @@ async function newCode(){const now=Date.now();if(now-NC<300000||!navigator.onLin
 async function dosMoved(){const all=S.pieces,ks=Object.keys(await fget(DOSSIER,D+"/pieces","&shallow=true")||{});if(ks.sort().join()!==Object.keys(all).sort().join())return true;
   const c=ks.filter(k=>DN[k]||all[k].fin),ts=await Promise.all(c.map(k=>fget(DOSSIER,D+"/pieces/"+k+"/t")));return c.some((k,i)=>(Number(ts[i])||0)!==(Number(all[k].t)||0));}
 /* live: كل نصف دقيقة والملف مفتوح أمام المسير. قراءة خفيفة، ولا يُعاد التحميل إلا إذا تغيّر شيء */
-async function fresh(live){live=live===true;const now=Date.now();if(S.loaded)newCode();redraw();if(!S.loaded||FR.b||busyNow()||now-FR.q<10000)return;FR.q=now;if(S.off){if(!await ensureLatest())redraw();return;}FR.b=true;const keep=Object.assign({},S);
+async function fresh(live){if(BG)return;live=live===true;const now=Date.now();if(S.loaded)newCode();redraw();if(!S.loaded||FR.b||busyNow()||now-FR.q<10000)return;FR.q=now;if(S.off){if(!await ensureLatest())redraw();return;}FR.b=true;const keep=Object.assign({},S);
   try{await toks();if(now-FR.t<(live?1800000:120000)&&String(await fget(PARC,PARC.base+"/_mod")||0)===String(S.parcMod||0)&&!await rhMoved(live&&++FR.n%4!==0)&&!await dosMoved())return;const a=srcSig();await loadAll(true);if(S.err)throw new Error(S.err);FR.t=Date.now();
     if(srcSig()!==a){subFresh();FR.d=true;redraw();}
-  }catch(e){Object.assign(S,keep);}finally{FR.b=false;autoPull();}}
+  }catch(e){Object.assign(S,keep);}finally{FR.b=false;autoPull().then(()=>autoRead(1));}}
 setInterval(()=>fresh(true),30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh();});addEventListener("focus",fresh);addEventListener("pageshow",fresh);addEventListener("online",fresh);
 try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))fresh();}).observe(document.querySelector("header")||document.body);}catch(e){} // التبويب داخل برنامج العتاد
@@ -1343,9 +1343,12 @@ async function askVehGo(k,no){const v=no?"-":$("#avV").value,d=DK.docs&&DK.docs[
 const newer=(c,n)=>EGTPHLatest.newer(c,n);
 const deskFile=d=>EGTPHLatest.file(d);
 async function ocrTxt(cv){try{const r=await EGTPHOcr.recognize(cv,"ara+fra",{fast:true});return (r&&r.data&&r.data.text)||"";}catch(e){return "";}}
+/* تاريخ من صورة. twice (بلا المسير): لا يُقبل إلا إذا أعطت قراءة ثانية بحجم آخر نفس التاريخ، وكان معقولاً. رقم مقروء خطأ أسوأ من تاريخ ناقص */
+async function ocrFin(cv,read,twice){const a=read(await ocrTxt(cv));if(!a||!twice)return a;if(a<addDays(today(),-1100)||a>addDays(today(),800))return "";
+  const k=cv.width>1500?.72:1.35,c=document.createElement("canvas");c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0,c.width,c.height);return read(await ocrTxt(c))===a?a:"";}
 /* الأحدث من مكتب الأمانة ← برنامج الوثيقة. ← {fin} حُفظت، {ask} تاريخها غير مقروء، null ليست أحدث */
 async function pullDesk(T,d,auto){const f=await deskFile(d),c=tcur(T);let fin=d.fin||"",cvs=null;
-  if(mustFin(T)&&!fin){let x=/pdf$/i.test(f.name)?await pdfText(f):"";fin=validityIn(x);if(!fin){cvs=await fileCanvases(f);x=await ocrTxt(cvs[0]);fin=validityIn(x);}if(!fin)return {ask:f};if(!newer(c,{fin,date:d.date}))return null;}
+  if(mustFin(T)&&!fin){let x=/pdf$/i.test(f.name)?await pdfText(f):"";fin=validityIn(x);if(!fin){cvs=await fileCanvases(f);fin=await ocrFin(cvs[0],validityIn,auto);}if(!fin)return {ask:f};if(!newer(c,{fin,date:d.date}))return null;}
   if(auto&&busyNow())return "busy";
   if(T.s==="r"){const p=/pdf$/i.test(f.name);let b=null;if(p)b=(await fileToDataURL(f)).split(",")[1];else{const keep=ED;ED={files:[],pages:(cvs||await fileCanvases(f)).map(cv=>({cv,rot:0}))};try{b=await edPdf();}finally{ED=keep;}}await putPdf(T.key,fin,d.date||"",b);return {fin};}
   cvs=cvs||await fileCanvases(f);
@@ -1357,10 +1360,10 @@ async function putFin(T,fin){if(T.s==="r"){const b=RH.base+"/files/"+T.key,[m,ms
   else if(T.s==="p")await putVeh(T.veh.id,T.k,null,((T.k==="as"?T.veh.assurance:T.veh.ct)||{}).deb||"",fin);
   else{const p=Object.assign({},await fget(DOSSIER,D+"/pieces/"+T.id),{fin,t:Date.now()});delete p.nofin;await fput(DOSSIER,D+"/pieces/"+T.id,p);S.pieces[T.id]=p;}}
 /* التاريخ من الوثيقة المحفوظة نفسها. auto: نص PDF فقط، بلا قراءة صور */
-async function ownFin(T,auto){try{
+async function ownFin(T,auto,twice){try{
   if(T.s==="r"){const v=await rhFile(T.key);if(!v||tcur(T).fin)return "";/* رجعت القراءة وفيها التاريخ */if(/pdf/i.test(v.type||"")||/\.pdf$/i.test(v.name||"")||/^JVBER/.test(v.b64)){const x=validityIn(await pdfText(new File([b64bytes(v.b64)],"a.pdf",{type:"application/pdf"})));if(x||auto)return x;}else if(auto)return "";}
   if(auto)return "";const L=T.s==="r"?(await rhPages(T.key)).map(x=>x.src):T.s==="p"?[await parcImg(T.veh,T.k)]:await Promise.all((S.pieces[T.id].pages||[]).slice(0,3).map(dossierPage));
-  for(const s of L.filter(Boolean).slice(0,3)){const im=await loadImg(s),cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const x=await ocrTxt(cv),r=validityIn(x)||(T.s==="p"?EGTPHDoc.docDates(x,T.k,T.veh).fin:"");if(r)return r;}}catch(e){}return "";}
+  for(const s of L.filter(Boolean).slice(0,3)){const im=await loadImg(s),cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const r=await ocrFin(cv,x=>validityIn(x)||(T.s==="p"?EGTPHDoc.docDates(x,T.k,T.veh).fin||"":""),twice);if(r)return r;}}catch(e){}return "";}
 /* ---------- الزر ---------- */
 let UPD=null;
 function updShow(h,b){const m=$("#uBox");if(!m)return false;m.innerHTML=h+`<div class="chips" style="margin-top:10px">${b||""}<button class="b" onclick="updClose()">إغلاق</button></div>`;return true;}
@@ -1408,8 +1411,20 @@ async function autoPull(){if(DK.b||!S.loaded||S.off||viewer()||busyNow()||Date.n
     const all=Object.keys(DN).map(k=>"d:"+k).concat(Object.keys(RHCO).map(k=>"r:"+k),vehicles().flatMap(e=>(e.needsCT?["cg","as","ct"]:["cg","as"]).map(k=>"p:"+e.id+":"+k)));
     for(const t of all){const T=tgt(t),d=T&&deskBest(T);if(!d||DK.skip[d.f])continue;const c=tcur(T);if(c.del||(T.s==="r"&&(S.rhFiles[T.key]||{}).unsure)||!newer(c,d)||(c.has&&c.at>=(d.at||0))||(!c.has&&d.fin&&d.fin<today()))continue;
       if(busyNow())break;DK.skip[d.f]=1;try{const r=await pullDesk(T,d,true);if(r==="busy"){delete DK.skip[d.f];break;}if(r&&!r.ask)done.push(T.name+(r.fin?" إلى "+fd(r.fin):""));}catch(e){}}
-  }catch(e){}finally{DK.b=false;if(done.length){FR.d=true;redraw();toast("تحدّثت وحدها: "+done.join("، ")+" ✓",6000);}}
+  }catch(e){}finally{DK.b=false;if(done.length){FR.d=true;redraw();if(BG)BG.done.push(...done);else toast("تحدّثت وحدها: "+done.join("، ")+" ✓",6000);}}
   return done.length;}
+/* وثيقة مصوّرة لم يُكتب تاريخها: يُقرأ من صورتها وحده، بلا زر. كل نسخة تُقرأ مرة واحدة في هذا الهاتف، والتي لم يثبت تاريخها تبقى «غير مقروء» وزر «تحديث» لها */
+const RDK="egtph_dos_read";
+async function autoRead(max){if(DK.r||DK.b||!S.loaded||S.off||viewer()||busyNow())return 0;DK.r=true;const done=[];let n=0,seen={};try{seen=JSON.parse(localStorage.getItem(RDK))||{};}catch(e){}
+  try{const all=Object.keys(S.rhFiles).filter(k=>RHD.test(k)&&(k.endsWith("_company")||S.workers.some(w=>w.st!=="INACTIF"&&k==="af_"+w.id))).map(k=>"r:"+k).concat(Object.keys(S.pieces).filter(k=>PDATED.test(k)&&!S.pieces[k].nofin).map(k=>"d:"+k),vehicles().flatMap(e=>(e.needsCT?["as","ct"]:["as"]).map(k=>"p:"+e.id+":"+k)));
+    for(const t of all){if(n>=max||busyNow())break;const T=tgt(t),c=T&&tcur(T);if(!c||!c.has||c.del||c.fin||(T.s==="r"&&(S.rhFiles[T.key]||{}).unsure)||seen[t]===c.st)continue;n++;
+      const f=await ownFin(T,false,true);if(busyNow())break;const T2=tgt(t),c2=T2&&tcur(T2);if(!c2||c2.st!==c.st||c2.fin)continue;if(!f){seen[t]=c.st;try{localStorage.setItem(RDK,JSON.stringify(seen));}catch(e){}continue;}
+      await putFin(T2,f);done.push(T2.name+" إلى "+fd(f));}
+  }catch(e){}finally{DK.r=false;if(done.length){FR.d=true;redraw();if(BG)BG.done.push(...done);else toast("قرأت التاريخ من الوثيقة: "+done.join("، ")+" ✓",6000);}}
+  return done.length;}
+/* اللوحة تشغّل الملف مخفياً (?bg=1): يجلب الأحدث ويقرأ التواريخ ثم يقول «انتهيت»، بلا أن يفتحه المسير. apps.html تقرأ window.EGTPH_BG */
+const BG=new URLSearchParams(location.search).get("bg")==="1"&&window.parent!==window?window.EGTPH_BG={end:false,done:[]}:null;
+async function bgRun(){try{if(S.loaded&&!S.off){DK.t=0;await autoPull();await autoRead(6);}}finally{BG.end=true;}}
 const TYPE2={registre_commerce:"rc",nif:"nif",nis:"nis",extrait_role:"role",qualification:"qualif",casnos:"casnos",bilan:"bilan",bonne_execution:"abe",rib:"rib"};
 
 let ED=null;/* {id|null, cat, pages:[{cv,rot}], text} */
@@ -1684,12 +1699,12 @@ async function pagesOffline(){
     await EGTPHAuth.init({appId:"dossier",apiKey:DOSSIER.key,email:OWNER,also:[{appId:"parc_document",apiKey:PARC.key},{appId:"rh",apiKey:RH.key}]});
     await EGTPHAuth.init({appId:"parc_document",apiKey:PARC.key,email:OWNER});
     await EGTPHAuth.init({appId:"rh",apiKey:RH.key,email:OWNER});
-    await loadAll();setTimeout(newCode,4000);setTimeout(autoPull,3000);
+    await loadAll();if(BG&&S.off)return bgRun();if(!BG){setTimeout(newCode,4000);setTimeout(()=>autoPull().then(()=>autoRead(1)),3000);}
     if(S.off){const b=document.createElement("div");b.id="offBar";b.className="errbox";b.style.cssText="margin:8px 12px;text-align:center";b.textContent="بلا إنترنت: آخر نسخة محفوظة في الهاتف، للعرض والطباعة. اضغط هنا للتحديث";b.onclick=()=>location.reload();document.querySelector("header").after(b);addEventListener("online",()=>location.reload(),{once:true});render();return;}
     for(let i=1;i<(S.settings.bases||[]).length;i++){try{await EGTPHAuth.init({appId:"dossier_b"+i,apiKey:S.settings.bases[i].key,email:OWNER});}catch(e){}}
-    render();
+    if(BG)return bgRun();render();
     setTimeout(()=>upgradePrints().catch(()=>{}).then(pagesOffline),4000);
-  }catch(e){prog(false);$("#view").innerHTML=`<div class="errbox">تعذّر التحميل: ${esc(e.message)}</div><button class="b" onclick="location.reload()">إعادة المحاولة</button>`;}
+  }catch(e){if(BG)BG.end=true;prog(false);$("#view").innerHTML=`<div class="errbox">تعذّر التحميل: ${esc(e.message)}</div><button class="b" onclick="location.reload()">إعادة المحاولة</button>`;}
 })();
 </script>
 

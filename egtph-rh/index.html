@@ -2085,8 +2085,10 @@ function cnasCloudKey(kind,wid){return kind+'_'+(wid===CNAS_COMPANY?'company':wi
 function cnasWidFromKey(key){const i=key.indexOf('_');const w=key.slice(i+1);return w==='company'?CNAS_COMPANY:w;}
 async function idbAllDocs(){const db=await openDocDb();return new Promise((res,rej)=>{const q=db.transaction(DOC_STORE,'readonly').objectStore(DOC_STORE).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});}
 async function idbGetDoc(id){const db=await openDocDb();return new Promise((res,rej)=>{const q=db.transaction(DOC_STORE,'readonly').objectStore(DOC_STORE).get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);});}
-async function idbPutDoc(rec){const db=await openDocDb();return new Promise((res,rej)=>{const q=db.transaction(DOC_STORE,'readwrite').objectStore(DOC_STORE).put(rec);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
-async function idbDelDoc(id){const db=await openDocDb();return new Promise((res,rej)=>{const q=db.transaction(DOC_STORE,'readwrite').objectStore(DOC_STORE).delete(id);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
+/* وثيقة حُفظت في هذا الهاتف ولم تصل بعد إلى السحابة: اللوحة ترسلها وحدها عند فتحها (apps.html يقرأ egtph_rh_wait) */
+function docWait(id,on){try{const o=JSON.parse(localStorage.getItem('egtph_rh_wait'))||{};if(!!o[id]===!!on)return;if(on)o[id]=1;else delete o[id];localStorage.setItem('egtph_rh_wait',JSON.stringify(o));}catch(e){}}
+async function idbPutDoc(rec){const db=await openDocDb();return new Promise((res,rej)=>{const q=db.transaction(DOC_STORE,'readwrite').objectStore(DOC_STORE).put(rec);q.onsuccess=()=>{docWait(rec.id,Number(rec.updatedAtMs)>0&&Number(rec.updatedAtMs)!==Number(rec.cloudMs));res();};q.onerror=()=>rej(q.error);});}
+async function idbDelDoc(id){const db=await openDocDb();return new Promise((res,rej)=>{const q=db.transaction(DOC_STORE,'readwrite').objectStore(DOC_STORE).delete(id);q.onsuccess=()=>{docWait(id,false);res();};q.onerror=()=>rej(q.error);});}
 function loadCnasTombs(){try{return JSON.parse(localStorage.getItem(CNAS_TOMB_KEY)||'{}')||{};}catch(e){return {};}}
 function saveCnasTombs(o){try{localStorage.setItem(CNAS_TOMB_KEY,JSON.stringify(o||{}));}catch(e){}}
 function indexEntry(r){const c=Object.assign({},r);delete c.blob;c.meta=c.meta||{};return c;}
