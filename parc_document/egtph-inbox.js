@@ -141,6 +141,9 @@
     $("#ibx_cancel").onclick=closeModal;
     document.querySelectorAll("[data-tt]").forEach(s=>s.onchange=()=>{const d=document.querySelector(`[data-dates="${s.dataset.tt}"]`);if(d)d.style.display=s.value==="cg"?"none":"";});
     $("#ibx_go").onclick=async()=>{
+      // وثيقة جديدة لم يُقرأ تاريخها: لا تأخذ تاريخ القديمة في صمت
+      for(let i=0;i<rows.length;i++){const okb=document.querySelector(`[data-ok="${i}"]`);if(!okb||!okb.checked)continue;const tt=document.querySelector(`[data-tt="${i}"]`).value,e=DATA.equipment.find(x=>x&&x.id===document.querySelector(`[data-veh="${i}"]`).value),inp=document.querySelector(`[data-fin="${i}"]`);
+        const of=e&&({as:e.assurance,ct:e.ct,pm:e.permis}[tt]||{}).fin;if(of&&inp&&!inp.value&&!confirm(L("La date d’échéance de «{v}» n’a pas été lue. OK : garder l’ancienne ({d}). Annuler : la saisir.","لم يُقرأ تاريخ انتهاء «{v}». موافق: نفس التاريخ القديم ({d}). إلغاء: أكتب التاريخ الجديد.").replace("{v}",e.matricule||e.name||"").replace("{d}",fmtDate(of)))){inp.focus();return;}}
       $("#ibx_go").disabled=true;let n=0,learned=0;
       for(let i=0;i<rows.length;i++){
         const r=rows[i],okb=document.querySelector(`[data-ok="${i}"]`);if(!okb||!okb.checked)continue;

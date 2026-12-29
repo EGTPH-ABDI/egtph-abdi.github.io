@@ -329,7 +329,19 @@
  {
   "app": "dossier",
   "name": "ملف المؤسسة: تاريخ CNAS من نسخة ثابتة لا من الشهادة الجديدة",
-  "find": ".test(m)?m:(S.ext[\"rh:\"+k]||{}).fin||\"\";}",
-  "put": ".test(\"\")?m:(S.ext[\"rh:\"+k]||{}).fin||\"\";}"
+  "find": "if(!f||f.deleted)return \"\";const m=(f.meta||{}).validUntil||\"\";return isoOk(m)?m:\"\";}",
+  "put": "if(!f||f.deleted)return \"\";const m=(f.meta||{}).validUntil||\"\";return (S.ext[\"rh:\"+k]||{}).fin||m;}"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: قراءة فشلت بالشبكة تُحفظ كأنها جواب",
+  "find": "Object.assign(f,m);if(!bad)await cset(\"rm2:\"+k,m);",
+  "put": "Object.assign(f,m);await cset(\"rm2:\"+k,Object.assign({},m,{meta:m.meta||{}}));"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: الوثيقة الجديدة تأخذ تاريخ القديمة",
+  "find": "drawThumbs();newDates();",
+  "put": "drawThumbs();"
  }
 ]

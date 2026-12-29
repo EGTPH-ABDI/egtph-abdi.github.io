@@ -102,9 +102,11 @@ self.addEventListener("fetch", function (e) {
   }
   // الصفحات: من الشبكة دون ذاكرة المتصفح، حتى تظهر آخر نسخة
   var req = nav ? new Request(r.url, { cache: "no-cache", credentials: "same-origin" }) : r;
-  var net = fetch(req).then(clean).then(function (res) { return store(r, res); });
+  // الصفحة تُحفظ بعنوانها وحده (بلا ?embed=1…)، فلا تبقى منها نسختان إحداهما قديمة
+  var id = nav ? u.origin + u.pathname : r;
+  var net = fetch(req).then(clean).then(function (res) { return store(id, res); });
   var saved = function () {
-    return caches.match(r, { ignoreSearch: true }).then(function (m) {
+    return caches.match(id).then(function (x) { return x || caches.match(r, { ignoreSearch: true }); }).then(function (m) {
       return m || (nav ? caches.match("/apps.html") : null);
     });
   };
