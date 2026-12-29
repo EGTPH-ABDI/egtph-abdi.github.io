@@ -1,6 +1,7 @@
 /* مركز المراقبة تحت البرامج في اللوحة: أي برنامج يعمل، ماذا يحدث، كم مرة دخلت اليوم، والمحاولات المرفوضة.
    لا رقم وهمي: كل عدد من سجل النشاط (egtph-apps/_log) أو من فحص مباشر الآن. ما لا يُعرف يُكتب «لم يُفحص».
-   لا يقرأ معطيات البرامج. فحص الحماية = طلب بلا دخول، والجواب السليم هو الرفض (401). */
+   من معطيات البرامج لا يقرأ إلا أسماء الوثائق وتواريخها (egtph-markaz-docs.js). فحص الحماية = طلب بلا دخول، والجواب السليم هو الرفض (401).
+   الترتيب (29/12/2026): أولاً «هل كل شيء سليم أو ماذا يحتاجك»، ثم البرامج الأربعة، ثم المشهد والتفاصيل. */
 /* حركة البرامج: كل طلب إلى Firebase من اللوحة ومن البرنامج المفتوح داخلها. مراقبة فقط: لا يغيّر طلباً ولا يقرأ محتواه. */
 window.egtphFlow = (function () {
   "use strict";
@@ -46,6 +47,7 @@ window.egtphMarkaz = function (K) {
   var sec = document.getElementById("markazSection"); if (!sec) return;
   var Q = "egtph_refused_q", EL = "egtph_enter_local", DV = "egtph_device_id", DAY = 864e5, WORKER = "https://egtph-mostashar.egtph.workers.dev/ai";
   var g = function (i) { return document.getElementById(i); }, R = [], W = {}, D = {}, AI = null, at = 0, busy = false, sel = null, RC = null, SV = null, svAt = 0, svBad = false, beatAt = 0, logOk = null, ref = null, entered = 0, seen = null, beams = [];
+  var DC = window.egtphDocs ? egtphDocs({ t: t, token: function (i) { var a = SSO_APPS.filter(function (x) { return x.id === i; })[0]; return a && K.tokOf ? K.tokOf(a) : Promise.resolve(null); } }) : null, CK = null, ckBusy = false, JR = {}, dcAll = false, near1 = false;
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, still = false;
   function pad(n) { return ("0" + n).slice(-2); }
   function hm(x) { var d = new Date(x); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
@@ -88,12 +90,19 @@ window.egtphMarkaz = function (K) {
     if (x.k !== "gate" && x.n >= 3) return ["bad", t("محاولات متكررة من عنوان لا نعرفه", "Tentatives répétées, adresse inconnue")];
     return ["warn", t("عنوان لم يدخل منه أحد من قبل", "Adresse jamais utilisée")];
   }
-  function tries() { return SV ? SV.tries.filter(function (x) { return !(mine(x.ip) && x.k !== "refused"); }) : []; }
+  /* فحصنا الأسبوعي يهاجم خادمنا من خوادم GitHub (Microsoft): يُعرف بوقت تشغيله ومصدره. كلمة سر خاطئة لا تُحسب منه أبداً */
+  function ours(x) { return (x.k === "server" || x.k === "flood") && /microsoft|azure|github/i.test(x.isp || "") && !!CK && (CK.attack || []).some(function (r) { return x.at > r.at - 24e5 && x.at < r.up + 24e5; }); }
+  /* طلب من نفس مصدر فحصنا ولم نعرف بعد وقت آخر فحص: يُسأل GitHub أولاً، ثم يُحكم. إن لم يُجب يبقى التنبيه */
+  function hold(x) { if ((x.k !== "server" && x.k !== "flood") || !/microsoft|azure|github/i.test(x.isp || "")) return false; if (!ckBusy && !(CK && CK.ko) && (!CK || (x.last > CK.at && Date.now() - CK.at > 6e5))) security(true); return ckBusy; }
+  function tries() { return SV ? SV.tries.filter(function (x) { return !(mine(x.ip) && x.k !== "refused") && !ours(x); }) : []; }
+  /* بلد لم يُدخل منه من قبل (المدينة تقريبية وتتغير وحدها، فلا يُنبَّه عليها). يلزم دخول سابق في يوم آخر للمقارنة */
+  function newLand() { if (!SV) return []; var z = day0(), I = SV.ins.filter(function (x) { return x.cc; }), old = I.filter(function (x) { return x.at < z; }).map(function (x) { return x.cc; }); return !old.length ? [] : I.filter(function (x, i) { return x.last >= z && old.indexOf(x.cc) < 0 && I.map(function (y) { return y.cc; }).indexOf(x.cc) === i; }); }
   function fromSV() { var o = []; tries().forEach(function (x) { for (var i = 0; i < Math.min(30, x.k === "gate" ? 1 : x.n); i++) o.push({ k: x.k === "gate" ? "gate" : "no", srv: x.k === "server" || x.k === "flood", at: x.last - i * 1000, w: x.w, sv: x }); }); return o; }
   function rows() {
     if (RC) return RC; var N = fromSV(), log = R.concat(queue(), rd(EL, []).map(function (x) { return { k: "in", d: dev(), at: x, who: K.viewer ? "viewer" : "owner", ua: "" }; })).filter(function (x) { return x.at && !(x.k === "no" && SV && SV.tries.some(function (y) { return y.k === "refused" && x.at > y.at - 6e4 && x.at < y.last + 6e4; })); });
-    return (RC = log.concat(N).sort(function (a, b) { return b.at - a.at; }));
+    return (RC = log.concat(N, docRows()).sort(function (a, b) { return b.at - a.at; }));
   }
+  function docRows() { var z = Date.now() - 14 * DAY; return DC ? DC.S.ev.filter(function (e) { return e.at > z && e.at < Date.now() + 6e4; }).slice(0, 40).map(function (e) { return { k: "doc", app: e.app, at: e.at, e: e }; }) : []; }
   function net(x) { if (x.sv) return x.sv; if (x.k !== "in" || !SV) return null; return SV.ins.filter(function (y) { return y.w === x.d && Math.abs(y.at - x.at) < 6e5; })[0] || null; }
   function today(k) { var z = day0(); return rows().filter(function (x) { return x.k === k && x.at >= z; }); }
   function opens(i) { return today("open").filter(function (x) { return x.app === i; }); }
@@ -134,7 +143,8 @@ window.egtphMarkaz = function (K) {
     if (S.open) put("open", "قاعدة بيانات تُقرأ بلا دخول", "أخبر Claude فوراً. عدد القواعد: " + S.open, "critical");
     if (AI && AI.s >= 200 && AI.s < 300) put("ai", "خادم الذكاء قبل طلباً بلا دخول", "أخبر Claude.", "critical");
     if (n >= 3) put("refused", "محاولات دخول مرفوضة اليوم", "رُفضت " + n + " محاولات بكلمة سر خاطئة. إن لم تكن أنت: غيّر كلمة السر من قائمة ⋮.", "critical");
-    tries().forEach(function (x) { if (x.k !== "gate" && x.last >= day0() && risk(x)[0] === "bad") put("ip_" + hash(x.ip).toString(36).slice(2, 8), "محاولة من عنوان غريب", x.ip + "، " + place(x) + (x.isp ? "، " + x.isp : "") + ". " + risk(x)[1] + ". رُفضت.", "critical"); });
+    tries().forEach(function (x) { if (x.k !== "gate" && x.last >= day0() && risk(x)[0] === "bad" && !hold(x)) put("ip_" + hash(x.ip).toString(36).slice(2, 8), "محاولة من عنوان غريب", x.ip + "، " + place(x) + (x.isp ? "، " + x.isp : "") + ". " + risk(x)[1] + ". رُفضت.", "critical"); });
+    newLand().forEach(function (x) { put("land_" + x.cc.toLowerCase(), "دخول من بلد جديد: " + land0(x.cc), "دخل اليوم جهاز بكلمة سرك من " + place(x) + ". إن كنت مسافراً فهذا أنت. إن لم تكن: غيّر كلمة السر من قائمة ⋮.", "critical"); });
     if (nd) put("device", "دخول من جهاز جديد", "دخل اليوم جهاز لم يُسجّل من قبل. إن لم يكن لك: غيّر كلمة السر من قائمة ⋮.", "critical");
   }
 
@@ -142,9 +152,11 @@ window.egtphMarkaz = function (K) {
     var S = dbState(), L = list(), bad = L.filter(function (i) { return stateOf(i) === "bad"; }), n = today("no").length, nd = newDevices().length, w = L.filter(pend).length;
     if (navigator.onLine === false) return ["off", t("بلا إنترنت، المراقبة متوقفة", "Hors connexion, surveillance en pause")];
     if (S.open || (AI && AI.s >= 200 && AI.s < 300)) return ["bad", t("خطر: باب مفتوح بلا كلمة سر", "Danger : accès ouvert sans mot de passe")];
+    var nk = needs(), n1 = nk.filter(function (x) { return x.c === "bad"; })[0]; if (nk.length && at) return ["warn", n1 ? n1.a : t("أمور تحتاجك الآن: ", "À voir maintenant : ") + nk.length];
     if (nd) return ["warn", t("دخول من جهاز جديد اليوم", "Nouvel appareil aujourd’hui")];
+    if (newLand().length) return ["warn", t("دخول من بلد جديد اليوم: ", "Nouveau pays aujourd’hui : ") + land0(newLand()[0].cc)];
     var sx = tries().filter(function (x) { return x.k !== "gate" && x.last >= day0() && risk(x)[0] === "bad"; })[0]; if (sx) return ["warn", t("محاولة من عنوان غريب رُفضت: ", "Tentative refusée depuis : ") + "\u2066" + sx.ip + "\u2069"];
-    if (n) return ["warn", t("محاولات مرفوضة اليوم: ", "Connexions refusées aujourd’hui : ") + n];
+    if (n) return ["warn", t("محاولات اليوم، رُفضت كلها: ", "Connexions toutes refusées aujourd’hui : ") + n];
     if (!at) return ["off", busy ? t("يفحص الآن", "Contrôle en cours") : t("لم يُفحص بعد", "Pas encore contrôlé")];
     if (bad.length || S.no) return ["warn", bad.length ? t("لم يُجب: ", "Sans réponse : ") + bad.map(appLabel).join("، ") : t("قواعد لم تُجب: ", "Bases sans réponse : ") + S.no];
     if (w) return ["warn", t("معطيات لم تُرسل بعد", "Données non encore envoyées")];
@@ -156,14 +168,15 @@ window.egtphMarkaz = function (K) {
     if (x.srv) return ["bad", t("طلب إلى الخادم رُفض", "Requête serveur refusée"), x.sv.ip + " · " + place(x.sv)];
     if (x.k === "no" && x.sv) return ["bad", t("محاولة دخول رُفضت", "Connexion refusée"), x.sv.ip + " · " + place(x.sv)];
     if (x.k === "no") return ["bad", t("محاولة دخول رُفضت", "Connexion refusée"), t("كلمة سر خاطئة، لم يدخل", "Mot de passe erroné, accès bloqué")];
+    if (x.k === "doc") return ["doc", x.e.name, appLabel(x.app) + (srcOf(x.e) ? t("، ", ", ") + srcOf(x.e) : "")];
     if (x.k === "in") return [newDevices().indexOf(x.d) >= 0 ? "warn" : "ok", t("دخول إلى اللوحة", "Entrée au tableau"), who + (x.ua ? " · " + x.ua : "")];
     return ["go", t("فُتح ", "Ouvert : ") + (app(x.app) ? appLabel(x.app) : x.app), who + (x.ua ? " · " + x.ua : "")];
   }
   function li(c, a, b, e) { return '<li><i class="' + c + '"></i><span><b>' + esc(a) + "</b><small>" + esc(b) + '</small></span><time dir="ltr">' + esc(e) + "</time></li>"; }
   function paint() {
     RC = null;
-    var show = owner() && !K.viewer; sec.hidden = !show; if (!show) return;
-    var v = verdict(), S = dbState(), L = list(), T = rows().slice(0, 6), run = L.filter(function (i) { return stateOf(i) === "ok" || (W[i] && W[i].s >= 200 && W[i].s < 400); }).length, ins = g("inspLine"), id = g("inspDot");
+    var show = owner() && !K.viewer; sec.hidden = !show; if (!show) return; top3();
+    var v = verdict(), S = dbState(), L = list(), T = rows().filter(function (x) { return x.k !== "doc"; }).slice(0, 6), run = L.filter(function (i) { return stateOf(i) === "ok" || (W[i] && W[i].s >= 200 && W[i].s < 400); }).length, ins = g("inspLine"), id = g("inspDot");
     g("mkT").textContent = t("مركز المراقبة", "Centre de surveillance"); g("mkV").className = "mk-v " + v[0]; g("mkV").lastChild.textContent = v[1];
     g("mkGo").textContent = busy ? t("يفحص…", "Contrôle…") : t("افحص الآن", "Contrôler"); g("mkGo").disabled = busy;
     g("mkFull").textContent = full ? t("رجوع", "Retour") : t("ملء الشاشة", "Plein écran");
@@ -182,20 +195,87 @@ window.egtphMarkaz = function (K) {
     var ipl = function (c, x, a, b, e) { return '<li><i class="' + c + '"></i><span><b class="mk-ip"><bdi dir="ltr">' + esc(x.ip) + "</bdi>" + (a ? " <em>" + esc(a) + "</em>" : "") + "</b><small>" + esc(who2(x)) + (b ? "<br>" + esc(b) : "") + '</small></span><time dir="ltr">' + esc(e) + "</time></li>"; }, none = function (x) { return "<li><span><small>" + esc(x) + "</small></span></li>"; };
     g("mkLT").textContent = t("متصل الآن", "Connectés maintenant") + (LV ? " (" + LV.length + ")" : "");
     g("mkLv").innerHTML = !LV ? none(svBad ? t("تعذّر الوصول إلى الحارس، يعيد وحده كل دقيقة", "Gardien injoignable, nouvel essai chaque minute") : t("يقرأ العناوين", "Lecture des adresses")) : LV.map(function (x) { return ipl("ok", x, x.d === SV.me ? t("هذا الجهاز", "cet appareil") : x.d.length > 6 ? t("حساب العرض", "compte lecture") : "", (x.app && app(x.app) ? t("يستعمل: ", "Utilise : ") + appLabel(x.app) : t("في لوحة البرامج", "Sur le tableau")), hm(x.since)); }).join("");
-    g("mkTT").textContent = t("من حاول الدخول", "Tentatives");
+    g("mkTT").textContent = t("محاولات الاختراق", "Tentatives d’intrusion");
     g("mkTr").innerHTML = !SV ? none("—") : TR.length ? TR.map(function (x) { var q = risk(x); return ipl(q[0], x, (x.k === "gate" ? t("فتح الصفحة", "page ouverte") : x.k === "refused" ? t("كلمة سر خاطئة", "mot de passe erroné") : t("الخادم رفضه", "refusé par le serveur")) + (x.n > 1 ? " ×" + x.n : ""), q[1], when(x.last)); }).join("") : none(t("لا أحد منذ بدء الحارس في ", "Personne depuis le ") + when(SV.start));
+    g("mkTr").innerHTML += !SV ? "" : ownRow();
     var st0 = TR.filter(function (x) { return !mine(x.ip); }), wo = st0.filter(function (x) { return risk(x)[0] === "bad"; })[0] || st0[0], pl = LV ? LV.map(function (x) { return x.city; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join("، ") : "";
     g("mkA").hidden = !SV; if (SV) g("mkA").innerHTML = "<b>" + esc(t("الخلاصة", "Analyse")) + "</b> " + esc((LV ? t("أجهزة متصلة الآن: ", "Appareils connectés : ") + LV.length + (pl ? " (" + pl + ")" : "") + ". " : "")) + (wo ? esc(t("عناوين غريبة خلال 30 يوماً: ", "Adresses inconnues sur 30 jours : ") + st0.length + t("، أهمها ", ", dont ")) + '<bdi dir="ltr">' + esc(wo.ip) + "</bdi>" + esc(" (" + place(wo) + "): " + risk(wo)[1] + ". " + (wo.k === "refused" ? t("إن لم تعرفه فغيّر كلمة السر من قائمة ⋮.", "Si inconnu, changez le mot de passe (menu ⋮).") : t("لم يدخل.", "Aucun accès."))) : esc(t("لا عنوان غريب.", "Aucune adresse inconnue.")));
     var un = t("لم يُفحص", "Non contrôlé"), tm = at ? hm(at) : "—";
-    g("mkPT").textContent = t("الحماية", "Protection");
+    g("mkPT").textContent = t("الفحوص الأمنية", "Contrôles de sécurité");
     g("mkP").innerHTML = li(!S.n ? "" : S.open ? "bad" : S.no ? "warn" : "ok", t("قواعد البيانات", "Bases de données"), !S.n ? un : S.open ? t("مفتوحة بلا كلمة سر: ", "Ouvertes : ") + S.open : t("مقفلة أمام من لا يملك كلمة السر: ", "Verrouillées : ") + S.ok + "/" + S.n, tm) +
       li(!AI ? "" : AI.s === 401 || AI.s === 429 ? "ok" : AI.s >= 200 && AI.s < 300 ? "bad" : "warn", t("خادم الذكاء", "Serveur IA"), !AI ? un : AI.s === 401 || AI.s === 429 ? t("يرفض من لم يدخل", "Refuse les inconnus") : AI.s >= 200 && AI.s < 300 ? t("قبل طلباً بلا دخول", "Accepte sans connexion") : t("لم يُجب", "Sans réponse"), tm) +
       li(!at ? "" : run === L.length ? "ok" : "warn", t("البرامج", "Applications"), at ? t("تعمل: ", "En marche : ") + run + "/" + L.length : un, tm) +
-      (ins && ins.textContent !== "—" ? li(id.className === "bad" ? "bad" : id.className === "old" ? "warn" : "ok", t("مفتش الحسابات", "Inspecteur"), ins.textContent, "") : "");
-    g("mkH").textContent = t("يُسجَّل عنوان كل من يفتح صفحة الدخول أو يخطئ كلمة السر في برامجك، ويُحذف بعد 30 يوماً. المدينة تقريبية. من يهاجم Google مباشرة دون صفحاتك يرفضه Google ولا يظهر هنا.", "Toute adresse qui ouvre la page de connexion ou se trompe de mot de passe est notée, puis effacée après 30 jours. Ville approximative. Une attaque directe contre Google, sans passer par vos pages, n’apparaît pas ici.");
+      checks() + (ins && ins.textContent !== "—" ? li(id.className === "bad" ? "bad" : id.className === "old" ? "warn" : "ok", t("مفتش الحسابات", "Inspecteur"), ins.textContent, "") : "");
+    g("mkH").innerHTML = "<summary>" + esc(t("ما لا يراه هذا المركز", "Ce que ce centre ne voit pas")) + "</summary><ul>" + BLIND.map(function (x) { return "<li>" + esc(t(x[0], x[1])) + "</li>"; }).join("") + "</ul>";
     g("mkC").setAttribute("aria-label", v[1]); g("mkL").innerHTML = L.map(function (i) { return '<button type="button" data-mk="' + esc(i) + '" aria-pressed="' + (sel === i) + '"><i class="' + stateOf(i) + '"></i>' + esc(appLabel(i)) + "</button>"; }).join("");
     moves(); if (calm || still) draw();
   }
+
+  /* ── الأعلى: ماذا يحتاجك، والبرامج الأربعة، ثم سطور الوثائق والفحوص ── */
+  var BLIND = [["من يهاجم حساباتك في Google مباشرة دون أن يمرّ بصفحات برامجك. Google يرفضه ولا يصلنا خبره.", "Une attaque directe contre Google, sans passer par vos pages."],
+    ["من يعرف كلمة سرك ويقرأ المعطيات دون أن يفتح اللوحة. لذلك غيّر كلمة السر عند أي شك.", "Quelqu’un qui connaît le mot de passe et lit les données sans ouvrir le tableau."],
+    ["من يمسك هاتفك وهو مفتوح: يظهر كأنه أنت.", "Quelqu’un qui utilise votre téléphone déverrouillé."],
+    ["حساباتك في Gmail وGitHub والبنك.", "Vos comptes Gmail, GitHub et bancaires."],
+    ["واللوحة مغلقة: المحاولة تُسجَّل، لكن التنبيه يخرج عند فتح اللوحة. وعلى الهواتف الأخرى قد يتأخر ساعات.", "Tableau fermé : la tentative est notée, mais l’alerte part à l’ouverture."],
+    ["المدينة تقريبية، والعناوين تُحذف بعد 30 يوماً.", "Ville approximative, adresses effacées après 30 jours."]];
+  function dmy(x) { return String(x).split("-").reverse().join("/"); }
+  function srcOf(e) { return e.src === "amana" && e.app !== "amana" ? t("من مكتب الأمانة", "depuis le Secrétariat") : e.src === "dossier" ? t("أُضيفت من ملف المؤسسة", "ajouté depuis le Dossier") : e.src === "self" ? t("أُضيفت فيه مباشرة", "ajouté sur place") : ""; }
+  function errDocs() { return DC ? DC.APPS.filter(function (i) { return DC.S.err[i] || DC.S.err.all; }) : []; }
+  /* كل سطر: اللون، العنوان، ما تفعله أنت، البرنامج الذي يُفتح */
+  function needs() {
+    var o = [], S = dbState(), D = DC ? DC.S : { need: [], wait: [] }, by = function (y) { return D.need.filter(function (x) { return x.y === y; }); }, nm = function (L) { return L.slice(0, 2).map(function (x) { return x.name; }).join(t("، ", ", ")) + (L.length > 2 ? " +" + (L.length - 2) : ""); };
+    var add = function (c, a, b, app0) { o.push({ c: c, a: a, b: b, app: app0 || "" }); }, pw = t("إن لم تكن أنت، غيّر كلمة السر من قائمة\u00a0⋮.", "Si ce n’est pas vous, changez le mot de passe (menu ⋮).");
+    if (S.open) add("bad", t("قاعدة بيانات مفتوحة بلا كلمة سر", "Base ouverte sans mot de passe"), t("أخبر Claude الآن.", "Prévenez Claude maintenant."));
+    if (AI && AI.s >= 200 && AI.s < 300) add("bad", t("خادم الذكاء قبل طلباً بلا دخول", "Le serveur IA accepte sans connexion"), t("أخبر Claude الآن.", "Prévenez Claude maintenant."));
+    if (newDevices().length) add("bad", t("دخول من جهاز جديد اليوم", "Nouvel appareil aujourd’hui"), pw);
+    newLand().forEach(function (x) { add("bad", t("دخول من بلد جديد: ", "Nouveau pays : ") + land0(x.cc), t("إن كنت مسافراً فهذا أنت. ", "En voyage, c’est vous. ") + pw); });
+    var bad = tries().filter(function (x) { return x.k === "refused" && !mine(x.ip) && Date.now() - x.last < DAY; }), n = bad.reduce(function (z, x) { return z + x.n; }, 0); if (n) add("warn", t("كلمة سر خاطئة من عنوان لا نعرفه: ", "Mot de passe erroné, adresse inconnue : ") + n, t("رُفضت ولم يدخل أحد. ", "Refusé. ") + pw);
+    var v = by("veh"), f = by("fin"), lt = D.wait.filter(function (x) { return x.late; });
+    if (v.length) add("warn", t("وثائق مركبات لم تُعرف مركبتها: ", "Véhicule à choisir : ") + v.length, nm(v) + t(". اختر المركبة في ملف المؤسسة.", ". À choisir dans le Dossier."), "dossier");
+    if (f.length) add("warn", t("وثائق تاريخها لم يُقرأ: ", "Date non lue : ") + f.length, nm(f) + t(". اكتب التاريخ في ملف المؤسسة.", ". À saisir dans le Dossier."), "dossier");
+    lt.slice(0, 3).forEach(function (x) { add("warn", x.y === "tel" ? t("وثائق في هذا الهاتف لم تُرسل: ", "Non envoyé depuis ce téléphone : ") + x.n : t("تحديث لم ينجح: ", "Mise à jour non aboutie : ") + x.name, t("ينتظر منذ ", "En attente depuis ") + when(x.since) + t(". افتح ", ". Ouvrez ") + appLabel(x.app) + ".", x.app); });
+    ckList().filter(function (x) { return x[0] === "warn"; }).forEach(function (x) { add("warn", x[1], x[2]); });
+    return o;
+  }
+  /* ما لم يُفحص بعد: لا يُكتب «سليم» قبل أن ينتهي كل فحص */
+  function unread() {
+    var o = []; if (!at) o.push(t("البرامج والقواعد", "applis et bases")); else if (dbState().no) o.push(t("قواعد لم تُجب", "bases sans réponse")); if (!live()) o.push(t("من يتصل ومن حاول الدخول", "connexions et tentatives")); if (logOk === false) o.push(t("سجل النشاط", "journal"));
+    if (!DC || !DC.S.at) o.push(t("الوثائق", "documents")); else errDocs().forEach(function (i) { o.push(t("وثائق ", "documents de ") + appLabel(i)); }); if (!CK || !CK.at) o.push(t("الفحوص الأسبوعية", "contrôles hebdomadaires")); return o;
+  }
+  function docLine(e) { return e.name + (e.del ? t(" (حُذفت)", " (supprimé)") : ""); }
+  function top3() {
+    var N = needs(), un = unread(), D = DC && DC.S, w = D ? D.wait.filter(function (x) { return !x.late; }) : [];
+    g("mkNd").innerHTML = N.map(function (x) { return '<li><i class="' + x.c + '"></i><span><b>' + esc(x.a) + "</b><small>" + esc(x.b) + "</small></span>" + (x.app && app(x.app) ? '<button type="button" data-mk-open="' + esc(x.app) + '">' + esc(t("افتح", "Ouvrir")) + "</button>" : "") + "</li>"; }).join("") +
+      (navigator.onLine === false ? "" : un.length ? '<li class="q"><i></i><span><small>' + esc((busy || (D && D.busy) || ckBusy || !at ? t("يقرأ الآن: ", "Lecture : ") : t("لم يُفحص: ", "Non contrôlé : ")) + un.join(t("، ", ", "))) + "</small></span></li>" : N.length ? "" : '<li class="q"><i class="ok"></i><span><b>' + esc(t("لا شيء يحتاجك الآن", "Rien à faire")) + "</b><small>" + esc(t("فُحصت البرامج والقواعد والوثائق والمحاولات ", "Tout a été contrôlé ") + ago(Math.min(at, D.at))) + "</small></span></li>");
+    g("mk4").innerHTML = (DC ? DC.APPS : []).map(function (i) {
+      var e = DC.of(i)[0], er = D.err[i] || D.err.all, wt = D.wait.filter(function (x) { return x.app === i; }), nd = D.need.some(function (x) { return x.app === i; }), c = er || nd || wt.some(function (x) { return x.late; }) ? "warn" : wt.length ? "wait" : D.at ? "ok" : "";
+      var a = !D.at && !er ? t("يقرأ…", "Lecture…") : er ? t("لم يُقرأ الآن", "Non lu") : e ? docLine(e) : t("لا وثيقة بوقتها", "Aucun document daté"), b = !e || er ? "" : (e.app !== i ? t("من ", "de ") + appLabel(e.app) : srcOf(e)), k = DC.week(i);
+      return '<button type="button" data-mk-open="' + i + '"><span class="h"><i class="' + c + '"></i>' + esc(appLabel(i)) + "</span><b>" + esc(a) + "</b><small>" + esc([e && !er ? ago(e.at) : "", b].filter(Boolean).join(t("، ", ", "))) + "</small><small>" + esc(er || !D.at ? "" : wt.length ? t("ينتظر: ", "En attente : ") + wt.reduce(function (z, x) { return z + (x.n || 1); }, 0) : t("وثائق هذا الأسبوع: ", "Documents cette semaine : ") + k) + "</small></button>";
+    }).join("");
+    var L = D ? D.ev : [], M = dcAll ? L.slice(0, 40) : L.slice(0, 6); g("mkDT").textContent = t("تحديث الوثائق", "Mises à jour des documents");
+    g("mkDo").innerHTML = w.map(function (x) { return li("wait", x.y === "tel" ? t("في هذا الهاتف، لم تُرسل بعد: ", "Sur ce téléphone, non envoyé : ") + x.n : x.name, x.y === "tel" ? t("تُرسلها اللوحة وحدها إلى ", "Envoi automatique : ") + appLabel(x.app) : t("نسخة أحدث في مكتب الأمانة، تدخل وحدها إلى ", "Version plus récente au Secrétariat, vers ") + appLabel(x.app), t("ينتظر", "attente")); }).join("") +
+      (M.length ? M.map(function (e) { return li("doc", docLine(e), [appLabel(e.app), srcOf(e), e.fin && !e.del ? t("صالحة إلى ", "valable au ") + dmy(e.fin) : "", e.see ? t("ويقرؤها ملف المؤسسة", "lu par le Dossier") : ""].filter(Boolean).join(t("، ", ", ")), when(e.at)); }).join("") : "<li><span><small>" + esc(D && D.at ? t("لا وثيقة بوقتها", "Aucun document daté") : t("يقرأ الوثائق", "Lecture des documents")) + "</small></span></li>") + errDocs().map(function (i) { return li("warn", appLabel(i), t("لم تُقرأ وثائقه الآن، فلا نعرف آخر تحديث فيه", "Documents non lus"), ""); }).join("");
+    g("mkDA").hidden = L.length <= 6; g("mkDA").textContent = dcAll ? t("الأحدث فقط", "Les plus récents") : t("كل التحديثات", "Toutes les mises à jour");
+  }
+  function docs(force) { if (!DC || !owner() || K.viewer || document.hidden || navigator.onLine === false || (!force && Date.now() - DC.S.at < 24e4)) return; DC.load().then(function () { paint(); }); paint(); }
+  function ownRow() { var L = SV.tries.filter(ours); if (!L.length) return ""; return li("ok", t("فحصنا الأسبوعي هاجم خادمك كتجربة", "Notre test hebdomadaire"), t("ليس هجوماً. رُفضت كل طلباته: ", "Pas une attaque. Requêtes refusées : ") + L.reduce(function (n, x) { return n + x.n; }, 0), when(L[0].last)); }
+
+  /* نتيجة الفحوص الآلية من GitHub (مستودع عام، بلا مفتاح)، مرة في الساعة وتُحفظ في الهاتف. نشر أو فحص أُلغي لا يُحسب نتيجة */
+  var CKD = [["attack", "هجمة تجريبية على القواعد والخادم والموقع", "Attaque d’essai", 9], ["guard", "حارس الكود: لا أرقام شخصية منشورة", "Aucune donnée personnelle publiée", 9], ["codeql", "فحص ثغرات الكود", "Recherche de failles", 9]];
+  function security(force) {
+    if (!owner() || K.viewer || ckBusy || navigator.onLine === false) return; if (!CK) CK = rd("egtph_mk_checks", null); if (!force && CK && Date.now() - CK.at < 36e5) return; if (CK && CK.ko && Date.now() - CK.ko < 6e5) return; ckBusy = true;
+    var B = "https://api.github.com/repos/EGTPH-ABDI/egtph-abdi.github.io", q = function (p) { return fetch(B + p, { headers: { Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    Promise.all(CKD.map(function (c) { return q("/actions/workflows/egtph-" + c[0] + ".yml/runs?status=completed&per_page=8"); }).concat(q("/issues?state=open&labels=guard&per_page=10"))).then(function (a) {
+      var o = { at: Date.now() }; CKD.forEach(function (c, i) { o[c[0]] = a[i].workflow_runs.filter(function (r) { return /^(success|failure|timed_out)$/.test(r.conclusion) && (r.head_branch === "main" || r.head_branch === "next"); }).slice(0, 3).map(function (r) { return { ok: r.conclusion === "success", at: Date.parse(r.run_started_at || r.created_at), up: Date.parse(r.updated_at) }; }); }); o.open = a[3].filter(function (x) { return !x.pull_request; }).length; CK = o; wr("egtph_mk_checks", o);
+    }).catch(function () { CK = Object.assign({ at: 0 }, CK, { ko: Date.now() }); }).then(function () { ckBusy = false; paint(); warn(); });
+  }
+  function ckList() { /* [اللون، الاسم، النتيجة، الوقت] */
+    var o = CKD.map(function (c) { var r = CK && CK[c[0]] && CK[c[0]][0], nm = t(c[1], c[2]); if (!r) return ["", nm, t("لم تُقرأ نتيجته", "Résultat non lu"), "—"]; var d = Math.floor((Date.now() - r.at) / DAY); return !r.ok ? ["warn", nm, t("وجد شيئاً. اكتب لـ Claude: راجع فحص الأمان.", "Anomalie. Demandez à Claude de vérifier."), when(r.at)] : d > c[3] ? ["warn", nm, t("لم يعمل منذ ", "Pas exécuté depuis ") + d + t(" يوماً. اكتب لـ Claude.", " jours. Prévenez Claude."), when(r.at)] : ["ok", nm, t("سليم", "OK"), when(r.at)]; });
+    if (CK && CK.open) o.push(["go", t("ملاحظات فحص سابقة ما زالت مفتوحة: ", "Remarques encore ouvertes : ") + CK.open, t("يراجعها Claude قبل أن يعرضها عليك", "Claude les vérifie d’abord"), ""]);
+    if (JB.back) o.push([Date.now() - JB.back > 36 * 36e5 ? "warn" : "ok", t("النسخة الاحتياطية", "Sauvegarde"), t("آخر نسخة لكل القواعد", "Dernière sauvegarde de toutes les bases"), when(JB.back)]); else if (Object.keys(JR).filter(function (k) { return /_backup/.test(k); }).length === 2) o.push(["warn", t("لا نسخة احتياطية منذ أمس", "Pas de sauvegarde depuis hier"), t("اكتب لـ Claude.", "Prévenez Claude."), ""]);
+    return o;
+  }
+  function checks() { return ckList().map(function (x) { return li.apply(null, x); }).join(""); }
 
   /* المشهد: سطح من آلاف النقاط يدور ويتموّج، ثم يقترب من مكان آخر حدث في السجل ويكتبه في بطاقة.
      النقاط البيضاء شكل فقط. كل مثلث سطر حقيقي من السجل، وكل حزمة أشعة عدد مرات فتح البرنامج اليوم. */
@@ -247,8 +327,8 @@ window.egtphMarkaz = function (K) {
   function dirs() { var L = [HUB].concat(list()), m = L.length, o = {}; L.forEach(function (id, j) { var y = m > 1 ? .86 - 1.72 * ((j * 5) % m) / (m - 1) : 0, u = Math.sqrt(1 - y * y), a = j * 2.399963; o[id] = [Math.cos(a) * u, y, Math.sin(a) * u]; }); return o; }
   /* نقطة على السطح قرب البرنامج: كل حدث له مكان ثابت */
   function near(n, key, w) { var a = 6.2832 * hash(key), r = w * (.35 + .65 * Math.sqrt(hash(key + "r"))), q = Math.abs(n[1]) > .95 ? [1, 0, 0] : [0, 1, 0], e = [n[1] * q[2] - n[2] * q[1], n[2] * q[0] - n[0] * q[2], n[0] * q[1] - n[1] * q[0]], l = Math.hypot(e[0], e[1], e[2]); e = e.map(function (v) { return v / l; }); var f = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]], p = [0, 1, 2].map(function (i) { return n[i] + (e[i] * Math.cos(a) + f[i] * Math.sin(a)) * r; }), k = Math.hypot(p[0], p[1], p[2]); p = p.map(function (v) { return v / k; }); k = wave(p[0], p[1], p[2]); return p.map(function (v) { return v * k; }); }
-  function home0(x) { return x.k === "open" ? x.app : HUB; }
-  function colOf(x) { return x.k === "no" ? RED : x.k === "gate" ? "#ffd45e" : x.k === "in" ? GR : OR; }
+  function home0(x) { return x.k === "open" || x.k === "doc" ? x.app : HUB; }
+  function colOf(x) { return x.k === "no" ? RED : x.k === "doc" ? "#7db8ff" : x.k === "gate" ? "#ffd45e" : x.k === "in" ? GR : OR; }
   function tri(x, y, s, c, full) { cx.beginPath(); cx.moveTo(x, y - s); cx.lineTo(x + s * .95, y + s * .8); cx.lineTo(x - s * .95, y + s * .8); cx.closePath(); if (full) { cx.fillStyle = c; cx.fill(); } else { cx.strokeStyle = c; cx.stroke(); } }
   function draw() {
     initGL(); var s = size(), w = s[0], h = s[1]; if (!w) return; var V = view(w, h), z = cam.z, i, p;
@@ -277,7 +357,7 @@ window.egtphMarkaz = function (K) {
       if (on || sel === id) reticle(a[0], a[1], r + 7, c, on ? z : 1);
       /* الاسم والقراءة بجانب العقدة */
       if (on || (z < .4 && front && (E.length || red) && a[0] > 8 && a[0] < w - 8)) {
-        var nm = id === HUB ? t("لوحة البرامج", "Tableau") : appLabel(id), R2 = on ? [nm, (id === HUB ? t("أحداث اليوم: ", "Aujourd’hui : ") : t("فُتح اليوم: ", "Ouvert : ")) + (byApp[id] || []).length, red ? t("انتبه", "ATTENTION") : st === "ok" ? t("سليم", "OK") : st === "wait" ? t("لم يُرسل بعد", "En attente") : t("لم يُفحص", "Non contrôlé")] : [nm], tr = a[0] < w * .5, lx = a[0] + (tr ? 1 : -1) * (r + 9);
+        var nm = id === HUB ? t("لوحة البرامج", "Tableau") : appLabel(id), R2 = on ? [nm, (id === HUB ? t("أحداث اليوم: ", "Aujourd’hui : ") : t("فُتح اليوم: ", "Ouvert : ")) + (byApp[id] || []).filter(function (x) { return id === HUB || x.k === "open"; }).length, red ? t("انتبه", "ATTENTION") : st === "ok" ? t("سليم", "OK") : st === "wait" ? t("لم يُرسل بعد", "En attente") : t("لم يُفحص", "Non contrôlé")] : [nm], tr = a[0] < w * .5, lx = a[0] + (tr ? 1 : -1) * (r + 9);
         cx.direction = K.lang === "fr" ? "ltr" : "rtl"; cx.textAlign = tr ? "left" : "right"; cx.font = '500 11.5px "IBM Plex Sans Arabic",sans-serif'; var lw = cx.measureText(nm).width, bx = tr ? lx : lx - lw; /* اسمان لا يتداخلان */ if (!on && LB.some(function (q) { return Math.abs(q[1] - a[1]) < 17 && bx < q[0] + q[2] + 8 && bx + lw + 8 > q[0]; })) R2 = []; LB.push([bx, a[1], lw]); R2.forEach(function (v, j) { cx.globalAlpha = on ? Math.min(1, z * 1.3) : f * .9; cx.font = (on ? (j ? "500 12.5px" : "600 14px") : "500 11.5px") + ' "IBM Plex Sans Arabic",sans-serif'; var ly = a[1] + (on ? -8 + j * 18 : 4); cx.lineWidth = 4; cx.strokeStyle = "#0b0d10"; cx.strokeText(v, lx, ly); cx.fillStyle = j === 2 ? (red ? "#ff7a70" : "#7fe8c4") : j ? "#c6ccd5" : "#ffffff"; cx.fillText(v, lx, ly); });
       }
       if (id !== HUB) hit.push([a[0], a[1], id, a[2]]);
@@ -318,6 +398,7 @@ window.egtphMarkaz = function (K) {
     if (!x) { var s = stateOf(id), W0 = W[id]; return { x: null, id: id, c: s === "bad" ? RED : s === "wait" ? OR : "#5fd6b4", h: t("فحص البرنامج", "Contrôle"), tag: s === "ok" ? t("سليم", "OK") : s === "bad" ? t("انتبه", "ALERTE") : t("ينتظر", "ATTENTE"), n: appLabel(id), s: t("لم يُفتح في السجل", "Aucune ouverture"), tx: s === "ok" ? t("البرنامج يعمل، أجاب في ", "Répond en ") + W0.ms + " ms" : s === "bad" ? t("البرنامج لم يُجب على الفحص", "Aucune réponse au contrôle") : s === "wait" ? t("معطيات لم تُرسل بعد", "Données non envoyées") : t("لم يُفحص بعد", "Pas encore contrôlé"), r: [[t("آخر فحص", "Contrôle"), at ? hm(at) : un]] }; }
     var W1 = net(x), wr0 = W1 ? [["IP", W1.ip], [t("المكان", "Lieu"), place(W1)], [t("الشبكة", "Réseau"), W1.isp || un]] : [];
     if (x.k === "gate" || x.srv) { var q = risk(x.sv); return { x: x, id: HUB, c: x.srv || q[0] === "bad" ? RED : "#ffd45e", h: t("الحارس", "Gardien"), tag: x.srv ? t("مُنع", "BLOQUÉ") : t("مُراقَب", "SURVEILLÉ"), n: x.sv.dev, s: when(x.at), tx: (x.srv ? t("طلب إلى الخادم بلا كلمة سر. رُفض. ", "Requête sans mot de passe, refusée. ") : t("فُتحت صفحة الدخول ولم يدخل. ", "Page ouverte, sans accès. ")) + q[1], r: wr0 }; }
+    if (x.k === "doc") return { x: x, id: x.app, c: "#7db8ff", h: t("تحديث وثيقة", "Document mis à jour"), tag: x.e.del ? t("حُذفت", "SUPPRIMÉ") : t("حُفظت", "ENREGISTRÉ"), n: appLabel(x.app), s: when(x.at), tx: x.e.name, r: [[t("المصدر", "Source"), srcOf(x.e) || t("غير مسجّل", "Non noté")], [t("صالحة إلى", "Valable jusqu’au"), x.e.fin ? dmy(x.e.fin) : un]] };
     var no = x.k === "no", nm = x.k === "open" ? (app(x.app) ? appLabel(x.app) : x.app) : t("لوحة البرامج", "Tableau");
     return { x: x, id: home0(x), c: no ? RED : x.k === "in" ? GR : OR, h: t("سجل النشاط", "Journal"), tag: no ? t("مُنع", "BLOQUÉ") : t("مسجّل", "ENREGISTRÉ"), n: nm, s: when(x.at),
       tx: no ? t("محاولة دخول بكلمة سر خاطئة. رُفضت ولم يدخل أحد.", "Mot de passe erroné. Accès refusé.") : x.k === "in" ? t("دخول صحيح إلى لوحة البرامج", "Entrée valide au tableau") + (x.ua ? t(" من ", " depuis ") + x.ua : "") : t("فُتح البرنامج", "Application ouverte") + (x.ua ? t(" من ", " depuis ") + x.ua : ""),
@@ -413,7 +494,7 @@ window.egtphMarkaz = function (K) {
   }
   function jobs0() { /* مهام GitHub السرية: تكتب وقتها في Firebase */
     jobRefs.forEach(function (r) { try { r.off(); } catch (e) {} }); jobRefs = []; var d = new Date(), k = function (x) { return x.getFullYear() + "-" + pad(x.getMonth() + 1) + "-" + pad(x.getDate()); };
-    [["push", "_push_state/lastRun"], ["insp", "_inspector/at"], ["back", "_backup/days/" + k(d) + "/at"], ["back", "_backup/days/" + k(new Date(d - DAY)) + "/at"]].forEach(function (x) { try { var r = firebase.database().ref("egtph-apps/" + x[1]); jobRefs.push(r); r.on("value", function (s) { var v = s.val(); v = typeof v === "number" ? v : Date.parse(v); if (v) { JB[x[0]] = Math.max(JB[x[0]] || 0, v); moves(); } }, function () {}); } catch (e) {} });
+    [["push", "_push_state/lastRun"], ["insp", "_inspector/at"], ["back", "_backup/days/" + k(d) + "/at"], ["back", "_backup/days/" + k(new Date(d - DAY)) + "/at"]].forEach(function (x) { try { var r = firebase.database().ref("egtph-apps/" + x[1]); jobRefs.push(r); r.on("value", function (s) { JR[x[1]] = true; var v = s.val(); v = typeof v === "number" ? v : Date.parse(v); if (v) { JB[x[0]] = Math.max(JB[x[0]] || 0, v); moves(); } }, function () {}); } catch (e) {} });
   }
   function ago(x) { var s = Math.max(0, Math.round((Date.now() - x) / 1e3)); return s < 5 ? t("الآن", "à l’instant") : s < 60 ? t("قبل " + s + " ث", "il y a " + s + " s") : s < 3600 ? t("قبل " + Math.round(s / 60) + " د", "il y a " + Math.round(s / 60) + " min") : when(x); }
   function bytes(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : n > 1024 ? Math.round(n / 1024) + " KB" : n + " B"; }
@@ -466,26 +547,30 @@ window.egtphMarkaz = function (K) {
   }
 
   sec.addEventListener("click", function (e) { var b = e.target.closest("[data-mk]"); if (b) { sel = sel === b.dataset.mk ? null : b.dataset.mk; paint(); pickView(); return; } b = e.target.closest("[data-mk-open]"); if (b) { if (full) setFull(false); openApplication(b.dataset.mkOpen); } });
-  g("mkGo").onclick = check; g("mkStop").onclick = function () { still = !still; birth = 1; if (still && card) { typed = 999; type(); } paint(); start(); };
+  g("mkGo").onclick = function () { check(); docs(true); security(true); }; g("mkStop").onclick = function () { still = !still; birth = 1; if (still && card) { typed = 999; type(); } paint(); start(); };
   document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); }); window.addEventListener("online", check); window.addEventListener("offline", paint);
   window.addEventListener("message", function (e) { if (e.origin === location.origin && e.data && e.data.type === "egtph-net") paint(); });
 
   /* اللوحة تخبر المركز: رجعنا إلى الصفحة الأولى، فُتح القفل، رُفضت كلمة السر */
-  K.on = { home: start, unlock: function () { entered = 0; setTimeout(enter, 60); }, refused: function (e) { var x = String(e && (e.code || e.message) || ""); if (/wrong-password|invalid-credential|invalid-login|user-not-found|INVALID_LOGIN|too-many/i.test(x)) window.egtphRefused("dashboard"); } };
+  K.on = { home: function () { start(); setTimeout(function () { if (near1) docs(true); }, 1500); }, unlock: function () { entered = 0; setTimeout(enter, 60); }, refused: function (e) { var x = String(e && (e.code || e.message) || ""); if (/wrong-password|invalid-credential|invalid-login|user-not-found|INVALID_LOGIN|too-many/i.test(x)) window.egtphRefused("dashboard"); } };
   function attach() {
     if (!window.firebase || !firebase.apps || !firebase.apps.length) return void setTimeout(attach, 1200);
     firebase.auth().onAuthStateChanged(function (u) {
       if (ref) { try { ref.off(); } catch (e) {} ref = null; } R = []; seen = null; logOk = null;
       if (!u) return paint();
       setTimeout(function () {
-        enter(); paint(); beat(); if (!owner()) return; git(); jobs0();
+        enter(); paint(); beat(); if (!owner()) return; security(); git(); jobs0(); reach();
         try { ref = firebase.database().ref("_log").orderByChild("at").limitToLast(400); ref.on("value", function (s) { var a = [], ks = {}; s.forEach(function (c) { var v = c.val(); if (v && v.at) { a.push(parse(v)); ks[c.key] = v; } }); if (seen) Object.keys(ks).forEach(function (k) { var y; if (!seen[k] && (y = parse(ks[k])).k === "open") beams.push({ id: y.app, at: Date.now() }); }); seen = ks; R = a; logOk = true; paint(); warn(); }, function () { logOk = false; paint(); }); } catch (e) { logOk = false; paint(); }
       }, 400);
     });
   }
+  /* الوثائق والفحوص تُقرأ عندما يصل المسير إلى المركز، لا مع كل فتح للوحة */
+  function reach(f) { if (near1) { docs(f); security(f); } }
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { var x = e.some(function (y) { return y.isIntersecting; }); if (x && !near1) { near1 = true; reach(); } near1 = x; }, { rootMargin: "300px" }).observe(sec); else near1 = true;
+  setInterval(function () { if (!K.active) reach(); }, 6e4); g("mkDA").onclick = function () { dcAll = !dcAll; top3(); };
   setInterval(beat, 6e4); setInterval(function () { if (running().length || Date.now() - ghAt > 15e4) git(); }, 5e4); setInterval(function () { if (vis && !document.hidden && !K.active) moves(); }, 5e3);
   if (FL) FL.on(function () { if (!K.active && !document.hidden) { moves(); if (calm || still) draw(); } }); g("mkAll").onclick = function () { mvAll = !mvAll; moves(); }; document.addEventListener("visibilitychange", function () { if (!document.hidden) { beat(); git(); } });
   setTimeout(function () { var a = g("authGate"); if (!K.user && a && a.classList.contains("show")) try { post("knock", { k: "gate", w: "dashboard" }).catch(function () {}); } catch (e) {} }, 5000);
   attach(); setInterval(function () { if (vis && !document.hidden && !K.active) check(); else paint(); }, 3e5);
-  window.egMarkaz = { K: K, git0: function () { ghAt = 0; ghBusy = false; git(); }, gh: function (d, v) { GH = d; ghAt = Date.now(); vrFor = d.head; if (v) VR = v; paint(); need(); }, lab: function () { return lab(flows(4500)); }, moveOf: moveOf, versions: versions, sha: sha, job: function (k, v) { JB[k] = v; moves(); }, sv: function (d) { SV = d; svAt = Date.now(); svBad = false; paint(); warn(); }, risk: risk, tries: tries, rows: function (a) { R = a.map(parse); logOk = true; paint(); warn(); }, set: function (w, d, ai) { W = w; D = d; AI = ai; at = Date.now(); busy = false; paint(); warn(); }, check: check, verdict: verdict, enter: enter, pick: function (i) { sel = i; paint(); pickView(); }, full: setFull, step: step, draw: draw, cam: cam };
+  window.egMarkaz = { K: K, DC: DC, docs: function (f) { DC.S = f; }, needs: needs, unread: unread, ours: ours, ck: function (c) { CK = c; paint(); warn(); }, ckList: ckList, near: function () { near1 = true; }, paint: paint, git0: function () { ghAt = 0; ghBusy = false; git(); }, gh: function (d, v) { GH = d; ghAt = Date.now(); vrFor = d.head; if (v) VR = v; paint(); need(); }, lab: function () { return lab(flows(4500)); }, moveOf: moveOf, versions: versions, sha: sha, job: function (k, v) { JB[k] = v; moves(); }, sv: function (d) { SV = d; svAt = Date.now(); svBad = false; paint(); warn(); }, risk: risk, tries: tries, rows: function (a) { R = a.map(parse); logOk = true; paint(); warn(); }, set: function (w, d, ai) { W = w; D = d; AI = ai; at = Date.now(); busy = false; paint(); warn(); }, check: check, verdict: verdict, enter: enter, pick: function (i) { sel = i; paint(); pickView(); }, full: setFull, step: step, draw: draw, cam: cam };
 };

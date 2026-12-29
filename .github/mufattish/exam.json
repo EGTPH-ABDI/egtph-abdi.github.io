@@ -407,5 +407,9 @@
  },
 {"app": "dossier", "name": "ملف المؤسسة: تاريخ من قراءة واحدة يُحفظ وحده", "find": "return read(await ocrTxt(c))===a?a:\"\";", "put": "return a;"},
 {"app": "apps.html", "file": "apps.html", "name": "اللوحة: وثيقة العتاد الواقفة في الهاتف لا تُرسل وحدها", "find": "ses(\"parc_document\")&&wait(\"egtph_parc_imgwait\")", "put": "false"},
-{"app": "egtph-rh", "name": "العمال: وثيقة لم تصل إلى السحابة لا تُعلَّم", "find": "docWait(rec.id,Number(rec.updatedAtMs)>0", "put": "docWait(rec.id,false"}
+{"app": "egtph-rh", "name": "العمال: وثيقة لم تصل إلى السحابة لا تُعلَّم", "find": "docWait(rec.id,Number(rec.updatedAtMs)>0", "put": "docWait(rec.id,false"},
+{"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: كلمة سر خاطئة تُحسب من فحصنا الأسبوعي", "find": "return (x.k === \"server\" || x.k === \"flood\") && /microsoft", "put": "return /microsoft"},
+{"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: برنامج لم يُقرأ يظهر «لا شيء يحتاجك»", "find": "else errDocs().forEach(function (i) { o.push(", "put": "else [].forEach(function (i) { o.push("},
+{"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: قراءة وثيقة العمال تحمّل ملفها كاملاً", "find": "return get(app, path, \"shallow=true\"); }", "put": "return get(app, path.replace(/\\/updatedAtMs$/, \"\")).then(function (v) { return v && v.updatedAtMs || v; }); }"},
+{"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: نسخة أحدث لم تدخل لا تظهر", "find": "|| !L.newer(c, d)", "put": "|| true"}
 ]

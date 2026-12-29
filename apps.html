@@ -548,12 +548,14 @@ html[dir=ltr] .alert-compact-main b{text-align:left}
         <div class="app-grid" id="appGrid"></div>
         <section id="markazSection" class="mk" hidden aria-labelledby="mkT">
           <div class="mk-h"><h2 id="mkT">مركز المراقبة</h2><p class="mk-v off" id="mkV" role="status"><i></i><span>—</span></p></div>
+          <ul class="mk-nd" id="mkNd"></ul>
+          <div class="mk-4" id="mk4"></div>
           <div class="mk-b"><canvas id="mkG" aria-hidden="true"></canvas><canvas id="mkC" role="img"></canvas><div class="mk-n" id="mkN"></div><div class="mk-card" id="mkCard" aria-hidden="true"></div><div class="mk-q" id="mkQ"></div><button type="button" class="mk-fu" id="mkFull">ملء الشاشة</button></div>
           <div class="mk-s" id="mkS" hidden></div>
           <div class="mk-l" id="mkL"></div>
           <p class="mk-an" id="mkA" hidden></p>
-          <div class="mk-g"><div><h3 id="mkMT">حركة البرامج</h3><ul id="mkMv"></ul><ul id="mkOt" hidden></ul><button type="button" class="mk-all" id="mkAll">كل البرامج</button></div><div><h3 id="mkGT">GitHub</h3><ul id="mkGh"></ul></div><div><h3 id="mkLT">متصل الآن</h3><ul id="mkLv"></ul></div><div><h3 id="mkTT">من حاول الدخول</h3><ul id="mkTr"></ul></div><div><h3 id="mkFT">ماذا يحدث</h3><ul id="mkF"></ul></div><div><h3 id="mkPT">الحماية</h3><ul id="mkP"></ul></div></div>
-          <p class="mk-x" id="mkH"></p>
+          <div class="mk-g"><div><h3 id="mkDT">تحديث الوثائق</h3><ul id="mkDo"></ul><button type="button" class="mk-all" id="mkDA" hidden>كل التحديثات</button></div><div><h3 id="mkTT">من حاول الدخول</h3><ul id="mkTr"></ul></div><div><h3 id="mkPT">الحماية</h3><ul id="mkP"></ul></div><div><h3 id="mkLT">متصل الآن</h3><ul id="mkLv"></ul></div><div><h3 id="mkFT">ماذا يحدث</h3><ul id="mkF"></ul></div><div><h3 id="mkMT">حركة البرامج</h3><ul id="mkMv"></ul><ul id="mkOt" hidden></ul><button type="button" class="mk-all" id="mkAll">كل البرامج</button></div><div><h3 id="mkGT">GitHub</h3><ul id="mkGh"></ul></div></div>
+          <details class="mk-x" id="mkH"></details>
           <div class="mk-a"><button type="button" id="mkGo">افحص الآن</button><button type="button" id="mkStop">أوقف الحركة</button></div>
         </section>
       </div>
@@ -572,7 +574,7 @@ html[dir=ltr] .alert-compact-main b{text-align:left}
 <div class="toast" id="toast"></div>
 
 <script src="egtph-clean.js"></script><script>(function(){try{if(window.top!==window.self){var same=false;try{same=window.top.location.origin===location.origin}catch(e){}if(!same){document.documentElement.style.visibility="hidden";try{window.top.location.replace(location.href)}catch(e){}}}}catch(e){}})();</script>
-<script src="egtph-company.js"></script><script src="egtph-password.js"></script><script src="egtph-markaz.js?v=111"></script><script src="egtph-taqs.js?v=108"></script><script src="egtph-package.js" defer></script><script src="egtph-assistant.js?v=20261223b" defer></script>
+<script src="egtph-company.js"></script><script src="egtph-password.js"></script><script src="egtph-markaz-docs.js?v=118"></script><script src="egtph-markaz.js?v=118"></script><script src="egtph-taqs.js?v=108"></script><script src="egtph-package.js" defer></script><script src="egtph-assistant.js?v=20261223b" defer></script>
 <script src="vendor/firebase/firebase-app-compat.js"></script>
 <script src="vendor/firebase/firebase-auth-compat.js"></script>
 <script src="vendor/firebase/firebase-database-compat.js"></script>
@@ -813,7 +815,7 @@ function quickMenu(){var p=document.getElementById("quickMenu"),b=document.getEl
  '<button data-menu="export">⇩ '+esc(t("تصدير نسخة احتياطية","Exporter sauvegarde"))+'</button>'+ 
  '<button data-menu="import">⇧ '+esc(t("استيراد نسخة","Importer sauvegarde"))+'</button><button data-menu="package">📦 '+esc(t("إدخال حزمة وثائق","Importer un lot de documents"))+'</button><hr>'+ 
  '<button class="danger" data-menu="logout">↪ '+esc(t("قفل وتسجيل الخروج","Verrouiller et se déconnecter"))+'</button>';
- p.insertAdjacentHTML("beforeend",'<small class="ver" dir="ltr">v117 · '+[innerWidth+"×"+innerHeight,document.documentElement.clientHeight,document.getElementById("shell").offsetHeight,screen.height].join(" / ")+'</small>');
+ p.insertAdjacentHTML("beforeend",'<small class="ver" dir="ltr">v118 · '+[innerWidth+"×"+innerHeight,document.documentElement.clientHeight,document.getElementById("shell").offsetHeight,screen.height].join(" / ")+'</small>');
  p.classList.add("show");menuFit(p)}
 function closeMenu(){document.getElementById("quickMenu").classList.remove("show")}
 function modal(title,html){document.getElementById("modalTitle").textContent=title;document.getElementById("modalContent").innerHTML=html;document.getElementById("modalBackdrop").classList.add("show")}
@@ -966,7 +968,7 @@ function activityModal(){modal(t("🕘 سجل النشاط","🕘 Journal d’ac
 /* إشعارات عند وصول تنبيه عاجل جديد (والتطبيق مفتوح) */
 var __ra=receiveAlerts;receiveAlerts=function(p){var before={};try{Object.keys(state.alerts||{}).forEach(function(k){before[k]=1})}catch(e){}__ra(p);try{Object.keys(state.alerts||{}).forEach(function(k){var a=state.alerts[k];if(before[k]||!a||a.read||a.severity!=="critical")return;var title=String(a.title||t("تنبيه عاجل","Alerte urgente")),body=String(a.message||"");if(!notifyPhone("EGTPH — "+title,body,k,a.app))toast("🔔 "+title)})}catch(e){}};
 /* مركز المراقبة تحت البرامج (egtph-markaz.js) */
-(function(){if(!window.egtphMarkaz)return;var K={ids:ids,BUILTIN:BUILTIN,app:app,appLabel:appLabel,t:t,esc:esc,rdb:rdb,SSO_APPS:SSO_APPS,owner:OWNER_UID,tok:function(){return ssoToken(SSO_APPS.filter(function(a){return a.id==="rh"})[0])},logActivity:function(id){return firebase.database().ref("_log").push({uid:currentUser.uid,who:isViewer?"viewer":"owner",app:String(id).slice(0,60),at:firebase.database.ServerValue.TIMESTAMP,ua:(/iPhone|iPad/.test(navigator.userAgent)?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC")})},receiveAlerts:function(a){receiveAlerts(a)},openApplication:function(i){openApplication(i)},
+(function(){if(!window.egtphMarkaz)return;var K={ids:ids,BUILTIN:BUILTIN,app:app,appLabel:appLabel,t:t,esc:esc,rdb:rdb,SSO_APPS:SSO_APPS,owner:OWNER_UID,tok:function(){return ssoToken(SSO_APPS.filter(function(a){return a.id==="rh"})[0])},tokOf:ssoToken,logActivity:function(id){return firebase.database().ref("_log").push({uid:currentUser.uid,who:isViewer?"viewer":"owner",app:String(id).slice(0,60),at:firebase.database.ServerValue.TIMESTAMP,ua:(/iPhone|iPad/.test(navigator.userAgent)?"iOS":/Android/.test(navigator.userAgent)?"Android":"PC")})},receiveAlerts:function(a){receiveAlerts(a)},openApplication:function(i){openApplication(i)},
  get user(){return currentUser},get viewer(){return isViewer},get net(){return netPend||{}},get active(){return activeId},get lang(){return lang},get state(){return state}};
  var ho=home,lu=lockUnlocked,le=loginError,tell=function(k,x){try{K.on&&K.on[k](x)}catch(e){}};
  home=function(){ho.apply(this,arguments);tell("home")};lockUnlocked=function(){lu.apply(this,arguments);tell("unlock")};loginError=function(e){tell("refused",e);return le.apply(this,arguments)};
@@ -1379,6 +1381,10 @@ g("inspBar").onclick=show;window.egInspector={set:function(v){I=v;bar()},show:sh
 .mk-s button,.mk-a button{min-height:44px;padding:0 18px;border:1px solid var(--line2);border-radius:10px;background:#1c2026;color:var(--text);font:inherit;font-size:.88rem}.mk button:active{background:#2a3038}.mk button:disabled{color:#a4abb6}
 .mk-l{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;scrollbar-width:none}.mk-l::-webkit-scrollbar{display:none}.mk-l button{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid var(--line2);border-radius:20px;background:transparent;color:var(--text);font:inherit;font-size:.84rem;white-space:nowrap}.mk-l button[aria-pressed=true]{border-color:#e9edf2;background:#1c2026}
 .mk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;padding:4px 16px 0}.mk ul{list-style:none;margin:0;padding:0}.mk li{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line)}.mk li:last-child{border:0}.mk li span{flex:1;min-width:0}.mk li b{display:block;font-size:.9rem;font-weight:500;line-height:1.55}.mk time{flex:none;font-size:.82rem;color:#b3bac5;font-variant-numeric:tabular-nums}
+.mk-nd{padding:6px 16px 0!important}.mk-nd li b{font-weight:600}.mk-nd li.q b{font-weight:500}.mk-nd button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:#1c2026;color:var(--text);font:inherit;font-size:.86rem}.mk i.doc{background:#7db8ff}
+.mk-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 16px 16px}.mk-4 button{display:flex;flex-direction:column;gap:3px;min-width:0;padding:12px;border:1px solid var(--line2);border-radius:12px;background:#12161c;color:var(--text);font:inherit;text-align:start}.mk-4 .h{display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;color:#c6ccd5}.mk-4 b{font-size:.9rem;font-weight:500;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mk-4 small:empty{display:none}
+@media(min-width:900px){.mk-4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mk-x summary{min-height:44px;display:flex;align-items:center;font-size:.88rem;color:var(--text);cursor:pointer}.mk-x li{display:list-item!important;list-style:disc;margin-inline-start:18px;padding:4px 0!important;border:0!important}
 .mk-x{margin:10px 16px 0;font-size:.8rem;line-height:1.7;color:#a4abb6}.mk-a{display:flex;gap:10px;padding:12px 16px 16px}.mk-a button:first-child{flex:1;border-color:#e9edf2;background:#e9edf2;color:#0b0d10;font-weight:600}.mk-a button:first-child:disabled{background:#1c2026;color:#c6ccd5}
 .mk-b::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(150,190,255,.035) 0 1px,transparent 1px 3px)}
 .mk-b.full{position:fixed;inset:0;z-index:9000;height:100vh;height:100dvh}.mk-b.full .mk-n{top:calc(18px + env(safe-area-inset-top))}.mk-b.full .mk-q{bottom:calc(16px + env(safe-area-inset-bottom))}.mk-b.full .mk-fu{bottom:calc(16px + env(safe-area-inset-bottom))}html.mk-lock,html.mk-lock body{overflow:hidden}
