@@ -355,5 +355,23 @@
   "name": "ملف المؤسسة: وثيقة لم تُحمَّل تسقط من الطباعة في صمت",
   "find": "catch(e){fail.push(it);}if(fail.length)continue;}",
   "put": "catch(e){}if(fail.length)continue;}"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: زر «تحديث» لا يبحث في مكتب الأمانة",
+  "find": "desk=\"ok\";const d=deskBest(T);",
+  "put": "desk=\"ok\";const d=null;"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: الملف المفتوح لا يرى وثيقة تغيرت من جهاز آخر",
+  "find": "&&!await dosMoved())return;",
+  "put": ")return;"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: وثيقة أقدم من مكتب الأمانة تدخل مكان الأحدث",
+  "find": "if(n.fin&&c.fin)return n.fin>c.fin;",
+  "put": "if(n.fin&&c.fin)return n.fin!==c.fin;"
  }
 ]
