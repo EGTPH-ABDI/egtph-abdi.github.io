@@ -85,15 +85,28 @@ window.egtphMarkaz = function (K) {
   /* التحليل: قواعد ثابتة تُكتب مع سببها، لا تخمين */
   function risk(x) {
     if (mine(x.ip)) return ["ok", t("نفس عنوان أجهزتك: أنت أو من معك على نفس الشبكة غالباً", "Même adresse que vos appareils : probablement vous")];
+    if (maybe(x)) return ["bad", t("قريب من وقت فحصنا الأسبوعي ولا يطابقه: غير مؤكد، فيُحسب محاولة", "Proche de notre test sans lui correspondre : non confirmé, compté comme tentative")];
     if (/amazon|aws|google cloud|google llc|digitalocean|ovh|hetzner|microsoft|azure|linode|vultr|contabo|alibaba|tencent|m247|leaseweb|hosting|datacamp|oracle|server/i.test(x.isp || "")) return ["bad", t("من مركز خوادم لا من هاتف: برنامج آلي غالباً", "Depuis un centre de serveurs : robot probable")];
     if (x.cc && x.cc !== "DZ") return [x.k === "gate" ? "warn" : "bad", t("من خارج الجزائر", "Hors d’Algérie")];
     if (x.k !== "gate" && x.n >= 3) return ["bad", t("محاولات متكررة من عنوان لا نعرفه", "Tentatives répétées, adresse inconnue")];
     return ["warn", t("عنوان لم يدخل منه أحد من قبل", "Adresse jamais utilisée")];
   }
-  /* فحصنا الأسبوعي يهاجم خادمنا من خوادم GitHub (Microsoft): يُعرف بوقت تشغيله ومصدره. كلمة سر خاطئة لا تُحسب منه أبداً */
-  function ours(x) { return (x.k === "server" || x.k === "flood") && /microsoft|azure|github/i.test(x.isp || "") && !!CK && (CK.attack || []).some(function (r) { return x.at > r.at - 24e5 && x.at < r.up + 24e5; }); }
+  /* فحصنا الأسبوعي يهاجم خادمنا من خوادم GitHub (Microsoft)، ومهاجم حقيقي يستطيع استئجار خادم هناك. فلا يُعرف من الشبكة وحدها، بل بكل هذا معاً:
+     داخل دقائق تشغيله الحقيقي من قائمة GitHub، وبنفس عدد طلبات attack.mjs (نحو 120 إلى /ai)، ومن عنوان واحد لم يجرّب كلمة سر. عنوانان يطابقان نفس التشغيل ← لا يُؤكَّد أحدهما.
+     المؤكد يبقى ظاهراً بعنوانه، وكل ما عداه محاولة تُحسب ويُنبَّه إليها */
+  var CLOUD = /microsoft|azure|github/i, OW = { sv: 0, ck: 0, L: [] };
+  function during(x, r, m) { return x.at >= r.at - m && x.last <= r.up + m; }
+  function ourRows() {
+    if (OW.sv === SV && OW.ck === CK) return OW.L; var T = SV ? SV.tries : [], o = [];
+    ((CK && CK.attack) || []).forEach(function (r) {
+      var ip = T.filter(function (x) { return x.k === "server" && x.w === "ai" && CLOUD.test(x.isp || "") && during(x, r, 6e4) && x.n >= 100 && x.n <= 125; }).map(function (x) { return x.ip; }); if (ip.length !== 1) return;
+      var A = T.filter(function (x) { return x.ip === ip[0]; }); if (A.some(function (x) { return (x.k !== "server" && x.k !== "flood") || !during(x, r, 6e4) || (x.w !== "ai" && !(x.w === "diag" && x.n <= 2)); })) return; o = o.concat(A);
+    }); OW = { sv: SV, ck: CK, L: o }; return o;
+  }
+  function ours(x) { return ourRows().indexOf(x) >= 0; }
+  function maybe(x) { return (x.k === "server" || x.k === "flood") && CLOUD.test(x.isp || "") && !ours(x) && ((CK && CK.attack) || []).some(function (r) { return during(x, r, 24e5); }); }
   /* طلب من نفس مصدر فحصنا ولم نعرف بعد وقت آخر فحص: يُسأل GitHub أولاً، ثم يُحكم. إن لم يُجب يبقى التنبيه */
-  function hold(x) { if ((x.k !== "server" && x.k !== "flood") || !/microsoft|azure|github/i.test(x.isp || "")) return false; if (!ckBusy && !(CK && CK.ko) && (!CK || (x.last > CK.at && Date.now() - CK.at > 6e5))) security(true); return ckBusy; }
+  function hold(x) { if ((x.k !== "server" && x.k !== "flood") || !CLOUD.test(x.isp || "")) return false; if (!ckBusy && !(CK && CK.ko) && (!CK || (x.last > CK.at && Date.now() - CK.at > 6e5))) security(true); return ckBusy; }
   function tries() { return SV ? SV.tries.filter(function (x) { return !(mine(x.ip) && x.k !== "refused") && !ours(x); }) : []; }
   /* بلد لم يُدخل منه من قبل (المدينة تقريبية وتتغير وحدها، فلا يُنبَّه عليها). يلزم دخول سابق في يوم آخر للمقارنة */
   function newLand() { if (!SV) return []; var z = day0(), I = SV.ins.filter(function (x) { return x.cc; }), old = I.filter(function (x) { return x.at < z; }).map(function (x) { return x.cc; }); return !old.length ? [] : I.filter(function (x, i) { return x.last >= z && old.indexOf(x.cc) < 0 && I.map(function (y) { return y.cc; }).indexOf(x.cc) === i; }); }
@@ -197,7 +210,7 @@ window.egtphMarkaz = function (K) {
     g("mkLv").innerHTML = !LV ? none(svBad ? t("تعذّر الوصول إلى الحارس، يعيد وحده كل دقيقة", "Gardien injoignable, nouvel essai chaque minute") : t("يقرأ العناوين", "Lecture des adresses")) : LV.map(function (x) { return ipl("ok", x, x.d === SV.me ? t("هذا الجهاز", "cet appareil") : x.d.length > 6 ? t("حساب العرض", "compte lecture") : "", (x.app && app(x.app) ? t("يستعمل: ", "Utilise : ") + appLabel(x.app) : t("في لوحة البرامج", "Sur le tableau")), hm(x.since)); }).join("");
     g("mkTT").textContent = t("محاولات الاختراق", "Tentatives d’intrusion");
     g("mkTr").innerHTML = !SV ? none("—") : TR.length ? TR.map(function (x) { var q = risk(x); return ipl(q[0], x, (x.k === "gate" ? t("فتح الصفحة", "page ouverte") : x.k === "refused" ? t("كلمة سر خاطئة", "mot de passe erroné") : t("الخادم رفضه", "refusé par le serveur")) + (x.n > 1 ? " ×" + x.n : ""), q[1], when(x.last)); }).join("") : none(t("لا أحد منذ بدء الحارس في ", "Personne depuis le ") + when(SV.start));
-    g("mkTr").innerHTML += !SV ? "" : ownRow();
+    g("mkTr").innerHTML += !SV ? "" : (tries().length > 8 ? none(t("ومحاولات أقدم خلال 30 يوماً: ", "Plus anciennes sur 30 jours : ") + (tries().length - 8)) : "") + ownRow();
     var st0 = TR.filter(function (x) { return !mine(x.ip); }), wo = st0.filter(function (x) { return risk(x)[0] === "bad"; })[0] || st0[0], pl = LV ? LV.map(function (x) { return x.city; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join("، ") : "";
     g("mkA").hidden = !SV; if (SV) g("mkA").innerHTML = "<b>" + esc(t("الخلاصة", "Analyse")) + "</b> " + esc((LV ? t("أجهزة متصلة الآن: ", "Appareils connectés : ") + LV.length + (pl ? " (" + pl + ")" : "") + ". " : "")) + (wo ? esc(t("عناوين غريبة خلال 30 يوماً: ", "Adresses inconnues sur 30 jours : ") + st0.length + t("، أهمها ", ", dont ")) + '<bdi dir="ltr">' + esc(wo.ip) + "</bdi>" + esc(" (" + place(wo) + "): " + risk(wo)[1] + ". " + (wo.k === "refused" ? t("إن لم تعرفه فغيّر كلمة السر من قائمة ⋮.", "Si inconnu, changez le mot de passe (menu ⋮).") : t("لم يدخل.", "Aucun accès."))) : esc(t("لا عنوان غريب.", "Aucune adresse inconnue.")));
     var un = t("لم يُفحص", "Non contrôlé"), tm = at ? hm(at) : "—";
@@ -258,7 +271,7 @@ window.egtphMarkaz = function (K) {
     g("mkDA").hidden = L.length <= 6; g("mkDA").textContent = dcAll ? t("الأحدث فقط", "Les plus récents") : t("كل التحديثات", "Toutes les mises à jour");
   }
   function docs(force) { if (!DC || !owner() || K.viewer || document.hidden || navigator.onLine === false || (!force && Date.now() - DC.S.at < 24e4)) return; DC.load().then(function () { paint(); }); paint(); }
-  function ownRow() { var L = SV.tries.filter(ours); if (!L.length) return ""; return li("ok", t("فحصنا الأسبوعي هاجم خادمك كتجربة", "Notre test hebdomadaire"), t("ليس هجوماً. رُفضت كل طلباته: ", "Pas une attaque. Requêtes refusées : ") + L.reduce(function (n, x) { return n + x.n; }, 0), when(L[0].last)); }
+  function ownRow() { return ourRows().filter(function (x) { return x.w === "ai" && x.k === "server"; }).map(function (x) { return li("ok", t("يطابق فحصنا الأسبوعي: ", "Correspond à notre test : ") + "\u2066" + x.ip + "\u2069", t("نفس دقائق تشغيله وعدد طلباته، ورُفضت كلها: ", "Même minute et même nombre de requêtes, toutes refusées : ") + x.n, when(x.last)); }).join(""); }
 
   /* نتيجة الفحوص الآلية من GitHub (مستودع عام، بلا مفتاح)، مرة في الساعة وتُحفظ في الهاتف. نشر أو فحص أُلغي لا يُحسب نتيجة */
   var CKD = [["attack", "هجمة تجريبية على القواعد والخادم والموقع", "Attaque d’essai", 9], ["guard", "حارس الكود: لا أرقام شخصية منشورة", "Aucune donnée personnelle publiée", 9], ["codeql", "فحص ثغرات الكود", "Recherche de failles", 9]];
@@ -266,7 +279,7 @@ window.egtphMarkaz = function (K) {
     if (!owner() || K.viewer || ckBusy || navigator.onLine === false) return; if (!CK) CK = rd("egtph_mk_checks", null); if (!force && CK && Date.now() - CK.at < 36e5) return; if (CK && CK.ko && Date.now() - CK.ko < 6e5) return; ckBusy = true;
     var B = "https://api.github.com/repos/EGTPH-ABDI/egtph-abdi.github.io", q = function (p) { return fetch(B + p, { headers: { Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
     Promise.all(CKD.map(function (c) { return q("/actions/workflows/egtph-" + c[0] + ".yml/runs?status=completed&per_page=8"); }).concat(q("/issues?state=open&labels=guard&per_page=10"))).then(function (a) {
-      var o = { at: Date.now() }; CKD.forEach(function (c, i) { o[c[0]] = a[i].workflow_runs.filter(function (r) { return /^(success|failure|timed_out)$/.test(r.conclusion) && (r.head_branch === "main" || r.head_branch === "next"); }).slice(0, 3).map(function (r) { return { ok: r.conclusion === "success", at: Date.parse(r.run_started_at || r.created_at), up: Date.parse(r.updated_at) }; }); }); o.open = a[3].filter(function (x) { return !x.pull_request; }).length; CK = o; wr("egtph_mk_checks", o);
+      var o = { at: Date.now() }; CKD.forEach(function (c, i) { o[c[0]] = a[i].workflow_runs.filter(function (r) { return /^(success|failure|timed_out)$/.test(r.conclusion) && (r.head_branch === "main" || r.head_branch === "next"); }).slice(0, 6).map(function (r) { return { ok: r.conclusion === "success", at: Date.parse(r.run_started_at || r.created_at), up: Date.parse(r.updated_at) }; }); }); o.open = a[3].filter(function (x) { return !x.pull_request; }).length; CK = o; wr("egtph_mk_checks", o);
     }).catch(function () { CK = Object.assign({ at: 0 }, CK, { ko: Date.now() }); }).then(function () { ckBusy = false; paint(); warn(); });
   }
   function ckList() { /* [اللون، الاسم، النتيجة، الوقت] */
