@@ -7,8 +7,8 @@
 <title>الحاسبة التقنية — EGTPH</title>
 <script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
-<script src="../egtph-mostashar.js?v=72f46418aa"></script>
-<link rel="stylesheet" href="calc.css?v=72f46418aa">
+<script src="../egtph-mostashar.js?v=d662470e24"></script>
+<link rel="stylesheet" href="calc.css?v=d662470e24">
 </head>
 <body class="calc reg at-home">
 <header><a href="../apps.html" target="_top" id="backTop" aria-label="رجوع إلى لوحة البرامج">→</a><h1 id="ttl">الحاسبة التقنية</h1>
@@ -77,15 +77,14 @@
 <!-- ===== REGARD ===== -->
 <div class="sec" id="sec-reg">
 <div class="sechdr">
-  <div><div class="secttl" data-i18n="reg_title">Regard de visite — مشعب التفتيش</div><div class="secsub">4 جدران + أرضية + ثقوب أنابيب — حساب دقيق مع كادرات وتشابكات</div></div>
+  <div><div class="secttl" data-i18n="reg_title">Regard de visite — مشعب التفتيش</div><div class="secsub">4 جدران + أرضية + ثقوب أنابيب — الحساب والرسم يتغيران مباشرة مع كل خانة</div></div>
   <button class="btn bp" onclick="doCalcReg()">احسب</button>
 </div>
 <div class="itabs">
   <button type="button" class="it on" onclick="swTab(this,'reg','inp')" data-i18n="tab_inp">الإدخال</button>
-  <button type="button" class="it" onclick="swTab(this,'reg','res')" data-i18n="tab_res">النتائج</button>
+  <button type="button" class="it" onclick="swTab(this,'reg','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'reg','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'reg','coup')" data-i18n="tab_coup">Coupage</button>
   <button type="button" class="it" onclick="swTab(this,'reg','ferr')" data-i18n="tab_ferr">Ferraillage</button>
   <button type="button" class="it" onclick="swTab(this,'reg','coff')" data-i18n="tab_coff">Coffrage</button>
-  <button type="button" class="it" onclick="swTab(this,'reg','coup')" data-i18n="tab_coup">Coupage</button>
   <button type="button" class="it" onclick="swTab(this,'reg','coul')" data-i18n="tab_coul">Coulage</button>
 </div>
 <div id="reg-inp" class="ip on">
@@ -200,13 +199,7 @@
       <div class="fg"><label class="fl">Ø (mm)</label><select class="fs" id="reg-mhd"><option value="8" selected>Ø8</option><option value="10">Ø10</option><option value="12">Ø12</option></select></div>
       <div class="fg"><label class="fl">Espacement (cm)</label><input type="number" class="fi" id="reg-mhs" value="15"></div>
     </div>
-    <div id="reg-cadres-wrap">
-      <div class="sstl">Cadres / Étriers (طبقتان)</div>
-      <div class="g2">
-        <div class="fg"><label class="fl">Ø cadres (mm)</label><select class="fs" id="reg-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
-        <div class="fg"><label class="fl">Esp. cadres (cm)</label><input type="number" class="fi" id="reg-cs" value="20"></div>
-      </div>
-    </div>
+    <div class="g2" id="reg-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="reg-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="reg-ep" value="4"></div></div>
     <div class="sstl">Radier</div>
     <div class="fg"><label class="fl">Nappes radier</label>
       <div class="tg"><button class="tb on" onclick="setLay('reg','rad',1,this)">1 nappe</button><button class="tb" onclick="setLay('reg','rad',2,this)">2 nappes</button></div>
@@ -220,17 +213,15 @@
   </div>
 </div>
 <div>
-  <div class="card"><div class="ct">Vue 3D</div>
-    <div class="c3d" id="reg-3d"><div class="c3dl">Regard — 3D</div></div>
-    <div style="text-align:center;font-size:.8rem;color:var(--t3);margin-top:5px">اسحب للتدوير · عجلة للتكبير</div>
-  </div>
+  <div class="live" id="reg-live"></div>
 </div>
 </div>
 <div class="bbar"><button class="btn bp" onclick="doCalcReg()" data-i18n="btn_calc">احسب الكميات</button></div>
 </div>
 <div id="reg-res" class="ip"><div id="reg-ro"><div class="wbox" data-i18n="warn_fill">أدخل الأبعاد واضغط احسب</div></div></div>
-<div id="reg-ferr" class="ip"><div class="card"><div class="ct">Plan de ferraillage</div><div class="cv" dir="ltr"><canvas id="reg-fc" class="pcv" height="460"></canvas></div></div></div>
+<div id="reg-ferr" class="ip"><div class="card"><div class="ct">Plan de ferraillage</div><div class="cv" dir="ltr"><div id="reg-fs"></div></div></div></div>
 <div id="reg-coff" class="ip"><div class="card"><div class="ct">Plan de coffrage</div><div class="cv" dir="ltr"><canvas id="reg-cc" class="pcv" height="360"></canvas></div></div></div>
+<div id="reg-acier" class="ip"></div>
 <div id="reg-coup" class="ip"><div id="reg-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="reg-coul" class="ip"><div id="reg-coul-o"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
@@ -243,10 +234,9 @@
 </div>
 <div class="itabs">
   <button type="button" class="it on" onclick="swTab(this,'tamp','inp')" data-i18n="tab_inp">الإدخال</button>
-  <button type="button" class="it" onclick="swTab(this,'tamp','res')" data-i18n="tab_res">النتائج</button>
+  <button type="button" class="it" onclick="swTab(this,'tamp','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'tamp','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'tamp','coup')" data-i18n="tab_coup">Coupage</button>
   <button type="button" class="it" onclick="swTab(this,'tamp','ferr')" data-i18n="tab_ferr">Ferraillage</button>
   <button type="button" class="it" onclick="swTab(this,'tamp','coff')" data-i18n="tab_coff">Coffrage</button>
-  <button type="button" class="it" onclick="swTab(this,'tamp','coup')" data-i18n="tab_coup">Coupage</button>
 </div>
 <div id="tamp-inp" class="ip on">
 <div class="g2">
@@ -273,23 +263,25 @@
       <div class="fg"><label class="fl">Esp. X (cm)</label><input type="number" class="fi" id="tamp-xs" value="15"></div>
       <div class="fg"><label class="fl">Ø Y (vert.)</label><select class="fs" id="tamp-yd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
       <div class="fg"><label class="fl">Esp. Y (cm)</label><input type="number" class="fi" id="tamp-ys" value="15"></div>
+      <div class="g2" id="tamp-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="tamp-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="tamp-ep" value="4"></div></div>
     </div>
   </div>
 </div>
-<div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="tamp-3d"><div class="c3dl">Tampon — 3D</div></div></div></div>
+<div><div class="live" id="tamp-live"></div></div>
 </div>
 <div class="bbar"><button class="btn bp" onclick="doCalcTamp()">احسب</button></div>
 </div>
 <div id="tamp-res" class="ip"><div id="tamp-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="tamp-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="tamp-fc" class="pcv" height="360"></canvas></div></div></div>
 <div id="tamp-coff" class="ip"><div class="card"><div class="ct" data-i18n="tab_coff">Coffrage</div><div class="cv" dir="ltr"><canvas id="tamp-cc" class="pcv" height="300"></canvas></div></div></div>
+<div id="tamp-acier" class="ip"></div>
 <div id="tamp-coup" class="ip"><div id="tamp-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== BOITE ===== -->
 <div class="sec" id="sec-boit">
 <div class="sechdr"><div><div class="secttl">Boîte de branchement</div><div class="secsub">صندوق التوصيل الخرساني</div></div><button class="btn bp" onclick="doCalcBoit()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'boit','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'boit','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'boit','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'boit','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'boit','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'boit','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'boit','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'boit','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'boit','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="boit-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (سم)</div>
@@ -309,20 +301,22 @@
       <div class="fg"><label class="fl">Esp. vert.</label><input type="number" class="fi" id="boit-vs" value="15"></div>
       <div class="fg"><label class="fl">Ø horiz.</label><select class="fs" id="boit-hd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
       <div class="fg"><label class="fl">Esp. horiz.</label><input type="number" class="fi" id="boit-hs" value="15"></div>
+      <div class="g2" id="boit-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="boit-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="boit-ep" value="4"></div></div>
     </div>
   </div>
-</div><div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="boit-3d"><div class="c3dl">Boîte — 3D</div></div></div></div></div>
+</div><div><div class="live" id="boit-live"></div></div></div>
 <div class="bbar"><button class="btn bp" onclick="doCalcBoit()">احسب</button></div>
 </div>
 <div id="boit-res" class="ip"><div id="boit-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
-<div id="boit-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="boit-fc" class="pcv" height="380"></canvas></div></div></div>
+<div id="boit-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><div id="boit-fs"></div></div></div></div>
+<div id="boit-acier" class="ip"></div>
 <div id="boit-coup" class="ip"><div id="boit-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== RESERVOIR RECT ===== -->
 <div class="sec" id="sec-resR">
 <div class="sechdr"><div><div class="secttl" data-i18n="resR_title">Réservoir rectangulaire — خزان مستطيل</div><div class="secsub">خزان مياه خرساني مسلح مستطيل الشكل</div></div><button class="btn bp" onclick="doCalcResR()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'resR','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'resR','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'resR','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'resR','coff')" data-i18n="tab_coff">Coffrage</button><button type="button" class="it" onclick="swTab(this,'resR','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'resR','coul')" data-i18n="tab_coul">Coulage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'resR','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'resR','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'resR','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'resR','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'resR','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'resR','coff')" data-i18n="tab_coff">Coffrage</button><button type="button" class="it" onclick="swTab(this,'resR','coul')" data-i18n="tab_coul">Coulage</button></div>
 <div id="resR-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (م)</div>
@@ -343,18 +337,18 @@
       <div class="fg"><label class="fl">Esp. princ. (cm)</label><input type="number" class="fi" id="resR-mvs" value="15"></div>
       <div class="fg"><label class="fl">Ø secondaire</label><select class="fs" id="resR-mhd"><option value="8">Ø8</option><option value="10" selected>Ø10</option></select></div>
       <div class="fg"><label class="fl">Esp. sec. (cm)</label><input type="number" class="fi" id="resR-mhs" value="20"></div>
-      <div class="fg"><label class="fl">Ø cadres</label><select class="fs" id="resR-cd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
-      <div class="fg"><label class="fl">Esp. cadres (cm)</label><input type="number" class="fi" id="resR-cs" value="20"></div>
+      <div class="g2" id="resR-ep-wrap"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="resR-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="resR-ep" value="4"></div></div>
     </div>
   </div>
 </div><div>
-  <div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="resR-3d"><div class="c3dl">Réservoir rect — 3D</div></div></div>
+  <div class="live" id="resR-live"></div>
 </div></div>
 <div class="bbar"><button class="btn bp" onclick="doCalcResR()">احسب</button></div>
 </div>
 <div id="resR-res" class="ip"><div id="resR-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
-<div id="resR-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="resR-fc" class="pcv" height="460"></canvas></div></div></div>
+<div id="resR-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><div id="resR-fs"></div></div></div></div>
 <div id="resR-coff" class="ip"><div class="card"><div class="ct" data-i18n="tab_coff">Coffrage</div><div class="cv" dir="ltr"><canvas id="resR-cc" class="pcv" height="360"></canvas></div></div></div>
+<div id="resR-acier" class="ip"></div>
 <div id="resR-coup" class="ip"><div id="resR-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="resR-coul" class="ip"><div id="resR-coul-o"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
@@ -362,7 +356,7 @@
 <!-- ===== RESERVOIR CIRC ===== -->
 <div class="sec" id="sec-resC">
 <div class="sechdr"><div><div class="secttl" data-i18n="resC_title">Réservoir circulaire — خزان دائري</div><div class="secsub">حسابات دقيقة للأنظمة الدائرية (anneaux + barres verticales)</div></div><button class="btn bp" onclick="doCalcResC()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'resC','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'resC','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'resC','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'resC','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'resC','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'resC','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'resC','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'resC','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'resC','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="resC-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (م)</div>
@@ -378,22 +372,24 @@
       <div class="fg"><label class="fl">Esp. anneaux (cm)</label><input type="number" class="fi" id="resC-hs" value="15"></div>
       <div class="fg"><label class="fl">Ø vert.</label><select class="fs" id="resC-vd"><option value="8">Ø8</option><option value="10" selected>Ø10</option><option value="12">Ø12</option></select></div>
       <div class="fg"><label class="fl">Esp. vert. (cm)</label><input type="number" class="fi" id="resC-vs" value="20"></div>
+      <div class="g2" id="resC-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="resC-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="resC-ep" value="4"></div></div>
       <div class="fg"><label class="fl">Ø radier (quadrillage)</label><select class="fs" id="resC-rd"><option value="10">Ø10</option><option value="12" selected>Ø12</option><option value="14">Ø14</option></select></div>
       <div class="fg"><label class="fl">Esp. radier (cm)</label><input type="number" class="fi" id="resC-rs" value="15"></div>
     </div>
   </div>
-</div><div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="resC-3d"><div class="c3dl">Réservoir circ — 3D</div></div></div></div></div>
+</div><div><div class="live" id="resC-live"></div></div></div>
 <div class="bbar"><button class="btn bp" onclick="doCalcResC()">احسب</button></div>
 </div>
 <div id="resC-res" class="ip"><div id="resC-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="resC-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="resC-fc" class="pcv" height="380"></canvas></div></div></div>
+<div id="resC-acier" class="ip"></div>
 <div id="resC-coup" class="ip"><div id="resC-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== DALLE ===== -->
 <div class="sec" id="sec-dall">
 <div class="sechdr"><div><div class="secttl" data-i18n="dall_title">Dalle / Plancher — بلاطة</div><div class="secsub">سقف أو أرضية خرسانية مسلحة</div></div><button class="btn bp" onclick="doCalcDall()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'dall','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'dall','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'dall','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'dall','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'dall','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'dall','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'dall','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'dall','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'dall','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="dall-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (م)</div>
@@ -412,18 +408,19 @@
       <div class="fg"><label class="fl">Esp. répart. (cm)</label><input type="number" class="fi" id="dall-ys" value="20"></div>
     </div>
   </div>
-</div><div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="dall-3d"><div class="c3dl">Dalle — 3D</div></div></div></div></div>
+</div><div><div class="live" id="dall-live"></div></div></div>
 <div class="bbar"><button class="btn bp" onclick="doCalcDall()">احسب</button></div>
 </div>
 <div id="dall-res" class="ip"><div id="dall-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="dall-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="dall-fc" class="pcv" height="380"></canvas></div></div></div>
+<div id="dall-acier" class="ip"></div>
 <div id="dall-coup" class="ip"><div id="dall-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== CHAMBRE ===== -->
 <div class="sec" id="sec-cham">
 <div class="sechdr"><div><div class="secttl" data-i18n="cham_title">Chambre / Grande salle</div><div class="secsub">غرفة خرسانية مستطيلة أو مربعة</div></div><button class="btn bp" onclick="doCalcCham()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'cham','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'cham','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'cham','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'cham','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'cham','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'cham','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'cham','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'cham','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'cham','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="cham-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (م)</div>
@@ -444,22 +441,22 @@
       <div class="fg"><label class="fl">Esp. princ. (cm)</label><input type="number" class="fi" id="cham-mvs" value="15"></div>
       <div class="fg"><label class="fl">Ø secondaire</label><select class="fs" id="cham-mhd"><option value="8">Ø8</option><option value="10" selected>Ø10</option></select></div>
       <div class="fg"><label class="fl">Esp. sec. (cm)</label><input type="number" class="fi" id="cham-mhs" value="20"></div>
-      <div class="fg"><label class="fl">Ø cadres</label><select class="fs" id="cham-cd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
-      <div class="fg"><label class="fl">Esp. cadres (cm)</label><input type="number" class="fi" id="cham-cs" value="20"></div>
+      <div class="g2" id="cham-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="cham-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="cham-ep" value="4"></div></div>
     </div>
   </div>
-</div><div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="cham-3d"><div class="c3dl">Chambre — 3D</div></div></div></div></div>
+</div><div><div class="live" id="cham-live"></div></div></div>
 <div class="bbar"><button class="btn bp" onclick="doCalcCham()">احسب</button></div>
 </div>
 <div id="cham-res" class="ip"><div id="cham-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
-<div id="cham-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="cham-fc" class="pcv" height="460"></canvas></div></div></div>
+<div id="cham-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><div id="cham-fs"></div></div></div></div>
+<div id="cham-acier" class="ip"></div>
 <div id="cham-coup" class="ip"><div id="cham-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== BASSIN ===== -->
 <div class="sec" id="sec-bsn">
 <div class="sechdr"><div><div class="secttl" data-i18n="bsn_title">Bassin de décantation — حوض الترسيب</div><div class="secsub">حوض مع جدران داخلية اختيارية وثقوب قنوات</div></div><button class="btn bp" onclick="doCalcBsn()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'bsn','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'bsn','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'bsn','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'bsn','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'bsn','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'bsn','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'bsn','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'bsn','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'bsn','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="bsn-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (م)</div>
@@ -486,15 +483,15 @@
       <div class="fg"><label class="fl">Esp. princ. (cm)</label><input type="number" class="fi" id="bsn-mvs" value="15"></div>
       <div class="fg"><label class="fl">Ø secondaire</label><select class="fs" id="bsn-mhd"><option value="8">Ø8</option><option value="10" selected>Ø10</option><option value="12">Ø12</option></select></div>
       <div class="fg"><label class="fl">Esp. sec. (cm)</label><input type="number" class="fi" id="bsn-mhs" value="20"></div>
-      <div class="fg"><label class="fl">Ø cadres</label><select class="fs" id="bsn-cd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
-      <div class="fg"><label class="fl">Esp. cadres (cm)</label><input type="number" class="fi" id="bsn-cs" value="20"></div>
+      <div class="g2" id="bsn-ep-wrap"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="bsn-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="bsn-ep" value="4"></div></div>
     </div>
   </div>
-</div><div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="bsn-3d"><div class="c3dl">Bassin — 3D</div></div></div></div></div>
+</div><div><div class="live" id="bsn-live"></div></div></div>
 <div class="bbar"><button class="btn bp" onclick="doCalcBsn()">احسب</button></div>
 </div>
 <div id="bsn-res" class="ip"><div id="bsn-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
-<div id="bsn-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="bsn-fc" class="pcv" height="460"></canvas></div></div></div>
+<div id="bsn-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><div id="bsn-fs"></div></div></div></div>
+<div id="bsn-acier" class="ip"></div>
 <div id="bsn-coup" class="ip"><div id="bsn-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
@@ -507,10 +504,9 @@
 </div>
 <div class="itabs">
   <button type="button" class="it on" onclick="swTab(this,'dtamp','inp')" data-i18n="tab_inp">الإدخال</button>
-  <button type="button" class="it" onclick="swTab(this,'dtamp','res')" data-i18n="tab_res">النتائج</button>
+  <button type="button" class="it" onclick="swTab(this,'dtamp','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'dtamp','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'dtamp','coup')" data-i18n="tab_coup">Coupage</button>
   <button type="button" class="it" onclick="swTab(this,'dtamp','ferr')" data-i18n="tab_ferr">Ferraillage</button>
   <button type="button" class="it" onclick="swTab(this,'dtamp','coff')" data-i18n="tab_coff">Coffrage</button>
-  <button type="button" class="it" onclick="swTab(this,'dtamp','coup')" data-i18n="tab_coup">Coupage</button>
   <button type="button" class="it" onclick="swTab(this,'dtamp','fiche')" data-i18n="tab_fiche">Fiche technique</button>
 </div>
 <div id="dtamp-inp" class="ip on">
@@ -594,10 +590,7 @@
   </div>
 </div>
 <div>
-  <div class="card"><div class="ct">Vue 3D</div>
-    <div class="c3d" id="dtamp-3d"><div class="c3dl">Dalle + Tampon — 3D</div></div>
-    <div style="text-align:center;font-size:.8rem;color:var(--t3);margin-top:5px">اسحب للتدوير · عجلة للتكبير</div>
-  </div>
+  <div class="live" id="dtamp-live"></div>
   <div class="card"><div class="ct">معاينة الأبعاد</div>
     <div id="dt-prev" style="font-size:.79rem;color:var(--t2);line-height:2.1"></div>
   </div>
@@ -608,6 +601,7 @@
 <div id="dtamp-res" class="ip"><div id="dtamp-ro"><div class="wbox" data-i18n="warn_fill">أدخل الأبعاد واضغط احسب</div></div></div>
 <div id="dtamp-ferr" class="ip"><div class="card"><div class="ct">Plan de ferraillage</div><div class="cv" dir="ltr"><canvas id="dt-fc" class="pcv" height="520"></canvas></div></div></div>
 <div id="dtamp-coff" class="ip"><div class="card"><div class="ct">Plan de coffrage</div><div class="cv" dir="ltr"><canvas id="dt-cc" class="pcv" height="420"></canvas></div></div></div>
+<div id="dtamp-acier" class="ip"></div>
 <div id="dtamp-coup" class="ip"><div id="dtamp-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="dtamp-fiche" class="ip"><div id="dtamp-fo"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
@@ -616,7 +610,7 @@
 <!-- ===== SEMELLE FILANTE ===== -->
 <div class="sec" id="sec-seml">
 <div class="sechdr"><div><div class="secttl" data-i18n="seml_title">Semelle filante — قاعدة خطية</div><div class="secsub">أساس خطي مسلح تحت الجدران</div></div><button class="btn bp" onclick="doCalcSeml()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'seml','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'seml','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'seml','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'seml','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'seml','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'seml','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'seml','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'seml','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'seml','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="seml-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (م)</div>
@@ -644,19 +638,20 @@
     </div>
   </div>
 </div>
-<div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="seml-3d"><div class="c3dl">Semelle filante — 3D</div></div></div></div>
+<div><div class="live" id="seml-live"></div></div>
 </div>
 <div class="bbar"><button class="btn bp" onclick="doCalcSeml()">احسب</button></div>
 </div>
 <div id="seml-res" class="ip"><div id="seml-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="seml-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="seml-fc" class="pcv" height="360"></canvas></div></div></div>
+<div id="seml-acier" class="ip"></div>
 <div id="seml-coup" class="ip"><div id="seml-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== POTEAU ===== -->
 <div class="sec" id="sec-poteau">
 <div class="sechdr"><div><div class="secttl" data-i18n="pot_title">Poteau — عمود</div><div class="secsub">عمود خرساني مسلح مستطيل أو مربع أو دائري</div></div><button class="btn bp" onclick="doCalcPoteau()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'poteau','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'poteau','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'poteau','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'poteau','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'poteau','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'poteau','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'poteau','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'poteau','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'poteau','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="poteau-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (سم)</div>
@@ -678,19 +673,20 @@
     </div>
   </div>
 </div>
-<div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="poteau-3d"><div class="c3dl">Poteau — 3D</div></div></div></div>
+<div><div class="live" id="poteau-live"></div></div>
 </div>
 <div class="bbar"><button class="btn bp" onclick="doCalcPoteau()">احسب</button></div>
 </div>
 <div id="poteau-res" class="ip"><div id="poteau-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="poteau-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="poteau-fc" class="pcv" height="400"></canvas></div></div></div>
+<div id="poteau-acier" class="ip"></div>
 <div id="poteau-coup" class="ip"><div id="poteau-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
 <!-- ===== PUISARD ===== -->
 <div class="sec" id="sec-puis">
 <div class="sechdr"><div><div class="secttl" data-i18n="puis_title">Puisard / Fosse — حوض تجميع</div><div class="secsub">حفرة تجميع المياه أو الصرف الصحي</div></div><button class="btn bp" onclick="doCalcPuis()">احسب</button></div>
-<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'puis','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'puis','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'puis','ferr')" data-i18n="tab_ferr">Ferraillage</button><button type="button" class="it" onclick="swTab(this,'puis','coup')" data-i18n="tab_coup">Coupage</button></div>
+<div class="itabs"><button type="button" class="it on" onclick="swTab(this,'puis','inp')" data-i18n="tab_inp">الإدخال</button><button type="button" class="it" onclick="swTab(this,'puis','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'puis','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'puis','coup')" data-i18n="tab_coup">Coupage</button><button type="button" class="it" onclick="swTab(this,'puis','ferr')" data-i18n="tab_ferr">Ferraillage</button></div>
 <div id="puis-inp" class="ip on">
 <div class="g2"><div>
   <div class="card"><div class="ct">الأبعاد (سم)</div>
@@ -713,15 +709,17 @@
       <div class="fg"><label class="fl">Esp. vert.</label><input type="number" class="fi" id="puis-vs" value="15"></div>
       <div class="fg"><label class="fl">Ø horiz.</label><select class="fs" id="puis-hd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
       <div class="fg"><label class="fl">Esp. horiz.</label><input type="number" class="fi" id="puis-hs" value="15"></div>
+      <div class="g2" id="puis-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="puis-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="puis-ep" value="4"></div></div>
     </div>
   </div>
 </div>
-<div><div class="card"><div class="ct">Vue 3D</div><div class="c3d" id="puis-3d"><div class="c3dl">Puisard — 3D</div></div></div></div>
+<div><div class="live" id="puis-live"></div></div>
 </div>
 <div class="bbar"><button class="btn bp" onclick="doCalcPuis()">احسب</button></div>
 </div>
 <div id="puis-res" class="ip"><div id="puis-ro"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
-<div id="puis-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><canvas id="puis-fc" class="pcv" height="420"></canvas></div></div></div>
+<div id="puis-ferr" class="ip"><div class="card"><div class="ct" data-i18n="tab_ferr">Ferraillage</div><div class="cv" dir="ltr"><div id="puis-fs"></div></div></div></div>
+<div id="puis-acier" class="ip"></div>
 <div id="puis-coup" class="ip"><div id="puis-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
 
@@ -829,14 +827,16 @@
 </div></div>
 <div id="bb" role="navigation" aria-label="الشريط السفلي"></div>
 <script src="../vendor/three-0.128.min.js" defer></script>
-<script src="ba.js?v=72f46418aa"></script>
-<script src="tech-core.js?v=72f46418aa"></script>
-<script src="comprends.js?v=72f46418aa"></script>
-<script src="figures.js?v=72f46418aa"></script>
-<script src="tech-ui.js?v=72f46418aa"></script>
-<script src="dxf.js?v=72f46418aa"></script>
-<script src="smart.js?v=72f46418aa"></script>
-<script src="nav.js?v=72f46418aa"></script>
+<script src="tarjama.js?v=d662470e24"></script>
+<script src="ba.js?v=d662470e24"></script>
+<script src="tech-core.js?v=d662470e24"></script>
+<script src="comprends.js?v=d662470e24"></script>
+<script src="figures.js?v=d662470e24"></script>
+<script src="tech-ui.js?v=d662470e24"></script>
+<script src="dxf.js?v=d662470e24"></script>
+<script src="acier.js?v=d662470e24"></script>
+<script src="smart.js?v=d662470e24"></script>
+<script src="nav.js?v=d662470e24"></script>
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
 html:root:root{--u-tx3:#666662}
 @media(max-width:900px){html body .btn,html body header button{min-height:34px}}

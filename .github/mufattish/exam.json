@@ -305,5 +305,19 @@
   "name": "بطاقة التعريف: أرقام بطاقة شخص آخر تُكتب في ملف العامل",
   "find": "if(dob&&out.dob&&out.dob!==dob)",
   "put": "if(false)"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/ba.js",
+  "name": "الحاسبة: الجدار القصير للحوض يُحسب بطول الجدار الطويل",
+  "find": "name:'Mur court ×2',dim:l,ext:lo,ef,H,e,cov,bl",
+  "put": "name:'Mur court ×2',dim:L,ext:lo,ef,H,e,cov,bl"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/ba.js",
+  "name": "الحاسبة: مشابك الربط لا تُحسب مع شبكتين",
+  "find": "if(p.nap===2)rows.push(epRow(",
+  "put": "if(p.nap===3)rows.push(epRow("
  }
 ]

@@ -27,10 +27,11 @@ var LANG = {
     // TABS
     tab_inp: 'الإدخال',
     tab_res: 'النتائج',
-    tab_ferr: 'Ferraillage',
-    tab_coff: 'Coffrage',
-    tab_coup: 'Coupage',
-    tab_coul: 'Coulage',
+    tab_ferr: 'المقطع والمسقط',
+    tab_acier: 'الحديد 3D',
+    tab_coff: 'القالب',
+    tab_coup: 'مخطط القص',
+    tab_coul: 'الصب',
     tab_fiche: 'البطاقة التقنية',
     // SETTINGS
     cfg_title: 'الإعدادات العامة',
@@ -116,8 +117,8 @@ var LANG = {
     res_total: 'الإجمالي',
     res_weight_conc: 'الوزن الكلي',
     // COUPAGE
-    coup_title: 'Plan de coupage — خطة القص المثلى',
-    coup_info: 'خوارزمية bin-packing — أقل هدر ممكن',
+    coup_title: 'مخطط القص',
+    coup_info: 'كل شريط سيخ كامل: القطع بطولها بالمتر ورقمها في الجدول، والمخطط هو الباقي.',
     coup_bar_std: 'سيخة قياسية',
     coup_waste: 'هدر',
     coup_waste_kg: 'وزن الهدر',
@@ -126,7 +127,7 @@ var LANG = {
     coup_per_bar: 'قطع/سيخة',
     coup_needed: 'أسياخ مطلوبة',
     // COULAGE
-    coul_title: 'Plan de coulage — مخطط الصب',
+    coul_title: 'مخطط الصب',
     coul_info: 'ترتيب الصب الموصى به لضمان الجودة',
     coul_phase: 'المرحلة',
     coul_elem: 'العنصر',
@@ -148,10 +149,10 @@ var LANG = {
     toast_saved: 'تم حفظ الإعدادات',
     toast_calc: 'تم الحساب بنجاح',
     // REGARD
-    reg_title: 'Regard de visite — مشعب التفتيش',
+    reg_title: 'مشعب التفتيش',
     reg_sub: '4 جدران + أرضية + ثقوب أنابيب — حساب دقيق',
     // TAMPON
-    tamp_title: 'Tampon / Avaloir — البلوعة',
+    tamp_title: 'إطار الغطاء / البلوعة',
     tamp_sub: 'إطار خرساني مسلح — Tampon fonte 850×850 D400',
     tamp_info: 'الغطاء الحديدي: Tampon fonte 850×850 D400',
     tamp_poignees: 'Poignées de manutention — مقابض الرفع',
@@ -160,9 +161,9 @@ var LANG = {
     tamp_4p: '4 مقابض',
     tamp_d_p: 'Ø مقابض',
     // RESERVOIR
-    resR_title: 'Réservoir rectangulaire — خزان مستطيل',
+    resR_title: 'خزان مستطيل',
     resR_sub: 'خزان مياه خرساني مسلح مستطيل',
-    resC_title: 'Réservoir circulaire — خزان دائري',
+    resC_title: 'خزان دائري',
     resC_sub: 'حسابات دقيقة للأنظمة الدائرية',
     resC_D: 'Diamètre interne D (م)',
     resC_rings: 'Ø حلقات أفقية',
@@ -170,7 +171,7 @@ var LANG = {
     resC_vert: 'Ø عمودي',
     resC_esp_v: 'تباعد عمودي (cm)',
     // BASSIN
-    bsn_title: 'Bassin de décantation — حوض الترسيب',
+    bsn_title: 'حوض الترسيب',
     bsn_sub: 'حوض خرساني مع جدران داخلية وثقوب قنوات',
     bsn_cloisons: 'Cloisons intérieures — جدران داخلية',
     bsn_nb_cl: 'عدد الجدران الداخلية',
@@ -179,14 +180,14 @@ var LANG = {
     bsn_long: 'طولي',
     bsn_ouv: 'فتحة سفلية (cm)',
     // DALLE
-    dall_title: 'Dalle / Plancher — بلاطة',
+    dall_title: 'بلاطة',
     dall_sub: 'سقف أو أرضية خرسانية مسلحة',
     dall_princ: 'Ø رئيسي',
     dall_rep: 'Ø توزيعي',
     dall_esp_p: 'تباعد رئيسي (cm)',
     dall_esp_r: 'تباعد توزيعي (cm)',
     // DTAMP
-    dtamp_title: 'Dalle de couverture + Tampon intégré',
+    dtamp_title: 'بلاطة الغطاء مع فتحة الغطاء الحديدي',
     dtamp_sub: 'بلاطة خرسانية مسلحة مع غطاء حديد زهر مدمج',
     dtamp_type: 'نوع الغطاء',
     dtamp_pos: 'موضع الغطاء',
@@ -203,10 +204,10 @@ var LANG = {
     dtamp_nb_ren: 'عدد الأسياخ',
     dtamp_chairs: 'Chaises (2 طبقات)',
     // CHAM
-    cham_title: 'Chambre / Grande salle — غرفة',
+    cham_title: 'غرفة',
     cham_sub: 'غرفة خرسانية مستطيلة أو مربعة أو دائرية',
     // SEMELLE
-    seml_title: 'Semelle filante — قاعدة خطية',
+    seml_title: 'قاعدة خطية',
     seml_sub: 'أساس خطي مسلح تحت الجدران',
     seml_B: 'Largeur B (cm)',
     seml_H: 'Hauteur H (cm)',
@@ -218,7 +219,7 @@ var LANG = {
     seml_d_ch: 'Ø قبعة',
     seml_nb_ch: 'عدد القبعات',
     // POTEAU
-    pot_title: 'Poteau — عمود',
+    pot_title: 'عمود',
     pot_sub: 'عمود خرساني مسلح مستطيل أو مربع أو دائري',
     pot_shape: 'شكل العمود',
     pot_rect: 'مستطيل',
@@ -230,7 +231,7 @@ var LANG = {
     pot_d_cad: 'Ø cadres/étriers',
     pot_esp_c: 'تباعد الكادرات (cm)',
     // PUISARD
-    puis_title: 'Puisard / Fosse — حوض تجميع',
+    puis_title: 'حوض تجميع',
     puis_sub: 'حفرة تجميع المياه أو الصرف الصحي',
     cfg_limit: 'هذا البرنامج يحسب الكميات فقط. القطر والتباعد يحددهما مكتب الدراسات.',
     cat_tools: 'أدوات المشروع', nav_prix: 'حاسبة التكلفة', nav_recap: 'ملخص المشروع', nav_proj: 'حفظ / تحميل',
@@ -243,7 +244,7 @@ var LANG = {
     m_saved: 'حُفظ المشروع: ', m_loaded: 'حُمّل: ', m_unknown: 'ملف غير معروف', m_bad: 'خطأ في قراءة الملف', m_struct: 'هيكل ', px_qty: 'أدخل الكميات أولاً',
     px_c: 'تكلفة الخرسانة', px_s: 'تكلفة الحديد', px_b: 'المجموع قبل الاحتياط', px_t: 'التكلفة الإجمالية', px_m: 'احتياط', px_item: 'البند', px_q: 'الكمية', px_u: 'السعر الوحدوي', px_v: 'التكلفة',
     px_cem: 'إسمنت', px_sab: 'رمل', px_gra: 'حصى', px_mo: 'عمالة الصب', px_ac: 'حديد تسليح', px_sac: 'كيس', px_tot: 'المجموع مع الاحتياط', cur: 'دج',
-    coul_tip_list: '• الماء/الإسمنت (E/C): ‏0.45 أو أقل للهياكل المائية، 0.55 أو أقل للهياكل العادية<br>• إضافة مانعة للتسرب (étanchéité) للخزانات والمشاعب<br>• الهزاز (aiguille vibrante Ø50mm) كل 30 سم، مع تداخل 10 سم بين المناطق<br>• التبليل 7 أيام على الأقل أو غشاء curing compound<br>• 48 ساعة بعد الأرضية قبل نزع جوانب القالب، و7 أيام قبل قالب السقف<br>• حرارة الصب: من 10 إلى 35 درجة',
+    coul_tip_list: '• الماء/الإسمنت (E/C): ‏0.45 أو أقل للهياكل المائية، 0.55 أو أقل للهياكل العادية<br>• إضافة مانعة للتسرب للخزانات والمشاعب<br>• الهزاز (إبرة Ø50mm) كل 30 سم، مع تداخل 10 سم بين المناطق<br>• التبليل 7 أيام على الأقل أو غشاء حفظ الرطوبة<br>• 48 ساعة بعد الأرضية قبل نزع جوانب القالب، و7 أيام قبل قالب السقف<br>• حرارة الصب: من 10 إلى 35 درجة',
   },
   fr: {
     // HEADER
@@ -269,7 +270,8 @@ var LANG = {
     // TABS
     tab_inp: 'Saisie',
     tab_res: 'Résultats',
-    tab_ferr: 'Ferraillage',
+    tab_ferr: 'Coupe et plan',
+    tab_acier: 'Acier 3D',
     tab_coff: 'Coffrage',
     tab_coup: 'Plan de coupe',
     tab_coul: 'Plan de coulage',
@@ -354,7 +356,7 @@ var LANG = {
     res_total: 'Total',
     res_weight_conc: 'Poids total',
     coup_title: 'Plan de coupe optimisé',
-    coup_info: 'Algorithme bin-packing — minimum de chutes',
+    coup_info: 'Chaque bande est une barre entière : longueur (m) et repère de chaque pièce, chute hachurée.',
     coup_bar_std: 'barre(s) standard',
     coup_waste: 'Chute',
     coup_waste_kg: 'Poids chute',
@@ -472,14 +474,18 @@ var LANG = {
 };
 
 // textes fixes de la page : arabe → français
-var FR_TX = { "العدد": "Nombre", "كل الهياكل بعددها، والحديد الذي تشتريه للمشروع كله": "Ouvrages avec leur nombre, et acier à acheter pour tout le projet", "أسياخ/قنطار يدوي": "Barres/quintal (manuel)", "المشاريع": "Projets", "الأسعار الظاهرة أمثلة: اكتب أسعارك. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix d'exemple : saisir les vôtres. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "حاسبة الخرسانة المسلحة — Calcul Béton Armé v5.2 — Oued Sly, Chlef": "Calcul Béton Armé v5.2 — Oued Sly, Chlef", "جدول الأقطار · enrobage · وحدات · طول الأسياخ · منطقة التشابك": "Tableau des diamètres · Enrobage · Unités · Longueur des barres · Recouvrement", "جدول الأقطار — أسياخ / قنطار": "Tableau des diamètres — barres / quintal", "طول السيخ القياسي (م)": "Longueur standard des barres (m)", "6 م": "6 m", "12 م": "12 m", "مخصص": "Autre", "طول مخصص (م)": "Longueur personnalisée (m)", "أسياخ/قنطار تلقائي": "Barres/quintal (auto)", "أسياخ/قنطار يدوي ": "Barres/quintal (manuel )", "حفظ": "Enregistrer", "إعادة تعيين": "Réinitialiser", "إعدادات الحساب": "Paramètres de calcul", "Enrobage (مم) — تغطية الحديد": "Enrobage (mm)", "30 مم": "30 mm", "40 مم": "40 mm", "50 مم": "50 mm", "وحدة النتائج": "Unité des résultats", "قنطار": "Quintal", "كيلوغرام": "Kilogramme", "منطقة التشابك (Recouvrement)": "Longueur de recouvrement", "رجوع الأسياخ الأفقية في زوايا الجدران": "Retour des barres horizontales dans les angles", "كثافة الخرسانة (kg/m³)": "Densité du béton armé (kg/m³)", "نوع الخطافات الافتراضية": "Type de crochets", "خطافات الأسياخ الرئيسية": "Crochets des barres principales", "4 جدران + أرضية + ثقوب أنابيب — حساب دقيق مع كادرات وتشابكات": "4 parois + radier + passages de tuyaux, avec cadres et recouvrements", "احسب": "Calculer", "الأبعاد (سم)": "Dimensions (cm)", "الأبعاد تلقائية =": "Dimensions automatiques =", "(المقياس الخارجي للمشعب)": "(dimensions extérieures du regard)", "مثال: L=100cm + 2×e=20cm → Dalle =": "Exemple : L=100cm + 2×e=20cm → Dalle =", "المنتصف": "Centré", "إزاحة": "Décalé", "Passages de tuyaux — ثقوب الأنابيب": "Passages de tuyaux", "Ferraillage — الجدران": "Ferraillage — Parois", "Nombre de nappes (جدران)": "Nombre de nappes (parois)", "Cadres / Étriers (طبقتان)": "Cadres / Étriers (2 nappes)", "اسحب للتدوير · عجلة للتكبير": "Glisser pour tourner · Molette ou pincement pour zoomer", "إطار خرساني مسلح — Tampon fonte 850×850 D400 + مقابض الرفع": "Cadre BA pour tampon fonte 850×850 D400 + poignées de manutention", "أبعاد الإطار (سم)": "Dimensions du cadre (cm)", "غطاء Tampon fonte 850×850 D400 — الإطار يحمله": "Tampon fonte 850×850 D400 porté par le cadre", "بدون": "Sans", "2 مقبض": "2 poignées", "4 مقابض": "4 poignées", "صندوق التوصيل الخرساني": "Boîte de branchement en béton armé", "ثقوب التوصيل": "Passages de tuyaux", "خزان مياه خرساني مسلح مستطيل الشكل": "Réservoir d'eau rectangulaire en béton armé", "الأبعاد (م)": "Dimensions (m)", "حسابات دقيقة للأنظمة الدائرية (anneaux + barres verticales)": "Anneaux + barres verticales", "سقف أو أرضية خرسانية مسلحة": "Dalle ou plancher en béton armé", "غرفة خرسانية مستطيلة أو مربعة أو دائرية": "Chambre BA rectangulaire ou carrée", "غرفة خرسانية مستطيلة أو مربعة": "Chambre BA rectangulaire ou carrée", "ثقوب الأنابيب": "Passages de tuyaux", "حوض مع جدران داخلية اختيارية وثقوب قنوات": "Bassin avec cloisons intérieures et passages de tuyaux", "ثقوب قنوات": "Passages de tuyaux", "بلاطة خرسانية مسلحة مع غطاء حديد زهر مدمج — حساب دقيق مع انقطاع الأسياخ عند الفتحة": "Dalle BA avec tampon fonte intégré, barres interrompues à l'ouverture", "أبعاد البلاطة (سم)": "Dimensions de la dalle (cm)", "Tampon fonte — الغطاء الحديدي": "Tampon fonte", "الغطاء حديد زهر مدمج في البلاطة أثناء الصب — مثل الصورة": "Tampon fonte posé dans la dalle au coulage", "نوع الغطاء": "Type de tampon", "موضع الغطاء": "Position du tampon", "ثقوب الرفع — Trous de levage": "Trous de levage", "4 ثقوب (كالصورة)": "4 trous", "2 ثقوب": "2 trous", "نعم (موصى به)": "Oui (recommandé)", "لا": "Non", "معاينة الأبعاد": "Aperçu des dimensions", "أساس خطي مسلح تحت الجدران": "Fondation filante sous murs", "عمود خرساني مسلح مستطيل أو مربع أو دائري": "Poteau BA rectangulaire, carré ou circulaire", "شكل العمود": "Forme du poteau", "مستطيل": "Rectangulaire", "مربع": "Carré", "دائري": "Circulaire", "حفرة تجميع المياه أو الصرف الصحي": "Fosse de collecte des eaux", "حاسبة التكلفة التقديرية": "Coût estimatif", "أدخل أسعار المواد الحالية للحصول على تكلفة تقريبية": "Saisir les prix actuels pour obtenir un coût approché", "أسعار المواد (بالدينار الجزائري)": "Prix des matériaux (DA)", "سعر الحديد (DA/قنطار)": "Acier (DA/quintal)", "سعر الإسمنت (DA/كيس 50كغ)": "Ciment (DA/sac 50 kg)", "سعر الرمل (DA/م³)": "Sable (DA/m³)", "سعر الحصى (DA/م³)": "Gravier (DA/m³)", "سعر العمالة الصب (DA/م³)": "Main d'œuvre coulage (DA/m³)", "نسبة التحفظ والاحتياط (%)": "Marge et imprévus (%)", "الأسعار للتقدير الأولي فقط — تحقق من السوق المحلي. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix indicatifs à vérifier sur le marché local. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "الكميات المراد تسعيرها": "Quantités à chiffrer", "حجم الخرسانة (م³)": "Volume de béton (m³)", "وزن الحديد (كغ)": "Poids d'acier (kg)", "يمكنك نسخ النتائج من أي حساب وإدخالها هنا مباشرة": "Les résultats de n'importe quel calcul peuvent être repris ici", "احسب التكلفة": "Calculer le coût", "استيراد آخر حساب": "Importer le dernier calcul", "النتائج التفصيلية": "Résultat détaillé", "أدخل الكميات واضغط احسب": "Saisir les quantités puis Calculer", "ملخص المشروع": "Récapitulatif du projet", "مقارنة تراكمية لكل الهياكل المحسوبة في الجلسة الحالية": "Cumul de tous les ouvrages ajoutés", "تصدير CSV": "Exporter CSV", "مسح": "Effacer", "إضافة هيكل يدوياً": "Ajouter un ouvrage à la main", "اسم الهيكل": "Nom de l'ouvrage", "خرسانة (م³)": "Béton (m³)", "حديد (كغ)": "Acier (kg)", "أضف": "Ajouter", "أضف آخر حساب تلقائياً": "Ajouter le dernier calcul", "جدول الكميات التراكمي": "Tableau cumulé des quantités", "الهيكل": "Ouvrage", "حديد (قنطار)": "Acier (quintal)", "معدل تسليح (كغ/م³)": "Taux d'armature (kg/m³)", "حذف": "Suppr.", "لا توجد هياكل مضافة بعد — احسب أي هيكل ثم اضغط \"أضف آخر حساب\"": "Aucun ouvrage. Calculer un ouvrage puis « Ajouter le dernier calcul »", "حفظ / تحميل المشروع": "Enregistrer / Charger le projet", "احفظ كل المدخلات الحالية في ملف JSON وأعد تحميلها لاحقاً": "Enregistrer toute la saisie dans un fichier JSON et la recharger plus tard", "حفظ المشروع": "Enregistrer le projet", "اسم المشروع": "Nom du projet", "المكتب / المؤسسة": "Bureau / Entreprise", "الوصف (اختياري)": "Description (facultatif)", "حفظ كملف JSON": "Enregistrer (JSON)", "مشروع جديد": "Nouveau projet", "يحفظ جميع الإعدادات: جدول الأقطار، Enrobage، وحدات، Zone، وجميع أبعاد الهياكل": "Enregistre tous les paramètres et toutes les dimensions", "تحميل مشروع محفوظ": "Charger un projet enregistré", "اختر ملف JSON محفوظ سابقاً": "Choisir un fichier JSON", "اختر ملف JSON لتحميل المشروع": "Choisir un fichier JSON à charger", "تحميل مشروع سيستبدل جميع المدخلات الحالية": "Le chargement remplace toute la saisie actuelle", "المشاريع المحفوظة في هذا الجهاز": "Projets enregistrés sur cet appareil", "تحديث": "Actualiser", "مثال: Regard R1": "Exemple : Regard R1", "مثال: مشروع شبكة الصرف — بوكاط": "Exemple : réseau d'assainissement", "ملاحظات...": "Remarques..." };
+var FR_TX = { "Épingles — ربط الشبكتين": "Épingles (liaison des 2 nappes)", "العدد": "Nombre", "كل الهياكل بعددها، والحديد الذي تشتريه للمشروع كله": "Ouvrages avec leur nombre, et acier à acheter pour tout le projet", "أسياخ/قنطار يدوي": "Barres/quintal (manuel)", "المشاريع": "Projets", "الأسعار الظاهرة أمثلة: اكتب أسعارك. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix d'exemple : saisir les vôtres. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "حاسبة الخرسانة المسلحة — Calcul Béton Armé v5.2 — Oued Sly, Chlef": "Calcul Béton Armé v5.2 — Oued Sly, Chlef", "جدول الأقطار · enrobage · وحدات · طول الأسياخ · منطقة التشابك": "Tableau des diamètres · Enrobage · Unités · Longueur des barres · Recouvrement", "جدول الأقطار — أسياخ / قنطار": "Tableau des diamètres — barres / quintal", "طول السيخ القياسي (م)": "Longueur standard des barres (m)", "6 م": "6 m", "12 م": "12 m", "مخصص": "Autre", "طول مخصص (م)": "Longueur personnalisée (m)", "أسياخ/قنطار تلقائي": "Barres/quintal (auto)", "أسياخ/قنطار يدوي ": "Barres/quintal (manuel )", "حفظ": "Enregistrer", "إعادة تعيين": "Réinitialiser", "إعدادات الحساب": "Paramètres de calcul", "Enrobage (مم) — تغطية الحديد": "Enrobage (mm)", "30 مم": "30 mm", "40 مم": "40 mm", "50 مم": "50 mm", "وحدة النتائج": "Unité des résultats", "قنطار": "Quintal", "كيلوغرام": "Kilogramme", "منطقة التشابك (Recouvrement)": "Longueur de recouvrement", "رجوع الأسياخ الأفقية في زوايا الجدران": "Retour des barres horizontales dans les angles", "كثافة الخرسانة (kg/m³)": "Densité du béton armé (kg/m³)", "نوع الخطافات الافتراضية": "Type de crochets", "خطافات الأسياخ الرئيسية": "Crochets des barres principales", "4 جدران + أرضية + ثقوب أنابيب — الحساب والرسم يتغيران مباشرة مع كل خانة": "4 parois, radier et passages de tuyaux : calcul et dessin suivent chaque saisie", "احسب": "Calculer", "الأبعاد (سم)": "Dimensions (cm)", "الأبعاد تلقائية =": "Dimensions automatiques =", "(المقياس الخارجي للمشعب)": "(dimensions extérieures du regard)", "مثال: L=100cm + 2×e=20cm → Dalle =": "Exemple : L=100cm + 2×e=20cm → Dalle =", "المنتصف": "Centré", "إزاحة": "Décalé", "Passages de tuyaux — ثقوب الأنابيب": "Passages de tuyaux", "Ferraillage — الجدران": "Ferraillage — Parois", "Nombre de nappes (جدران)": "Nombre de nappes (parois)", "Cadres / Étriers (طبقتان)": "Cadres / Étriers (2 nappes)", "اسحب للتدوير · عجلة للتكبير": "Glisser pour tourner · Molette ou pincement pour zoomer", "إطار خرساني مسلح — Tampon fonte 850×850 D400 + مقابض الرفع": "Cadre BA pour tampon fonte 850×850 D400 + poignées de manutention", "أبعاد الإطار (سم)": "Dimensions du cadre (cm)", "غطاء Tampon fonte 850×850 D400 — الإطار يحمله": "Tampon fonte 850×850 D400 porté par le cadre", "بدون": "Sans", "2 مقبض": "2 poignées", "4 مقابض": "4 poignées", "صندوق التوصيل الخرساني": "Boîte de branchement en béton armé", "ثقوب التوصيل": "Passages de tuyaux", "خزان مياه خرساني مسلح مستطيل الشكل": "Réservoir d'eau rectangulaire en béton armé", "الأبعاد (م)": "Dimensions (m)", "حسابات دقيقة للأنظمة الدائرية (anneaux + barres verticales)": "Anneaux + barres verticales", "سقف أو أرضية خرسانية مسلحة": "Dalle ou plancher en béton armé", "غرفة خرسانية مستطيلة أو مربعة أو دائرية": "Chambre BA rectangulaire ou carrée", "غرفة خرسانية مستطيلة أو مربعة": "Chambre BA rectangulaire ou carrée", "ثقوب الأنابيب": "Passages de tuyaux", "حوض مع جدران داخلية اختيارية وثقوب قنوات": "Bassin avec cloisons intérieures et passages de tuyaux", "ثقوب قنوات": "Passages de tuyaux", "بلاطة خرسانية مسلحة مع غطاء حديد زهر مدمج — حساب دقيق مع انقطاع الأسياخ عند الفتحة": "Dalle BA avec tampon fonte intégré, barres interrompues à l'ouverture", "أبعاد البلاطة (سم)": "Dimensions de la dalle (cm)", "Tampon fonte — الغطاء الحديدي": "Tampon fonte", "الغطاء حديد زهر مدمج في البلاطة أثناء الصب — مثل الصورة": "Tampon fonte posé dans la dalle au coulage", "نوع الغطاء": "Type de tampon", "موضع الغطاء": "Position du tampon", "ثقوب الرفع — Trous de levage": "Trous de levage", "4 ثقوب (كالصورة)": "4 trous", "2 ثقوب": "2 trous", "نعم (موصى به)": "Oui (recommandé)", "لا": "Non", "معاينة الأبعاد": "Aperçu des dimensions", "أساس خطي مسلح تحت الجدران": "Fondation filante sous murs", "عمود خرساني مسلح مستطيل أو مربع أو دائري": "Poteau BA rectangulaire, carré ou circulaire", "شكل العمود": "Forme du poteau", "مستطيل": "Rectangulaire", "مربع": "Carré", "دائري": "Circulaire", "حفرة تجميع المياه أو الصرف الصحي": "Fosse de collecte des eaux", "حاسبة التكلفة التقديرية": "Coût estimatif", "أدخل أسعار المواد الحالية للحصول على تكلفة تقريبية": "Saisir les prix actuels pour obtenir un coût approché", "أسعار المواد (بالدينار الجزائري)": "Prix des matériaux (DA)", "سعر الحديد (DA/قنطار)": "Acier (DA/quintal)", "سعر الإسمنت (DA/كيس 50كغ)": "Ciment (DA/sac 50 kg)", "سعر الرمل (DA/م³)": "Sable (DA/m³)", "سعر الحصى (DA/م³)": "Gravier (DA/m³)", "سعر العمالة الصب (DA/م³)": "Main d'œuvre coulage (DA/m³)", "نسبة التحفظ والاحتياط (%)": "Marge et imprévus (%)", "الأسعار للتقدير الأولي فقط — تحقق من السوق المحلي. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³": "Prix indicatifs à vérifier sur le marché local. Béton B25 : 350 kg de ciment/m³, sable 0,4 m³, gravier 0,8 m³", "الكميات المراد تسعيرها": "Quantités à chiffrer", "حجم الخرسانة (م³)": "Volume de béton (m³)", "وزن الحديد (كغ)": "Poids d'acier (kg)", "يمكنك نسخ النتائج من أي حساب وإدخالها هنا مباشرة": "Les résultats de n'importe quel calcul peuvent être repris ici", "احسب التكلفة": "Calculer le coût", "استيراد آخر حساب": "Importer le dernier calcul", "النتائج التفصيلية": "Résultat détaillé", "أدخل الكميات واضغط احسب": "Saisir les quantités puis Calculer", "ملخص المشروع": "Récapitulatif du projet", "مقارنة تراكمية لكل الهياكل المحسوبة في الجلسة الحالية": "Cumul de tous les ouvrages ajoutés", "تصدير CSV": "Exporter CSV", "مسح": "Effacer", "إضافة هيكل يدوياً": "Ajouter un ouvrage à la main", "اسم الهيكل": "Nom de l'ouvrage", "خرسانة (م³)": "Béton (m³)", "حديد (كغ)": "Acier (kg)", "أضف": "Ajouter", "أضف آخر حساب تلقائياً": "Ajouter le dernier calcul", "جدول الكميات التراكمي": "Tableau cumulé des quantités", "الهيكل": "Ouvrage", "حديد (قنطار)": "Acier (quintal)", "معدل تسليح (كغ/م³)": "Taux d'armature (kg/m³)", "حذف": "Suppr.", "لا توجد هياكل مضافة بعد — احسب أي هيكل ثم اضغط \"أضف آخر حساب\"": "Aucun ouvrage. Calculer un ouvrage puis « Ajouter le dernier calcul »", "حفظ / تحميل المشروع": "Enregistrer / Charger le projet", "احفظ كل المدخلات الحالية في ملف JSON وأعد تحميلها لاحقاً": "Enregistrer toute la saisie dans un fichier JSON et la recharger plus tard", "حفظ المشروع": "Enregistrer le projet", "اسم المشروع": "Nom du projet", "المكتب / المؤسسة": "Bureau / Entreprise", "الوصف (اختياري)": "Description (facultatif)", "حفظ كملف JSON": "Enregistrer (JSON)", "مشروع جديد": "Nouveau projet", "يحفظ جميع الإعدادات: جدول الأقطار، Enrobage، وحدات، Zone، وجميع أبعاد الهياكل": "Enregistre tous les paramètres et toutes les dimensions", "تحميل مشروع محفوظ": "Charger un projet enregistré", "اختر ملف JSON محفوظ سابقاً": "Choisir un fichier JSON", "اختر ملف JSON لتحميل المشروع": "Choisir un fichier JSON à charger", "تحميل مشروع سيستبدل جميع المدخلات الحالية": "Le chargement remplace toute la saisie actuelle", "المشاريع المحفوظة في هذا الجهاز": "Projets enregistrés sur cet appareil", "تحديث": "Actualiser", "مثال: Regard R1": "Exemple : Regard R1", "مثال: مشروع شبكة الصرف — بوكاط": "Exemple : réseau d'assainissement", "ملاحظات...": "Remarques..." };
 function trStatic(lang){
   var w=document.createTreeWalker(document.querySelector('.wrap').parentNode,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
     var p=n.parentElement;return p&&!p.closest('script,style,[data-i18n],[id$="-ro"],[id$="-co"],#ai-panel,#prix-res .rgrid,#prix-res table')?1:2;}});
   var n;while(n=w.nextNode()){
-    if(n.__ar===undefined){var k=n.nodeValue.trim();if(!k||!/[\u0600-\u06FF]/.test(k))continue;n.__ar=n.nodeValue;}
-    else if(n.nodeValue!==n.__ar&&n.nodeValue!==n.__fr)n.__ar=n.nodeValue; // texte réécrit par le programme
-    var ar=n.__ar.trim(),fr=FR_TX[ar]||ar.replace(/\(م\)/g,'(m)').replace(/\(سم\)/g,'(cm)').replace(/\(مم\)/g,'(mm)');
+    var k=n.nodeValue.trim();
+    if(n.__ar===undefined||(n.nodeValue!==n.__ar&&n.nodeValue!==n.__fr)){
+      if(window.AR_TX&&AR_TX[k]){n.__ar=n.nodeValue.replace(k,AR_TX[k]);n.__orig=n.nodeValue;}
+      else if(k&&/[\u0600-\u06FF]/.test(k)){n.__ar=n.nodeValue;n.__orig=null;}
+      else continue;
+    } // texte réécrit par le programme
+    var ar=n.__ar.trim(),o=n.__orig?n.__orig.trim():ar,fr=FR_TX[o]||o.replace(/\(م\)/g,'(m)').replace(/\(سم\)/g,'(cm)').replace(/\(مم\)/g,'(mm)');
     n.__fr=n.__ar.replace(ar,fr);n.nodeValue=lang==='fr'?n.__fr:n.__ar;
   }
   document.querySelectorAll('[placeholder]').forEach(function(e){
@@ -512,13 +518,14 @@ function applyLang(lang) {
   document.querySelectorAll('.lang-btn').forEach(function(b) {
     b.classList.toggle('on', b.dataset.lang === lang);
   });
-  trStatic(lang);
+  updPotShape();trStatic(lang);
   Object.keys(RES).forEach(function(k){showRes(k);showCoupage(k);showCoulage(k);});
   if(RES.dtamp&&RES.dtamp.fiche)RES.dtamp.fiche();
   hookInfo();renderRecap();refreshRecentProjects();
   if(document.getElementById('prix-res').querySelector('.rgrid'))calcPrix();
   updDTPrev();
   if(window.CALC)CALC.lang();
+  if(window.ACIER)ACIER.lang();
   var msgs = document.getElementById('ai-msgs');
   if (msgs) { msgs.innerHTML = ''; addAIMsg('bot', t('ai_welcome')); }
 }
@@ -550,29 +557,25 @@ function nbLapps(tot,std,lap){
   return Math.ceil((tot-lap)/(std-lap)-1e-9)-1;
 }
 function withLap(net,d,bl,lz){const lp=lappLen(d,lz);return net+nbLapps(net,bl,lp)*lp;}
+// positions des barres (cm) : le reste est partagé entre les deux bords, chaque bord garde au plus un demi-espacement
+function barPos(dim,cov,t){const n=nbBarsInDim(dim,t,cov),r=Math.max(0,dim-2*cov-(n-1)*t)/2,o=[];for(let i=0;i<n;i++)o.push(dim-2*cov<=0?dim/2:cov+r+i*t);return o;}
+// épingles : n par m² au moins, en quinconce régulière, chacune sur le croisement de barres le plus proche
+function epOf(sec){return{d:gi(sec+'-cd')||8,n:Math.max(1,gv(sec+'-ep')||4)};}
+function epGrid(dim,H,n){const r=Math.max(1,Math.ceil(H/(100/Math.sqrt(n))-1e-9)),c=Math.max(1,Math.ceil(n*dim*H/1e4/r-1e-9));return{r:r,c:c,nb:r*c};}
+// chaises : une par m² environ, jamais moins de 2 par sens, jamais dans l'ouverture du tampon
+const CH_M=15;
+function chAxe(dim){if(dim<=2*CH_M)return[dim/2];const n=Math.max(2,Math.ceil((dim-2*CH_M)/100-1e-9)+1),o=[];for(let i=0;i<n;i++)o.push(CH_M+i*(dim-2*CH_M)/(n-1));return o;}
+function chPos(L,l,op,xs,ys){const o=[];(xs||chAxe(L)).forEach(x=>(ys||chAxe(l)).forEach(y=>{if(!(op&&op.w&&Math.abs(x-op.x)<op.w/2&&Math.abs(y-op.y)<op.h/2))o.push([x,y]);}));return o;}
+// hauteur entre les deux nappes = épaisseur - enrobages - 4 lits de barres (cm)
+function chH(e,cov,dx,dy){return Math.max(0,e-2*cov-2*(dx+dy)/10);}
+function chRond(R){return chPos(2*R,2*R).filter(q=>Math.hypot(q[0]-R,q[1]-R)<=R-CH_M+1e-6);}
+const CH_TOP=30,CH_PIED=10;
+function chRow(name,key,pos,h,d){d=d||(h<=20?10:12);const len=(2*h+CH_TOP+2*CH_PIED)/100;return{elem:name+' chaises Ø'+d,d:d,nb:pos.length,len:len,kg:wt(d,pos.length*len),det:pos.length+' chaises, h='+h.toFixed(1)+' cm',key:key,sh:['ch',CH_PIED,h,CH_TOP,h,CH_PIED]};}
+const hk=d=>hookLen(d,S.hookType)*100;
 function cadreL(a,b,cov,d){const ai=a-2*cov,bi=b-2*cov;return withLap(2*(ai+bi)/100+2*hookLen(d,'135'),d,S.barLen,S.lappZone);}
 function wt(d,len){return(RW[d]||0)*Math.max(0,len);}
 function autoBar(d,bl){bl=bl||S.barLen||6;return Math.floor(100/((RW[d]||0.5)*bl)+1e-9);}
 function lapTxt(){return {I:'40Ø',II:'50Ø',III:'60Ø'}[S.lappZone]||'50Ø';}
-
-// ---- NAPPE ----
-function calcNappe(p){
-  const rows=[];
-  const nbX=nbBarsInDim(p.L,p.xs,p.cov)*p.nap;
-  const lenX=withLap(totalBL(p.l,p.cov,p.xd,S.hookType,S.hookType),p.xd,p.bl,p.lz);
-  rows.push({elem:p.name+' X Ø'+p.xd,d:p.xd,nb:nbX,len:lenX,kg:wt(p.xd,nbX*lenX),det:nbX+' × '+lenX.toFixed(3)+'m'});
-  const nbY=nbBarsInDim(p.l,p.ys,p.cov)*p.nap;
-  const lenY=withLap(totalBL(p.L,p.cov,p.yd,S.hookType,S.hookType),p.yd,p.bl,p.lz);
-  rows.push({elem:p.name+' Y Ø'+p.yd,d:p.yd,nb:nbY,len:lenY,kg:wt(p.yd,nbY*lenY),det:nbY+' × '+lenY.toFixed(3)+'m'});
-  if(p.nap===2){
-    const cSp=Math.max(p.xs,p.ys)*2;
-    const nbCh=nbBarsInDim(p.L,cSp,p.cov)*nbBarsInDim(p.l,cSp,p.cov);
-    const chD=Math.min(+p.xd,8);
-    const lCh=(p.cov*2+5)/100*2.5;
-    rows.push({elem:p.name+' chaises Ø'+chD,d:chD,nb:nbCh,len:lCh,kg:wt(chD,nbCh*lCh),det:nbCh+' chaises'});
-  }
-  return{rows,kg:rows.reduce((s,r)=>s+r.kg,0)};
-}
 
 // ---- OPTIMISATION COUPAGE ----
 const pcs=r=>r.parts||[{len:r.len,qty:r.nb}];
@@ -665,7 +668,7 @@ function aiAnswer(q){
 // ============================================================
 var S={
   barLen:6,unit:'q',cover:30,dens:2500,lappZone:'II',hookType:'90',
-  layers:{},holes:{},hands:2,iwCount:0,
+  layers:{resR:{m:2},bsn:{m:2}},holes:{},hands:2,iwCount:0,
   dtPos:'c',dtLev:4,dtRen:true,regPos:'c',regHands:2,potShape:'rect',barMode:'6',corner:'15',
   scenes:{},renderers:{},cameras:{},dirty:{},fit:{}
 };
@@ -699,10 +702,11 @@ function updDTPrev(){
   const td=getDTDims(),net=(L*l-(td.type==='circ'?Math.PI/4*td.w*td.w:td.w*td.h))*e/1e6;
   const el=document.getElementById('dt-prev');if(!el)return;
   const F=CUR_LANG==='fr';
-  el.innerHTML=`${F?'Dalle':'البلاطة'}: <b style="color:var(--ac)">${L}×${l} cm — e=${e} cm</b><br>
-  ${F?'Tampon':'الغطاء'}: <b style="color:var(--a2)">${td.type==='circ'?'Ø'+td.w*10+' mm':td.w*10+'×'+td.h*10+' mm'}</b><br>
+  el.innerHTML=`${F?'Dalle':'البلاطة'}: <b style="color:var(--ac)">${tr(L+'×'+l+' cm')}${F?', e = ':'، السمك '}${tr(e+' cm')}</b><br>
+  ${F?'Tampon':'الغطاء'}: <b style="color:var(--a2)">${td.type==='circ'?tr('Ø'+td.w*10+' mm'):tr(td.w*10+'×'+td.h*10+' mm')}</b><br>
   ${F?'Volume net':'الحجم الصافي'}: <b style="color:var(--gr)">${net.toFixed(4)} m³</b><br>
   ${F?'Poids':'الوزن'}: <b style="color:var(--gr)">${(net*S.dens).toFixed(0)} kg</b>`;
+  virg(el);
 }
 var LAST_CALC=null; // {label, conc, steel, sec}
 var diamManual={}; DIAMS.forEach(d=>diamManual[d]=null);
@@ -715,7 +719,10 @@ const gv=id=>parseFloat(document.getElementById(id)?.value)||0;
 const gi=id=>parseInt(document.getElementById(id)?.value)||0;
 const gc=id=>document.getElementById(id)?.value||'';
 function getBar(d){return diamManual[d]||autoBar(d);}
+// calcul direct pendant la saisie : ni message, ni changement d'onglet, ni saut de la page
+var LIVE=false;
 function showToast(m){
+  if(LIVE){S.err=S.err||m;return;}
   document.querySelectorAll('.toast').forEach(x=>x.remove());
   const t=document.createElement('div');
   t.style.cssText='position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 20px;border-radius:6px;font-weight:700;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.3);font-family:Plex Ar,sans-serif;font-size:.88rem';
@@ -750,11 +757,12 @@ function hookInfo(){
     '180':'Crochet 180° : demi-cercle + 4Ø'}};
   document.getElementById('hook-info').textContent=info[CUR_LANG][S.hookType];
 }
+function epWrap(sec,n){var w=document.getElementById(sec+'-ep-wrap');if(w)w.style.display=n===2?'':'none';}
 function setLay(sec,part,n,el){
   tBtn(el);
   if(!S.layers[sec])S.layers[sec]={};
   S.layers[sec][part]=n;
-  if(sec==='reg'&&part==='mur')document.getElementById('reg-cadres-wrap').style.display=n===2?'block':'none';
+  if(part==='mur'||part==='m')epWrap(sec,n);
   if(sec==='dtamp'&&part==='m'){
     document.getElementById('dt-chair-wrap').style.display=n===2?'block':'none';
   }
@@ -789,7 +797,7 @@ function renderHUI(sec,n){
     d.innerHTML=`<div class="sstl" style="margin-bottom:6px">Tuyau ${i}</div>
     <div class="g2">
       <div class="fg"><label class="fl">Paroi</label><select class="fs" id="${sec}-h${i}w" onchange="upd3d('${sec}')">
-        ${['Face avant','Face arrière','Face droite','Face gauche'].map((f,k)=>`<option${k===i-1?' selected':''}>${f}</option>`).join('')}
+        ${['Face avant','Face arrière','Face droite','Face gauche'].map((f,k)=>`<option value="${f}"${k===i-1?' selected':''}>${f}</option>`).join('')}
       </select></div>
       <div class="fg"><label class="fl">DN pipe</label><select class="fs" id="${sec}-h${i}d" onchange="upd3d('${sec}')">
         ${pipes.map(p=>`<option>${p}</option>`).join('')}
@@ -798,6 +806,7 @@ function renderHUI(sec,n){
     </div>`;
     el.appendChild(d);
   }
+  if(READY)trStatic(CUR_LANG);
 }
 function renderIWUI(n){
   const el=document.getElementById('bsn-iwui');if(!el)return;el.innerHTML='';
@@ -812,16 +821,18 @@ function renderIWUI(n){
     </div>`;
     el.appendChild(d);
   }
+  if(READY)trStatic(CUR_LANG);
 }
 
 // ============================================================
 // RESULTS RENDERER
 // ============================================================
+var READY=false;
 var RES={}; // dernier résultat de chaque page (pour réafficher après un changement de langue)
 function renderRes(sec,data){
-  RES[sec]={data:data};
-  LAST_CALC={label:data.label||sec,conc:data.conc||0,steel:data.steel||0,sec:sec};
-  showRes(sec);autoSave();
+  RES[sec]={data:data,verif:window.ACIER?ACIER.verif(sec):[]};
+  if(!LIVE||(LAST_CALC&&LAST_CALC.sec===sec))LAST_CALC={label:data.label||sec,conc:data.conc||0,steel:data.steel||0,sec:sec};
+  showRes(sec);if(!LIVE)autoSave();
 }
 function showRes(sec){
   document.getElementById('sec-'+sec).classList.add('done');
@@ -835,14 +846,14 @@ function showRes(sec){
     dRows+=`<tr><td><span class="badge bb2">Ø${d}</span></td><td>${byD[d].nb}</td><td>${byD[d].kg.toFixed(2)}</td>
     <td class="hi">${(byD[d].kg/100).toFixed(3)}</td><td>${bars} ${t('coup_bar_std')} ≈ <b>${(bars/bpq).toFixed(2)}</b> ${t('res_quintal')}</td></tr>`;
   });
-  const detRows=rows.map(r=>`<tr>
-    <td style="text-align:start"><bdi dir="ltr">${r.elem}</bdi></td>
+  const detRows=rows.map((r,i)=>`<tr>
+    <td style="text-align:start">${ACIER.rep(r.key)} <bdi>${tr(r.elem)}</bdi></td>
     <td><span class="badge bb2">Ø${r.d}</span></td>
     <td>${r.nb}</td>
     <td>${r.len.toFixed(3)}</td>
     <td>${(r.nb*r.len).toFixed(2)}</td>
     <td class="hi">${r.kg.toFixed(3)}</td>
-    <td class="sm"><bdi>${r.det||''}</bdi></td>
+    <td class="sm"><bdi>${tr(r.det||'')}</bdi></td>
   </tr>`).join('');
   const cKg=`<div class="rc"><div class="rv">${steel.toFixed(1)}</div><div class="ru">${t('res_kg')}</div><div class="rl">${t('res_steel_kg')}</div></div>`;
   const cQ=`<div class="rc"><div class="rv">${(steel/100).toFixed(3)}</div><div class="ru">${t('res_quintal')}</div><div class="rl">${t('res_steel_q')}</div></div>`;
@@ -854,9 +865,10 @@ function showRes(sec){
     <div class="rc"><div class="rv">${conc.toFixed(3)}</div><div class="ru">m³</div><div class="rl">${t('res_conc')}</div></div>
     ${S.unit==='q'?cQ+cKg:cKg+cQ}
     <div class="rc"><div class="rv">${conc>0?(steel/conc).toFixed(1):'—'}</div><div class="ru">kg/m³</div><div class="rl">${t('res_ratio')}</div></div>
-    ${extra?`<div class="rc"><div class="rv">${extra.v}</div><div class="ru">${extra.u}</div><div class="rl">${extra.l}</div></div>`:''}
+    ${extra?`<div class="rc"><div class="rv">${extra.v}</div><div class="ru">${tr(extra.u)}</div><div class="rl">${tr(extra.l)}</div></div>`:''}
   </div>
-  <div class="gbox">${t('res_incl')} <bdi>${S.hookType}°</bdi> · ${t('res_incl2')} <bdi>${lapTxt()}</bdi> · <bdi>Enrobage ${S.cover} mm</bdi> · ${t('cfg_bar_len')}: ${S.barLen}${dd.length?'<br>'+t('ded_t')+' '+dd.join(' · '):''}</div>
+  <div class="gbox">${t('res_incl')} <bdi>${S.hookType}°</bdi> · ${t('res_incl2')} <bdi>${lapTxt()}</bdi> · <bdi>${tr('Enrobage '+S.cover+' mm')}</bdi> · ${t('cfg_bar_len')}: ${S.barLen}${dd.length?'<br>'+t('ded_t')+' '+dd.join(' · '):''}</div>
+  ${window.ACIER?ACIER.apres(sec):''}
   <div class="card"><div class="ct">${t('res_by_diam')}</div>
   <div style="overflow-x:auto"><table class="rt"><thead><tr><th>Ø</th><th>${t('res_nb')}</th><th>${t('res_kg')}</th><th>${t('res_quintal')}</th><th>${t('res_buy')}</th></tr></thead>
   <tbody>${dRows}</tbody>
@@ -872,9 +884,12 @@ function showRes(sec){
   virg(el);
 }
 
+// coupe et vue en plan : même dessin que l'export AutoCAD
+function drawPlan(sec){var el=document.getElementById(sec+'-fs');if(el&&window.CalcDXF)el.innerHTML=CalcDXF.svg(sec);}
+
 // CUTTING PLAN
-const CLRS=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#16a085','#c0392b','#2980b9'];
 function renderCoupage(sec,rows){if(RES[sec])RES[sec].cut=rows;showCoupage(sec);}
+function etiqP(c,bl,r){const k=r&&r.length<4?r.join('·'):'';return c/bl<.13?(r?r[0]:''):c.toFixed(2)+(k&&c/bl>k.length*.035+.1?'<i>'+k+'</i>':'');}
 function showCoupage(sec){
   const el=document.getElementById(sec+'-co'),rows=RES[sec]&&RES[sec].cut;if(!el||!rows)return;
   const bl=S.barLen;
@@ -882,16 +897,15 @@ function showCoupage(sec){
   <div class="ibox">${t('coup_info')}</div>`;
   const byD={};
   rows.forEach(r=>{if(!byD[r.d])byD[r.d]=[];byD[r.d].push(r);});
-  let ci=0;
   Object.keys(byD).sort((a,b)=>+a-+b).forEach(d=>{
-    const items=byD[d];
+    const items=byD[d],rep={}; // longueur -> repères des pièces
+    items.forEach(it=>{const n=ACIER.code(it.key);pcs(it).forEach(q=>{const k=(+q.len).toFixed(3);(rep[k]=rep[k]||[]).includes(n)||rep[k].push(n);});});
     const opt=optimCut(items.flatMap(pcs),bl);
-    const col=CLRS[ci%CLRS.length]; ci++;
     html+=`<div style="margin-bottom:20px">
       <div style="font-weight:700;color:var(--a2);margin-bottom:8px">
         Ø${d} — <span style="color:var(--gr)">${opt.total} ${t('coup_bar_std')}</span> | 
-        ${t('coup_waste')}: <span style="color:${opt.wPct>10?'var(--rd)':'var(--gr)'}"> <bdi dir="ltr">${opt.waste.toFixed(2)} m (${opt.wPct.toFixed(1)}%)</bdi></span> |
-        ${t('coup_waste_kg')}: <span style="color:var(--rd)"><bdi dir="ltr">${wt(+d,opt.waste).toFixed(2)} kg</bdi></span>
+        ${t('coup_waste')}: <span style="color:${opt.wPct>10?'var(--rd)':'var(--gr)'}"> <bdi>${opt.waste.toFixed(2)} m (${opt.wPct.toFixed(1)}%)</bdi></span> |
+        ${t('coup_waste_kg')}: <span style="color:var(--rd)"><bdi>${wt(+d,opt.waste).toFixed(2)} kg</bdi></span>
       </div>`;
     // barres identiques regroupées : « n × [découpe] »
     const grp={};
@@ -899,7 +913,7 @@ function showCoupage(sec){
     const gl=Object.values(grp),show=gl.slice(0,12);
     show.forEach(g=>{
       html+=`<div style="font-size:.8rem;color:var(--t2);margin-bottom:2px"><b><bdi dir="ltr">${g.n} ×</bdi></b></div><div class="cbar" dir="ltr">`;
-      g.b.cuts.forEach(c=>{html+=`<div class="cp" style="flex:${c} 1 0;background:${col}">${c.toFixed(2)}</div>`;});
+      g.b.cuts.forEach(c=>{html+=`<div class="cp" style="flex:${c} 1 0;background:${rep[c.toFixed(3)]?ACIER.coul(rep[c.toFixed(3)][0]):'#333'}">${etiqP(c,bl,rep[c.toFixed(3)])}</div>`;});
       if(g.b.rem>0.01)html+=`<div class="cw" style="flex:${g.b.rem} 1 0">${g.b.rem.toFixed(2)}</div>`;
       html+=`</div>`;
     });
@@ -908,11 +922,11 @@ function showCoupage(sec){
       <thead><tr><th>${t('res_elem')}</th><th>${t('coup_pieces')}</th><th>${t('coup_len_piece')}</th><th>${t('coup_per_bar')}</th><th>${t('coup_needed')}</th></tr></thead><tbody>`;
     items.forEach(it=>{
       const long=it.len>bl+1e-6;
-      html+=`<tr><td style="text-align:start"><bdi dir="ltr">${it.elem}</bdi></td><td>${it.nb}</td><td>${it.len.toFixed(3)}</td><td>${long?'<bdi>1 / '+Math.ceil(it.len/bl-1e-6)+'</bdi>':Math.floor(bl/it.len+1e-6)}</td><td class="hi">${optimCut(pcs(it),bl).total}</td></tr>`;
+      html+=`<tr><td style="text-align:start">${ACIER.rep(it.key)} <bdi>${tr(it.elem)}</bdi></td><td>${it.nb}</td><td>${it.len.toFixed(3)}</td><td>${long?'<bdi>1 / '+Math.ceil(it.len/bl-1e-6)+'</bdi>':Math.floor(bl/it.len+1e-6)}</td><td class="hi">${optimCut(pcs(it),bl).total}</td></tr>`;
     });
     html+=`</tbody></table></div></div>`;
   });
-  el.innerHTML=html+`</div>`;
+  el.innerHTML=html+`</div>`+ACIER.faconnage(rows);
   virg(el);
 }
 
@@ -920,7 +934,7 @@ function showCoupage(sec){
 function renderCoulage(sec,parts,conc){if(RES[sec])RES[sec].coul={parts:parts,conc:conc};showCoulage(sec);}
 function showCoulage(sec){
   const el=document.getElementById(sec+'-coul-o'),c=RES[sec]&&RES[sec].coul;if(!el||!c)return;
-  const rows=c.parts.map((p,i)=>`<tr><td><span class="badge bo2">${i+1}</span></td><td>${p.nom}</td><td>${p.vol.toFixed(3)}</td><td style="font-size:.75rem;color:var(--t2)">${p.note}</td></tr>`).join('');
+  const rows=c.parts.map((p,i)=>`<tr><td><span class="badge bo2">${i+1}</span></td><td>${tr(p.nom)}</td><td>${p.vol.toFixed(3)}</td><td style="font-size:.75rem;color:var(--t2)">${tr(p.note)}</td></tr>`).join('');
   el.innerHTML=`<div class="card"><div class="ct">${t('coul_title')}</div>
   <div style="overflow-x:auto"><table class="rt"><thead><tr><th>${t('coul_phase')}</th><th>${t('coul_elem')}</th><th>m³</th><th>${t('coul_notes')}</th></tr></thead>
   <tbody>${rows}</tbody>
@@ -951,7 +965,7 @@ function titleBlock(ctx,W,H){
   ctx.strokeStyle='#aaa';ctx.lineWidth=.7;ctx.strokeRect(W-118,H-46,110,38);
   ctx.fillStyle='#555';ctx.font='8px Plex Ar';ctx.textAlign='center';
   ctx.fillText('EGTPH — Oued Sly, Chlef',W-63,H-30);
-  ctx.fillText('Calcul v6',W-63,H-17);
+  ctx.fillText('Calcul technique',W-63,H-17);
 }
 
 function drawCoffrage(cvId,p){
@@ -1011,6 +1025,7 @@ function init3D(cid,initR){
   rnd.setSize(W,H);con.appendChild(rnd.domElement);
   S.scenes[cid]=sc;S.renderers[cid]=rnd;S.cameras[cid]=cam;
   let drag=false,px=0,py=0,th=.75,ph=.95,r=initR||4.5,ty=0,zoomed=false;
+  (S.view=S.view||{})[cid]=function(a,b,z){th=a;ph=b;if(z)zoomed=false;updC();};
   S.fit[cid]=function(y,rr){ty=y;if(!zoomed)r=rr;updC();};
   function updC(){
     cam.position.set(r*Math.sin(ph)*Math.cos(th),r*Math.cos(ph)+ty,r*Math.sin(ph)*Math.sin(th));
@@ -1048,36 +1063,11 @@ function draw3D(cid){
 }
 
 function clrObjs(cid){const sc=S.scenes[cid];if(!sc)return;sc.children.filter(c=>c.userData&&c.userData.rm).forEach(c=>{sc.remove(c);if(c.geometry)c.geometry.dispose();if(c.material){if(c.material.map)c.material.map.dispose();c.material.dispose();}});draw3D(cid);}
-function box3D(cid,x,y,z,W,H,D,col,wire){
-  const sc=S.scenes[cid];if(!sc)return;
-  const g=new THREE.BoxGeometry(W,H,D);
-  const m=wire?new THREE.MeshBasicMaterial({color:col,wireframe:true}):new THREE.MeshPhongMaterial({color:col,transparent:true,opacity:.83});
-  const mesh=new THREE.Mesh(g,m);mesh.position.set(x,y,z);mesh.userData.rm=true;sc.add(mesh);
-}
-function cyl3D(cid,x,y,z,r,h,col){
-  const sc=S.scenes[cid];if(!sc)return;
-  const g=new THREE.CylinderGeometry(r,r,h,32);
-  const m=new THREE.MeshPhongMaterial({color:col,transparent:true,opacity:.8});
-  const mesh=new THREE.Mesh(g,m);mesh.position.set(x,y,z);mesh.userData.rm=true;sc.add(mesh);
-}
 function plate3D(cid,circ,w,h,x,y,z){ // tampon fonte
   const sc=S.scenes[cid];if(!sc)return;
   const g=circ?new THREE.CylinderGeometry(w/2,w/2,.028,48):new THREE.BoxGeometry(w,.028,h);
   const me=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:0x222222}));me.position.set(x,y,z);me.userData.rm=true;sc.add(me);
 }
-function ring3D(cid,rr,yy,col){
-  const sc=S.scenes[cid];if(!sc)return;
-  const g=new THREE.TorusGeometry(rr,.016,8,48);
-  const m=new THREE.MeshBasicMaterial({color:col});
-  const mesh=new THREE.Mesh(g,m);mesh.rotation.x=Math.PI/2;mesh.position.y=yy;mesh.userData.rm=true;sc.add(mesh);
-}
-function boxWalls(cid,L,l,H,e,ef,col1,col2,baseCol){
-  const Lo=L+2*e,lo=l+2*e;
-  box3D(cid,0,H/2+ef,lo/2-e/2,Lo,H,e,col1);box3D(cid,0,H/2+ef,-(lo/2-e/2),Lo,H,e,col1);
-  box3D(cid,Lo/2-e/2,H/2+ef,0,e,H,l,col2);box3D(cid,-(Lo/2-e/2),H/2+ef,0,e,H,l,col2);
-  box3D(cid,0,ef/2,0,Lo,ef,lo,baseCol);
-}
-
 // ============================================================
 // HELPERS 3D — LABELS ET TROUS
 // ============================================================
@@ -1089,7 +1079,7 @@ function addLabel3D(cid,text,x,y,z,color){
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='rgba(0,0,0,0)';ctx.clearRect(0,0,640,128);
   ctx.fillStyle=color||'#111111';
-  ctx.lineWidth=8;ctx.strokeStyle='rgba(8,12,24,.85)';ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=8;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.strokeText(text,320,64);ctx.fillText(text,320,64);
   const tex=new THREE.CanvasTexture(canvas);
   const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
@@ -1098,30 +1088,6 @@ function addLabel3D(cid,text,x,y,z,color){
   sprite.position.set(x,y,z);
   sprite.userData.rm=true;
   sc2.add(sprite);
-}
-
-function addDimArrow3D(cid,x1,y,z1,x2,z2,label,col){
-  const sc2=S.scenes[cid];if(!sc2)return;
-  col=col||0xf0a500;
-  const pts=[new THREE.Vector3(x1,y,z1),new THREE.Vector3(x2,y,z2)];
-  const geo=new THREE.BufferGeometry().setFromPoints(pts);
-  const mat=new THREE.LineBasicMaterial({color:col});
-  const line=new THREE.Line(geo,mat);line.userData.rm=true;sc2.add(line);
-  // ticks
-  const dx=(x2-x1),dz=(z2-z1),len=Math.sqrt(dx*dx+dz*dz);
-  const tickLen=0.04;
-  if(len>0){
-    const nx=-dz/len,nz=dx/len;
-    [[x1,z1],[x2,z2]].forEach(([px,pz])=>{
-      const tg=new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(px+nx*tickLen,y,pz+nz*tickLen),
-        new THREE.Vector3(px-nx*tickLen,y,pz-nz*tickLen)
-      ]);
-      const tl=new THREE.Line(tg,mat);tl.userData.rm=true;sc2.add(tl);
-    });
-  }
-  const mx=(x1+x2)/2,mz=(z1+z2)/2;
-  addLabel3D(cid,label,mx,y+0.12,mz,col===0xf0a500?'#111111':'#6aaaf8');
 }
 
 function addPipHole3D(cid,wall,hPos,dn,yH,Lo,lo,H,e,ef){
@@ -1138,317 +1104,14 @@ function addPipHole3D(cid,wall,hPos,dn,yH,Lo,lo,H,e,ef){
   addLabel3D(cid,'DN'+(dn),x*1.15,yy+r+0.08,z*1.15,'#6aaaf8');
 }
 
-// ============================================================
-// DRAWERS 3D — AMÉLIORÉS
-// ============================================================
-var D3={
-  reg(){
-    const cid='reg-3d';clrObjs(cid);
-    const L=gv('reg-L')/100,l=gv('reg-l')/100,H=gv('reg-H')/100;
-    const e=gv('reg-e')/100,ef=gv('reg-ef')/100;
-    const ed=(gv('reg-ed')||gv('reg-e')||15)/100;
-    const Lo=L+2*e,lo=l+2*e;
-    const coverType=gc('reg-cov');
-
-    // RADIER (fond)
-    box3D(cid,0,ef/2,0,Lo,ef,lo,0x5a4a30);
-
-    // MURS (4 parois)
-    const sc2=S.scenes[cid];if(!sc2)return;
-    const wallMat=new THREE.MeshPhongMaterial({color:0x8b7050,transparent:true,opacity:.82});
-    [[0,H/2+ef,lo/2-e/2,Lo,H,e],[0,H/2+ef,-(lo/2-e/2),Lo,H,e],
-     [Lo/2-e/2,H/2+ef,0,e,H,l],[-(Lo/2-e/2),H/2+ef,0,e,H,l]].forEach(function(p){
-      const g=new THREE.BoxGeometry(p[3],p[4],p[5]);
-      const m=new THREE.Mesh(g,wallMat);m.position.set(p[0],p[1],p[2]);m.userData.rm=true;sc2.add(m);
-    });
-
-    // DALLE DE COUVERTURE (Lo×lo — MÊMES DIMENSIONS EXTÉRIEURES)
-    if(coverType!=='open'){
-      const dalleY=H+ef+ed/2;
-      box3D(cid,0,dalleY,0,Lo,ed,lo,0x8090a8);
-
-      // TAMPON au centre de la dalle
-      if(coverType==='tampon'){
-        const tt=gc('reg-ttype')||'r850';
-        const to=tampOpen(tt),of=regOff();
-        plate3D(cid,to.circ,to.w/100,to.w/100,of.x/100,H+ef+ed+.014,of.y/100);
-        addLabel3D(cid,'Tampon D400',of.x/100,H+ef+ed+0.12,of.y/100,'#aaaaaa');
-      }
-      addLabel3D(cid,'Dalle Lo='+Math.round(Lo*100)+'×lo='+Math.round(lo*100)+' cm',0,H+ef+ed+0.2,lo/2+0.1,'#5d5d5a');
-      addLabel3D(cid,'ed='+Math.round(ed*100)+'cm',Lo/2+0.15,H+ef+ed/2,0,'#5d5d5a');
-    }
-
-    // ARMATURE SKELETON
-    box3D(cid,0,H/2+ef,0,L-.04,H,l-.04,0xe74c3c,true);
-
-    // LABELS DIMENSIONS CLÉS
-    addLabel3D(cid,'L int='+Math.round(L*100)+'cm',0,H+ef+0.08,-lo/2-0.12,'#111111');
-    addLabel3D(cid,'Lo ext='+Math.round(Lo*100)+'cm',0,H+ef+0.08,lo/2+0.12,'#333333');
-    addLabel3D(cid,'H='+Math.round(H*100)+'cm',Lo/2+0.18,H/2+ef,0,'#333333');
-    addLabel3D(cid,'e='+Math.round(e*100)+'cm',-Lo/2-0.15,H/2+ef,0,'#5d5d5a');
-    addLabel3D(cid,'ef='+Math.round(ef*100)+'cm',0,ef/2,lo/2+0.12,'#5d5d5a');
-
-    // PASSAGES TUYAUX
-    const nh=S.holes.reg||2;
-    const wallNames=['F','B','R','L'];
-    for(let i=1;i<=nh;i++){
-      const wEl=document.getElementById('reg-h'+i+'w');
-      const dEl=document.getElementById('reg-h'+i+'d');
-      const hEl=document.getElementById('reg-h'+i+'h');
-      const wIdx=wEl?wEl.selectedIndex:0;
-      const dn=dEl?parseInt(dEl.value.replace('DN',''))||200:200;
-      const yH=hEl?parseFloat(hEl.value)||0:20;
-      const hPos=0;
-      addPipHole3D(cid,wallNames[wIdx],hPos,dn,yH,Lo,lo,H,e,ef);
-    }
-  },
-  tamp(){
-    const cid='tamp-3d';clrObjs(cid);
-    const L=gv('tamp-L')/100,l=gv('tamp-l')/100,H=gv('tamp-H')/100,e=gv('tamp-e')/100;
-    box3D(cid,0,H/2,l/2-e/2,L,H,e,0x7a7060);box3D(cid,0,H/2,-(l/2-e/2),L,H,e,0x7a7060);
-    box3D(cid,L/2-e/2,H/2,0,e,H,l-2*e,0x6a6050);box3D(cid,-(L/2-e/2),H/2,0,e,H,l-2*e,0x6a6050);
-    plate3D(cid,false,.85,.85,0,H+.014,0);
-    addLabel3D(cid,'Tampon fonte 850×850',0,H+0.15,0,'#aaaaaa');
-    addLabel3D(cid,'L='+Math.round(L*100)+'cm',0,H+0.28,l/2+0.1,'#111111');
-    addLabel3D(cid,'H='+Math.round(H*100)+'cm',L/2+0.18,H/2,0,'#333333');
-    if(S.hands>=2){cyl3D(cid,L*.25,H/2,0,.018,H*.8,0xe74c3c);cyl3D(cid,-L*.25,H/2,0,.018,H*.8,0xe74c3c);}
-    if(S.hands>=4){cyl3D(cid,0,H/2,l*.25,.018,H*.8,0xe74c3c);cyl3D(cid,0,H/2,-l*.25,.018,H*.8,0xe74c3c);}
-  },
-  boit(){
-    const cid='boit-3d';clrObjs(cid);
-    const L=gv('boit-L')/100,l=gv('boit-l')/100,H=gv('boit-H')/100,e=gv('boit-e')/100;
-    const Lo=L+2*e,lo=l+2*e;
-    boxWalls(cid,L,l,H,e,e,0x607080,0x506070,0x405060);
-    addLabel3D(cid,'L='+Math.round(L*100)+'cm',0,H+e+0.18,lo/2+0.08,'#111111');
-    addLabel3D(cid,'H='+Math.round(H*100)+'cm',Lo/2+0.15,H/2+e,0,'#333333');
-    const nh=S.holes.boit||1;
-    const wallNames=['F','B','R','L'];
-    for(let i=1;i<=nh;i++){
-      const wEl=document.getElementById('boit-h'+i+'w');
-      const dEl=document.getElementById('boit-h'+i+'d');
-      const hEl=document.getElementById('boit-h'+i+'h');
-      const wIdx=wEl?wEl.selectedIndex:0;
-      const dn=dEl?parseInt(dEl.value.replace('DN',''))||200:200;
-      const yH=hEl?parseFloat(hEl.value)||0:20;
-      addPipHole3D(cid,wallNames[wIdx],0,dn,yH,Lo,lo,H,e,e);
-    }
-  },
-  resR(){
-    const cid='resR-3d';clrObjs(cid);
-    const L=gv('resR-L'),l=gv('resR-l'),H=gv('resR-H'),e=gv('resR-e')/100,ef=gv('resR-ef')/100;
-    const Lo=L+2*e,lo=l+2*e;
-    // RADIER (fond avec épaisseur visible)
-    box3D(cid,0,ef/2,0,Lo,ef,lo,0x2a5070);
-    // MURS (transparents pour voir intérieur)
-    const sc3=S.scenes[cid];if(!sc3)return;
-    const wallMat=new THREE.MeshPhongMaterial({color:0x4a7a9a,transparent:true,opacity:.75});
-    [[0,H/2+ef,lo/2-e/2,Lo,H,e],[0,H/2+ef,-(lo/2-e/2),Lo,H,e],
-     [Lo/2-e/2,H/2+ef,0,e,H,l],[-(Lo/2-e/2),H/2+ef,0,e,H,l]].forEach(([x,y,z,w,h,d])=>{
-      const g=new THREE.BoxGeometry(w,h,d);const mesh=new THREE.Mesh(g,wallMat);
-      mesh.position.set(x,y,z);mesh.userData.rm=true;sc3.add(mesh);
-    });
-    // DALLE COUVERTURE ou OUVERTE
-    const top=gc('resR-top');
-    if(top==='dalle'){
-      const es=gv('resR-es')/100;
-      // dalle avec ouverture de visite
-      box3D(cid,0,H+ef+es/2,0,Lo,es,lo,0x3a6a8a);
-      box3D(cid,0,H+ef+es/2,0,.6,.04,.6,0x111111); // trappe
-      addLabel3D(cid,'Dalle e='+Math.round(es*100)+'cm',0,H+ef+es+.15,0,'#5d5d5a');
-    }
-    // ARMATURE SKELETON
-    box3D(cid,0,H/2+ef,0,L-.06,H,l-.06,0xe74c3c,true);
-    // LABELS
-    addLabel3D(cid,'L='+L+'m',0,H+ef+.25,lo/2+.12,'#111111');
-    addLabel3D(cid,'l='+l+'m',Lo/2+.22,H/2+ef,0,'#111111');
-    addLabel3D(cid,'H='+H+'m',Lo/2+.22,H/2+ef,lo/2+.18,'#333333');
-    addLabel3D(cid,'e='+Math.round(e*100)+'cm',-Lo/2-.2,H/2+ef,0,'#5d5d5a');
-    addLabel3D(cid,'ef='+Math.round(ef*100)+'cm',0,ef/2,lo/2+.15,'#5d5d5a');
-    const cap=(L*l*H).toFixed(2);
-    addLabel3D(cid,'Cap: '+cap+' m³',0,.12,0,'#2ecc71');
-  },
-  resC(){
-    const cid='resC-3d';clrObjs(cid);
-    const D=gv('resC-D'),H=gv('resC-H'),e=gv('resC-e')/100,ef=gv('resC-ef')/100;
-    const Rext=D/2+e;const sc2=S.scenes[cid];if(!sc2)return;
-    const g=new THREE.CylinderGeometry(Rext,Rext,H,48,1,true);
-    const mat=new THREE.MeshPhongMaterial({color:0x4a7a9a,side:THREE.DoubleSide,transparent:true,opacity:.72});
-    const mesh=new THREE.Mesh(g,mat);mesh.position.set(0,H/2+ef,0);mesh.userData.rm=true;sc2.add(mesh);
-    cyl3D(cid,0,ef/2,0,Rext,ef,0x2a5a7a);
-    for(let i=0;i<5;i++)ring3D(cid,D/2+e/2,ef+(i+.5)*H/5,0xe74c3c);
-    addLabel3D(cid,'D='+D+'m',Rext+0.15,H/2+ef,0,'#111111');
-    addLabel3D(cid,'H='+H+'m',0,H+ef+0.18,0,'#333333');
-    addLabel3D(cid,'e='+Math.round(e*100)+'cm',0,ef+0.08,Rext+0.1,'#5d5d5a');
-    const cap=(Math.PI*(D/2)*(D/2)*H).toFixed(2);
-    addLabel3D(cid,'Cap: '+cap+' m³',0,0.08,0,'#2ecc71');
-  },
-  dall(){
-    const cid='dall-3d';clrObjs(cid);
-    const L=gv('dall-L'),l=gv('dall-l'),e=gv('dall-e')/100;
-    box3D(cid,0,e/2,0,L,e,l,0x8090a8);
-    const sc2=S.scenes[cid];if(!sc2)return;
-    // lignes ∥ l (espacées sur L) : principales si l est le sens court
-    const pr=l<=L,xs=step3(pr?'dall-xs':'dall-ys',15),ys=step3(pr?'dall-ys':'dall-xs',20),cx=pr?0xe74c3c:0x3498db,cy=pr?0x3498db:0xe74c3c;
-    for(let x=-L/2;x<L/2;x+=xs){const g=new THREE.BoxGeometry(.007,.004,l);const m=new THREE.MeshBasicMaterial({color:cx});const me=new THREE.Mesh(g,m);me.position.set(x,e+.003,0);me.userData.rm=true;sc2.add(me);}
-    for(let z=-l/2;z<l/2;z+=ys){const g=new THREE.BoxGeometry(L,.004,.007);const m=new THREE.MeshBasicMaterial({color:cy});const me=new THREE.Mesh(g,m);me.position.set(0,e+.006,z);me.userData.rm=true;sc2.add(me);}
-    addLabel3D(cid,'L='+L+'m',0,e+0.12,l/2+0.08,'#111111');
-    addLabel3D(cid,'l='+l+'m',L/2+0.12,e/2,0,'#111111');
-    addLabel3D(cid,'e='+Math.round(e*100)+'cm',0,e+0.12,-l/2-0.1,'#5d5d5a');
-  },
-  cham(){
-    const cid='cham-3d';clrObjs(cid);
-    const L=gv('cham-L'),l=gv('cham-l'),H=gv('cham-H'),e=gv('cham-e')/100;
-    const Lo=L+2*e,lo=l+2*e;
-    boxWalls(cid,L,l,H,e,e,0x7a6a9a,0x6a5a8a,0x5a4a7a);
-    if(gc('cham-top')==='dalle')box3D(cid,0,H+e+e/2,0,Lo,e,lo,0x6a5a8a);
-    addLabel3D(cid,'L='+L+'m',0,H+e+0.2,lo/2+0.1,'#111111');
-    addLabel3D(cid,'l='+l+'m',Lo/2+0.18,H/2+e,0,'#111111');
-    addLabel3D(cid,'H='+H+'m',Lo/2+0.18,H/2+e,lo/2+0.12,'#333333');
-    const nh=S.holes.cham||2;
-    const wallNames=['F','B','R','L'];
-    for(let i=1;i<=nh;i++){
-      const wEl=document.getElementById('cham-h'+i+'w');
-      const dEl=document.getElementById('cham-h'+i+'d');
-      const hEl=document.getElementById('cham-h'+i+'h');
-      const wIdx=wEl?wEl.selectedIndex:0;
-      const dn=dEl?parseInt(dEl.value.replace('DN',''))||200:200;
-      const yH=hEl?parseFloat(hEl.value)||0:20;
-      addPipHole3D(cid,wallNames[wIdx],0,dn,yH,Lo,lo,H,e,e);
-    }
-  },
-  dtamp(){
-    const cid='dtamp-3d';clrObjs(cid);
-    const L=gv('dt-L')/100,l=gv('dt-l')/100,e=gv('dt-e')/100;
-    if(!L||!l||!e)return;
-    const sc2=S.scenes[cid];if(!sc2)return;
-    const cov=S.cover/1000;
-    const td=getDTDims();const tW=td.w/100,tH=td.h/100;
-    const tcx=(S.dtPos==='o'?gv('dt-ox')/100:0);
-    const tcz=(S.dtPos==='o'?gv('dt-oy')/100:0);
-    // dalle
-    const geo=new THREE.BoxGeometry(L,e,l);
-    const mat=new THREE.MeshPhongMaterial({color:0xc0b89a,transparent:true,opacity:.88});
-    const mesh=new THREE.Mesh(geo,mat);mesh.position.set(0,e/2,0);mesh.userData.rm=true;sc2.add(mesh);
-    // tampon fonte
-    if(td.type==='circ'){
-      const tg=new THREE.CylinderGeometry(tW/2,tW/2,.026,48);
-      const tm=new THREE.MeshStandardMaterial({color:0x222222,metalness:.8,roughness:.3});
-      const t3=new THREE.Mesh(tg,tm);t3.position.set(tcx,e+.013,tcz);t3.userData.rm=true;sc2.add(t3);
-      const fg=new THREE.TorusGeometry(tW/2+.012,.016,8,48);
-      const fm=new THREE.MeshPhongMaterial({color:0x3a3a3a});
-      const f3=new THREE.Mesh(fg,fm);f3.rotation.x=Math.PI/2;f3.position.set(tcx,e+.012,tcz);f3.userData.rm=true;sc2.add(f3);
-    } else {
-      const tg=new THREE.BoxGeometry(tW,.026,tH);
-      const tm=new THREE.MeshPhongMaterial({color:0x222222});
-      const t3=new THREE.Mesh(tg,tm);t3.position.set(tcx,e+.013,tcz);t3.userData.rm=true;sc2.add(t3);
-    }
-    // rebar grid
-    const mSv=step3('dt-ms',15),rSv=step3('dt-rs',20);
-    for(let z=-l/2+cov;z<l/2-cov;z+=mSv){
-      const g=new THREE.BoxGeometry(L-.02,.005,.005);
-      const m=new THREE.MeshBasicMaterial({color:0xe74c3c});
-      const me=new THREE.Mesh(g,m);me.position.set(0,e-cov,z);me.userData.rm=true;sc2.add(me);
-    }
-    for(let x=-L/2+cov;x<L/2-cov;x+=rSv){
-      const g=new THREE.BoxGeometry(.005,.005,l-.02);
-      const m=new THREE.MeshBasicMaterial({color:0x3498db});
-      const me=new THREE.Mesh(g,m);me.position.set(x,e-cov-.007,0);me.userData.rm=true;sc2.add(me);
-    }
-    // levage holes
-    if(S.dtLev>=2){
-      const off=.06;
-      [[-L/2+off,-l/2+off],[L/2-off,l/2-off],[L/2-off,-l/2+off],[-L/2+off,l/2-off]].slice(0,S.dtLev).forEach(([hx,hz])=>{
-        const g=new THREE.CylinderGeometry(.012,.012,e+.02,12);
-        const m=new THREE.MeshBasicMaterial({color:0x888888});
-        const me=new THREE.Mesh(g,m);me.position.set(hx,e/2,hz);me.userData.rm=true;sc2.add(me);
-      });
-    }
-    updDTPrev();
-    // labels
-    addLabel3D(cid,'L='+Math.round(L*100)+'cm',0,e+0.14,l/2+0.1,'#111111');
-    addLabel3D(cid,'l='+Math.round(l*100)+'cm',L/2+0.14,e/2,0,'#111111');
-    addLabel3D(cid,'e='+Math.round(e*100)+'cm',-L/2-0.16,e/2,0,'#5d5d5a');
-    const tdlbl=td.type==='circ'?'Ø'+Math.round(td.w*10)+'mm':'R'+Math.round(td.w*10)+'×'+Math.round(td.h*10)+'mm';
-    addLabel3D(cid,'Tampon '+tdlbl,tcx,e+0.08,tcz,'#aaaaaa');
-    },
-  bsn(){
-    const cid='bsn-3d';clrObjs(cid);
-    const L=gv('bsn-L'),l=gv('bsn-l'),H=gv('bsn-H'),e=gv('bsn-e')/100,ef=gv('bsn-ef')/100;
-    const Lo=L+2*e,lo=l+2*e;
-    boxWalls(cid,L,l,H,e,ef,0x4a8a6a,0x3a7a5a,0x2a6a4a);
-    // cloisons intérieures
-    for(let i=1;i<=S.iwCount;i++){
-      const ew=(parseFloat(document.getElementById('bsn-iw'+i+'e')?.value)||20)/100;
-      const dir=document.getElementById('bsn-iw'+i+'d')?.value||'T';
-      const D=dir==='T'?L:l,pos=i*(D/(S.iwCount+1))-D/2,o=Math.min(H-.05,gv('bsn-iw'+i+'o')/100),h=H-o;
-      if(dir==='T')box3D(cid,pos,o+h/2+ef,0,ew,h,l,0x5aaa7a);
-      else box3D(cid,0,o+h/2+ef,pos,L,h,ew,0x5aaa7a);
-    }
-    const tp=gc('bsn-top'),es=gv('bsn-es')/100;
-    if(tp!=='open'){
-      box3D(cid,0,H+ef+es/2,0,Lo,es,lo,0x6aa58a);
-      if(tp==='tampon'){const n=S.iwCount+1,tr=(document.getElementById('bsn-iw1d')||{}).value!=='L';
-        for(let k=0;k<n;k++){const u=(k+.5)/n-.5;plate3D(cid,false,.85,.85,tr?u*L:0,H+ef+es+.014,tr?0:u*l);}}
-    }
-    // labels dimensions
-    addLabel3D(cid,'L='+L+'m',0,H+ef+0.22,lo/2+0.12,'#111111');
-    addLabel3D(cid,'l='+l+'m',Lo/2+0.2,H/2+ef,0,'#111111');
-    addLabel3D(cid,'H='+H+'m',Lo/2+0.2,H/2+ef,lo/2+0.15,'#333333');
-    addLabel3D(cid,'e='+Math.round(e*100)+'cm',-Lo/2-0.18,H/2+ef,0,'#5d5d5a');
-    addLabel3D(cid,'ef='+Math.round(ef*100)+'cm',0,ef/2,lo/2+0.12,'#5d5d5a');
-    const cap=(L*l*H).toFixed(2);
-    addLabel3D(cid,'V='+cap+' m³',0,0.1,0,'#2ecc71');
-    // passages tuyaux
-    const nh=S.holes.bsn||2;
-    const wallNames=['F','B','R','L'];
-    for(let i=1;i<=nh;i++){
-      const wEl=document.getElementById('bsn-h'+i+'w');
-      const dEl=document.getElementById('bsn-h'+i+'d');
-      const hEl=document.getElementById('bsn-h'+i+'h');
-      const wIdx=wEl?wEl.selectedIndex:0;
-      const dn=dEl?parseInt(dEl.value.replace('DN',''))||300:300;
-      const yH=hEl?parseFloat(hEl.value)||0:20;
-      const hPos=wIdx<2?(i%2===0?L/4:-L/4):(i%2===0?l/4:-l/4);
-      addPipHole3D(cid,wallNames[wIdx],hPos,dn,yH,Lo,lo,H,e,ef);
-    }
-  },
-};
-
-function get3DRadius(sec){
-  // Dynamic radius based on actual dims
-  const dm={
-    resR:()=>Math.max(gv('resR-L'),gv('resR-l'),gv('resR-H'))*1.8+2,
-    resC:()=>gv('resC-D')*2+2,
-    bsn:()=>Math.max(gv('bsn-L'),gv('bsn-l'))*1.4+3,
-    cham:()=>Math.max(gv('cham-L'),gv('cham-l'),gv('cham-H'))*1.6+2,
-    seml:()=>gv('seml-L')*0.8+2,
-    puis:()=>Math.max(gv('puis-L'),gv('puis-l'))/100*1.5+3,
-    dall:()=>Math.max(gv('dall-L'),gv('dall-l'))*1.2+2,
-    poteau:()=>gv('pot-Hl')*1.2+2,
-  };
-  if(dm[sec])try{const r=dm[sec]();return Math.max(3,Math.min(18,r));}catch(e){}
-  const fixed={'reg':4,'tamp':3.5,'boit':3.5,'dtamp':3};
-  return fixed[sec]||4.5;
-}
-function upd3d(sec){
-  const cid=sec+'-3d',con=document.getElementById(cid);
-  if(!con||!con.clientWidth){if(sec==='dtamp')updDTPrev();return;} // page fermée : dessinée à l'ouverture
-  if(!init3D(cid,get3DRadius(sec))){if(sec==='dtamp')updDTPrev();return;}
-  if(D3[sec])D3[sec]();
-  // cadrage : boîte englobante de l'ouvrage (sans les étiquettes)
-  const bx=new THREE.Box3(),ch=S.scenes[cid].children.filter(o=>o.userData.rm);
-  ch.forEach(o=>{if(!o.isSprite)bx.expandByObject(o);});
-  if(bx.isEmpty())return;
-  const R=bx.getSize(new THREE.Vector3()).length()/2;
-  ch.forEach(o=>{if(o.isSprite)o.scale.set(R*1.05,R*.21,1);});
-  S.fit[cid]((bx.min.y+bx.max.y)/2,R*3);
-}
-const step3=(id,def)=>Math.max(.03,(gv(id)||def)/100); // espacement vide ou nul : pas de boucle infinie
+// une seule vue 3D, vivante : acier.js la redessine à chaque saisie dans la page ouverte
+function upd3d(sec){if(sec==='dtamp')updDTPrev();if(window.ACIER)ACIER.file(sec);}
 function init3DFor(sec){upd3d(sec);}
 
 // ============================================================
 // DALLE + TAMPON — CALCUL COMPLET
 // ============================================================
+function dtCh(L,l,cov,sp,op){return chPos(L,l,op,barPos(L,cov,sp),barPos(l,cov,sp));}
 function doCalcDT(){
   if(!okInputs('dtamp'))return;
   const L=gv('dt-L'),l=gv('dt-l'),e=gv('dt-e');
@@ -1469,47 +1132,39 @@ function doCalcDT(){
   const allRows=[];
 
   // --- BARRES PRINCIPALES (sens L) --- position-based
-  const nbMTot=Math.floor((l-2*cov)/mS+1e-9)+1;
   let nbMFull=0,nbMInterr=0;
-  for(let i=0;i<nbMTot;i++){
-    const y=cov+i*mS;
-    if(Math.abs(y-tampCY)<tampRY) nbMInterr++; else nbMFull++;
-  }
+  barPos(l,cov,mS).forEach(y=>{if(Math.abs(y-tampCY)<tampRY) nbMInterr++; else nbMFull++;});
   const lenMFull=withLap((L-2*cov)/100+2*hookLen(mD,S.hookType),mD,bl,lz);
   const kgMFull=wt(mD,nbMFull*nap*lenMFull);
-  if(nbMFull>0) allRows.push({elem:'Barres princ. Ø'+mD+' (complètes)',d:mD,nb:nbMFull*nap,len:lenMFull,kg:kgMFull,det:'Traversent toute la dalle'});
+  if(nbMFull>0) allRows.push({elem:'Barres princ. Ø'+mD+' (complètes)',d:mD,nb:nbMFull*nap,len:lenMFull,kg:kgMFull,det:'Traversent toute la dalle',key:'dal.x',sh:['U',hk(mD),L-2*cov,hk(mD)]});
 
-  const dLeft=Math.max(0,tampCX-tampRX-cov)/100;
-  const dRight=Math.max(0,L-(tampCX+tampRX)-cov)/100;
+  const dLeft=Math.max(0,tampCX-tampRX-2*cov)/100;
+  const dRight=Math.max(0,L-(tampCX+tampRX)-2*cov)/100;
   const lenML=dLeft+2*hookLen(mD,S.hookType);
   const lenMR=dRight+2*hookLen(mD,S.hookType);
   if(nbMInterr>0){
     const kgML=wt(mD,nbMInterr*nap*lenML);
     const kgMR=wt(mD,nbMInterr*nap*lenMR);
-    allRows.push({elem:'Barres princ. Ø'+mD+' côté gauche (interrompues)',d:mD,nb:nbMInterr*nap,len:lenML,kg:kgML,det:nbMInterr+' barres — tronçon gauche, crochet aux 2 bouts'});
-    allRows.push({elem:'Barres princ. Ø'+mD+' côté droit (interrompues)',d:mD,nb:nbMInterr*nap,len:lenMR,kg:kgMR,det:nbMInterr+' barres — tronçon droit, crochet aux 2 bouts'});
+    allRows.push({elem:'Barres princ. Ø'+mD+' côté gauche (interrompues)',d:mD,nb:nbMInterr*nap,len:lenML,kg:kgML,det:nbMInterr+' barres — tronçon gauche, crochet aux 2 bouts',key:'dal.xl',sh:['U',hk(mD),dLeft*100,hk(mD)]});
+    allRows.push({elem:'Barres princ. Ø'+mD+' côté droit (interrompues)',d:mD,nb:nbMInterr*nap,len:lenMR,kg:kgMR,det:nbMInterr+' barres — tronçon droit, crochet aux 2 bouts',key:'dal.xr',sh:['U',hk(mD),dRight*100,hk(mD)]});
   }
 
   // --- BARRES RÉPARTITION (sens l) --- position-based
-  const nbRTot=Math.floor((L-2*cov)/rS+1e-9)+1;
   let nbRFull=0,nbRInterr=0;
-  for(let i=0;i<nbRTot;i++){
-    const x=cov+i*rS;
-    if(Math.abs(x-tampCX)<tampRX) nbRInterr++; else nbRFull++;
-  }
+  barPos(L,cov,rS).forEach(x=>{if(Math.abs(x-tampCX)<tampRX) nbRInterr++; else nbRFull++;});
   const lenRFull=withLap((l-2*cov)/100+2*hookLen(rD,S.hookType),rD,bl,lz);
   const kgRFull=wt(rD,nbRFull*nap*lenRFull);
-  if(nbRFull>0) allRows.push({elem:'Barres répart. Ø'+rD+' (complètes)',d:rD,nb:nbRFull*nap,len:lenRFull,kg:kgRFull});
+  if(nbRFull>0) allRows.push({elem:'Barres répart. Ø'+rD+' (complètes)',d:rD,nb:nbRFull*nap,len:lenRFull,kg:kgRFull,key:'dal.y',sh:['U',hk(rD),l-2*cov,hk(rD)]});
 
-  const dTop=Math.max(0,tampCY-tampRY-cov)/100;
-  const dBot=Math.max(0,l-(tampCY+tampRY)-cov)/100;
+  const dTop=Math.max(0,tampCY-tampRY-2*cov)/100;
+  const dBot=Math.max(0,l-(tampCY+tampRY)-2*cov)/100;
   const lenRT=dTop+2*hookLen(rD,S.hookType);
   const lenRB=dBot+2*hookLen(rD,S.hookType);
   if(nbRInterr>0){
     const kgRT=wt(rD,nbRInterr*nap*lenRT);
     const kgRB=wt(rD,nbRInterr*nap*lenRB);
-    allRows.push({elem:'Barres répart. Ø'+rD+' côté haut',d:rD,nb:nbRInterr*nap,len:lenRT,kg:kgRT});
-    allRows.push({elem:'Barres répart. Ø'+rD+' côté bas',d:rD,nb:nbRInterr*nap,len:lenRB,kg:kgRB});
+    allRows.push({elem:'Barres répart. Ø'+rD+' côté haut',d:rD,nb:nbRInterr*nap,len:lenRT,kg:kgRT,key:'dal.yl',sh:['U',hk(rD),dTop*100,hk(rD)]});
+    allRows.push({elem:'Barres répart. Ø'+rD+' côté bas',d:rD,nb:nbRInterr*nap,len:lenRB,kg:kgRB,key:'dal.yr',sh:['U',hk(rD),dBot*100,hk(rD)]});
   }
 
   // --- RENFORT autour du tampon ---
@@ -1520,16 +1175,14 @@ function doCalcDT(){
     const lenRenY=renfLen(tH,tampCY,l,cov,extAncr*100,rnD); // barre parallèle à l
     const kgRenX=wt(rnD,rnNb*nap*lenRenX);
     const kgRenY=wt(rnD,rnNb*nap*lenRenY);
-    allRows.push({elem:'Renfort tampon Ø'+rnD+' — sens L (×'+rnNb+')',d:rnD,nb:rnNb*nap,len:lenRenX,kg:kgRenX,det:'Dépassement '+Math.round(extAncr*100)+'cm, limité au bord de la dalle'});
-    allRows.push({elem:'Renfort tampon Ø'+rnD+' — sens l (×'+rnNb+')',d:rnD,nb:rnNb*nap,len:lenRenY,kg:kgRenY,det:'Encadrement complet du tampon'});
+    allRows.push({elem:'Renfort tampon Ø'+rnD+' — sens L (×'+rnNb+')',d:rnD,nb:rnNb*nap,len:lenRenX,kg:kgRenX,det:'Dépassement '+Math.round(extAncr*100)+'cm, limité au bord de la dalle',key:'dal.rx',sh:renfSh(tW,tampCX,L,cov,extAncr*100,rnD)});
+    allRows.push({elem:'Renfort tampon Ø'+rnD+' — sens l (×'+rnNb+')',d:rnD,nb:rnNb*nap,len:lenRenY,kg:kgRenY,det:'Encadrement complet du tampon',key:'dal.ry',sh:renfSh(tH,tampCY,l,cov,extAncr*100,rnD)});
   }
 
   // --- CHAISES si 2 nappes ---
   if(nap===2){
     const chD=gi('dt-chd')||8,chSp=gv('dt-chs')||50;
-    const nbCh=(Math.floor((L-2*cov)/chSp+1e-9)+1)*(Math.floor((l-2*cov)/chSp+1e-9)+1);
-    const lenCh=(e-S.cover/10*2)/100*2.5;
-    allRows.push({elem:'Chaises Ø'+chD,d:chD,nb:nbCh,len:lenCh,kg:wt(chD,nbCh*lenCh),det:nbCh+' chaises'});
+    allRows.push(chRow('Nappes','dal.ch',dtCh(L,l,cov,chSp,{x:tampCX,y:tampCY,w:tW,h:tH}),chH(e,cov,mD,rD),chD));
   }
 
   const totalSteel=allRows.reduce((s,r)=>s+r.kg,0);
@@ -1577,18 +1230,16 @@ function drawDTFerraillage(L,l,e,cov,mD,mS,rD,rS,td,nap,tcx,tcy,trx,try2){
     ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.strokeRect(tx-trxs,ty2-trys,trxs*2,trys*2);
   }
   // barres principales (sens L — horizontales)
-  const nbMTot=Math.floor((l-2*cov)/mS+1e-9)+1;
-  for(let i=0;i<nbMTot;i++){
-    const y=oy+(cov+i*mS)*sc;
-    const barY=cov+i*mS;
+  for(const barY of barPos(l,cov,mS)){
+    const y=oy+barY*sc;
     const inZone=Math.abs(barY-tcy)<try2;
     ctx.lineWidth=inZone?1.5:1.8;
     if(!inZone){
-      ctx.strokeStyle='#e74c3c';
+      ctx.strokeStyle='#00707a';
       ctx.beginPath();ctx.moveTo(ox+cov*sc,y);ctx.lineTo(ox+(L-cov)*sc,y);ctx.stroke();
     } else {
       // tronçon gauche
-      ctx.strokeStyle='#e74c3c';
+      ctx.strokeStyle='#00707a';
       let xEndL,xStartR;
       if(td.type==='circ'){
         const dy=barY-tcy;
@@ -1596,22 +1247,20 @@ function drawDTFerraillage(L,l,e,cov,mD,mS,rD,rS,td,nap,tcx,tcy,trx,try2){
         xEndL=ox+(tcx-dx)*sc; xStartR=ox+(tcx+dx)*sc;
       } else {xEndL=ox+(tcx-trx)*sc; xStartR=ox+(tcx+trx)*sc;}
       if(xEndL>ox+cov*sc+3){ctx.beginPath();ctx.moveTo(ox+cov*sc,y);ctx.lineTo(xEndL,y);ctx.stroke();
-        ctx.beginPath();ctx.arc(xEndL,y,3,0,Math.PI*2);ctx.fillStyle='#e74c3c';ctx.fill();}
-      if(xStartR<ox+(L-cov)*sc-3){ctx.strokeStyle='#e74c3c';ctx.beginPath();ctx.moveTo(xStartR,y);ctx.lineTo(ox+(L-cov)*sc,y);ctx.stroke();
-        ctx.beginPath();ctx.arc(xStartR,y,3,0,Math.PI*2);ctx.fillStyle='#c0392b';ctx.fill();}
+        ctx.beginPath();ctx.arc(xEndL,y,3,0,Math.PI*2);ctx.fillStyle='#00707a';ctx.fill();}
+      if(xStartR<ox+(L-cov)*sc-3){ctx.strokeStyle='#00707a';ctx.beginPath();ctx.moveTo(xStartR,y);ctx.lineTo(ox+(L-cov)*sc,y);ctx.stroke();
+        ctx.beginPath();ctx.arc(xStartR,y,3,0,Math.PI*2);ctx.fillStyle='#00707a';ctx.fill();}
     }
   }
   // barres répartition (sens l — verticales)
-  const nbRTot=Math.floor((L-2*cov)/rS+1e-9)+1;
-  for(let i=0;i<nbRTot;i++){
-    const x=ox+(cov+i*rS)*sc;
-    const barX=cov+i*rS;
+  for(const barX of barPos(L,cov,rS)){
+    const x=ox+barX*sc;
     const inZone=Math.abs(barX-tcx)<trx;
     if(!inZone){
-      ctx.strokeStyle='#3498db';ctx.lineWidth=1.5;
+      ctx.strokeStyle='#7a5c00';ctx.lineWidth=1.5;
       ctx.beginPath();ctx.moveTo(x,oy+cov*sc);ctx.lineTo(x,oy+(l-cov)*sc);ctx.stroke();
     } else {
-      ctx.strokeStyle='#3498db';ctx.lineWidth=1.4;
+      ctx.strokeStyle='#7a5c00';ctx.lineWidth=1.4;
       let yEndT,yStartB;
       if(td.type==='circ'){
         const dx=barX-tcx;
@@ -1624,7 +1273,7 @@ function drawDTFerraillage(L,l,e,cov,mD,mS,rD,rS,td,nap,tcx,tcy,trx,try2){
   }
   // renfort
   if(S.dtRen){
-    ctx.strokeStyle='#2ecc71';ctx.lineWidth=2.2;ctx.setLineDash([6,3]);
+    ctx.strokeStyle='#ad1457';ctx.lineWidth=2.2;ctx.setLineDash([6,3]);
     const ext=Math.max(30,lappLen(gi('dt-rend'),S.lappZone)*100)*sc;
     const nb=gi('dt-rennb');
     const x1=Math.max(ox+cov*sc,tx-trxs-ext),x2=Math.min(ox+(L-cov)*sc,tx+trxs+ext),y1=Math.max(oy+cov*sc,ty2-trys-ext),y2=Math.min(oy+(l-cov)*sc,ty2+trys+ext);
@@ -1651,8 +1300,8 @@ function drawDTFerraillage(L,l,e,cov,mD,mS,rD,rS,td,nap,tcx,tcy,trx,try2){
   ctx.save();ctx.translate(ox+L*sc+18,oy+l*sc/2);ctx.rotate(Math.PI/2);ctx.fillText(l+' cm',0,0);ctx.restore();
   // legend
   const lx=ox,ly=oy+l*sc+33;
-  [[`Ø${mD} t=${mS}cm (princ.)`,'#e74c3c'],[`Ø${rD} t=${rS}cm (répart.)`,'#3498db'],
-   S.dtRen?[`Ø${gi('dt-rend')} renfort tampon`,'#2ecc71']:null
+  [[`Ø${mD} t=${mS}cm (princ.)`,'#00707a'],[`Ø${rD} t=${rS}cm (répart.)`,'#7a5c00'],
+   S.dtRen?[`Ø${gi('dt-rend')} renfort tampon`,'#ad1457']:null
   ].filter(Boolean).forEach((it,i)=>{
     ctx.fillStyle=it[1];ctx.fillRect(lx+i*185,ly,12,7);
     ctx.fillStyle='#333';ctx.font='9px Plex Ar,sans-serif';ctx.textAlign='left';ctx.fillText(it[0],lx+i*185+15,ly+7);
@@ -1766,6 +1415,7 @@ function renderDTFiche(L,l,e,td,conc,steel,rows){
     </div>
   </div>
   </div></div>`;
+  trEl(document.getElementById('dtamp-fo'));
 }
 
 
@@ -1783,17 +1433,17 @@ function doCalcSeml(){
   // barres longitudinales
   const lenLong=withLap(totalBL(L*100,cov,ld,S.hookType,S.hookType),ld,bl,lz);
   const kgLong=wt(ld,ln*lenLong);
-  allRows.push({elem:'Barres long. Ø'+ld,d:ld,nb:ln,len:lenLong,kg:kgLong,det:ln+' barres × '+lenLong.toFixed(3)+'m'});
+  allRows.push({elem:'Barres long. Ø'+ld,d:ld,nb:ln,len:lenLong,kg:kgLong,det:ln+' barres × '+lenLong.toFixed(3)+'m',key:'s.l',sh:['U',hk(ld),L*100-2*cov,hk(ld)]});
   // cadres transversaux
   const nbCadres=Math.floor((L*100-2*cov)/cs+1e-9)+1;
   const lenCadre=cadreL(B,H,cov,cd);
   const kgCadres=wt(cd,nbCadres*lenCadre);
-  allRows.push({elem:'Cadres transv. Ø'+cd,d:cd,nb:nbCadres,len:lenCadre,kg:kgCadres,det:nbCadres+' cadres × '+lenCadre.toFixed(3)+'m'});
+  allRows.push({elem:'Cadres transv. Ø'+cd,d:cd,nb:nbCadres,len:lenCadre,kg:kgCadres,det:nbCadres+' cadres × '+lenCadre.toFixed(3)+'m',key:'s.c',sh:['C',B-2*cov,H-2*cov,hookLen(cd,'135')*100]});
   // chapeaux
   if(chn>0){
     const lenChap=withLap(totalBL(L*100,cov,chd,S.hookType,S.hookType),chd,bl,lz);
     const kgChap=wt(chd,chn*lenChap);
-    allRows.push({elem:'Chapeaux Ø'+chd,d:chd,nb:chn,len:lenChap,kg:kgChap});
+    allRows.push({elem:'Chapeaux Ø'+chd,d:chd,nb:chn,len:lenChap,kg:kgChap,key:'s.t',sh:['U',hk(chd),L*100-2*cov,hk(chd)]});
   }
   const conc=L*(B/100)*(H/100);
   const steel=allRows.reduce((s,r)=>s+r.kg,0);
@@ -1815,11 +1465,11 @@ function doCalcPoteau(){
   const allRows=[];
   // barres longitudinales
   const lenLong=withLap(totalBL(Hl*100,cov,ld,S.hookType,'none'),ld,bl,lz);
-  allRows.push({elem:'Barres long. Ø'+ld,d:ld,nb:ln,len:lenLong,kg:wt(ld,ln*lenLong),det:ln+' barres × '+lenLong.toFixed(3)+'m'});
+  allRows.push({elem:'Barres long. Ø'+ld,d:ld,nb:ln,len:lenLong,kg:wt(ld,ln*lenLong),det:ln+' barres × '+lenLong.toFixed(3)+'m',key:'p.l',sh:['L',hk(ld),Hl*100-2*cov]});
   // cadres
   const nbCd=Math.floor((Hl*100-2*cov)/cs+1e-9)+1;
   const lCd=circ?withLap(Math.PI*(B-2*cov)/100+2*hookLen(cd,'135'),cd,bl,lz):cadreL(B,H2,cov,cd);
-  allRows.push({elem:(circ?'Cerces Ø':'Cadres/Étriers Ø')+cd,d:cd,nb:nbCd,len:lCd,kg:wt(cd,nbCd*lCd),det:nbCd+' cadres × '+lCd.toFixed(3)+'m'});
+  allRows.push({elem:(circ?'Cerces Ø':'Cadres/Étriers Ø')+cd,d:cd,nb:nbCd,len:lCd,kg:wt(cd,nbCd*lCd),det:nbCd+' cadres × '+lCd.toFixed(3)+'m',key:'p.c',sh:circ?['O',B-2*cov]:['C',B-2*cov,H2-2*cov,hookLen(cd,'135')*100]});
   const conc=(circ?Math.PI/4*B*B:B*H2)/1e4*Hl;
   const steel=allRows.reduce((s,r)=>s+r.kg,0);
   renderRes('poteau',{conc,steel,rows:allRows,label:'Poteau BA'});
@@ -1830,7 +1480,7 @@ function doCalcPoteau(){
 function setPoteauShape(s,el){tBtn(el);S.potShape=s;updPotShape();upd3d('poteau');}
 function updPotShape(){
   document.getElementById('pot-Hw').style.display=S.potShape==='rect'?'block':'none';
-  document.getElementById('pot-Bl').textContent=S.potShape==='circ'?'Diamètre D (cm)':S.potShape==='sq'?'Côté B (cm)':'B (cm)';
+  document.getElementById('pot-Bl').textContent=tr(S.potShape==='circ'?'Diamètre D (cm)':S.potShape==='sq'?'Côté B (cm)':'B (cm)');
 }
 
 function updBsnTop(){document.getElementById('bsn-esw').style.display=gc('bsn-top')==='open'?'none':'block';upd3d('bsn');}
@@ -1846,25 +1496,25 @@ function doCalcPuis(){
   const nap=(S.layers.puis&&S.layers.puis.m)||1;
   const Lo=L+2*e,lo=l+2*e;
   const allRows=[];let steel=0;
-  const mL=calcMurUnif({name:'Mur long. ×2',dim:Lo,ext:Lo,ef,H,e,cov,bl,lz,nap,dv:gi('puis-vd'),t_v:gv('puis-vs'),dh:gi('puis-hd'),t_h:gv('puis-hs'),noCad:true});
+  const mL=calcMurUnif({key:'mL',name:'Mur long. ×2',dim:Lo,ext:Lo,ef,H,e,cov,bl,lz,nap,dv:gi('puis-vd'),t_v:gv('puis-vs'),dh:gi('puis-hd'),t_h:gv('puis-hs'),ep:epOf('puis')});
   mL.rows.forEach(r=>allRows.push({...r,nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));steel+=mL.kg*2;
-  const mC=calcMurUnif({name:'Mur court ×2',dim:L,ext:lo,ef,H,e,cov,bl,lz,nap,dv:gi('puis-vd'),t_v:gv('puis-vs'),dh:gi('puis-hd'),t_h:gv('puis-hs'),noCad:true});
+  const mC=calcMurUnif({key:'mC',name:'Mur court ×2',dim:l,ext:lo,ef,H,e,cov,bl,lz,nap,dv:gi('puis-vd'),t_v:gv('puis-vs'),dh:gi('puis-hd'),t_h:gv('puis-hs'),ep:epOf('puis')});
   mC.rows.forEach(r=>allRows.push({...r,nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));steel+=mC.kg*2;
-  const rad=calcNappe({name:'Radier',L:Lo,l:lo,cov,bl,lz,nap,xd:gi('puis-vd'),xs:gv('puis-vs'),yd:gi('puis-hd'),ys:gv('puis-hs')});
+  const rad=calcNappeUnif({key:'rad',name:'Radier',L:Lo,l:lo,e:ef,cov,bl,lz,nap,dx:gi('puis-hd'),t_x:gv('puis-hs'),dy:gi('puis-vd'),t_y:gv('puis-vs')});
   allRows.push(...rad.rows);steel+=rad.kg;
   const hVol=holesVol('puis',e),wVol=(2*(Lo*e)+2*(l*e))*H/1e6-hVol,fVol=Lo*lo*ef/1e6;
   const top=gc('puis-top');let dVol=0,oVol=0;
   if(top!=='open'){
     const ed=gv('puis-ed'),to=top==='tampon'?tampOpen('r850'):{w:0,area:0};
     if(to.w&&!okTampon('puis',Lo,lo,Lo/2,lo/2,to.w/2,to.w/2))return;
-    const dl=calcDalleAvecTampon({L:Lo,l:lo,cov,t_x:gv('puis-vs'),t_y:gv('puis-hs'),dx:gi('puis-vd'),dy:gi('puis-hd'),nap,bl,lz,tW:to.w,tH:to.w});
+    const dl=calcDalleAvecTampon({e:ed,L:Lo,l:lo,cov,t_x:gv('puis-vs'),t_y:gv('puis-hs'),dx:gi('puis-vd'),dy:gi('puis-hd'),nap,bl,lz,tW:to.w,tH:to.w});
     dl.rows.forEach(r=>allRows.push({...r,elem:'[Dalle couv.] '+r.elem}));steel+=dl.kg;
     dVol=(Lo*lo-to.area)*ed/1e6;oVol=to.area*ed/1e6;
   }
   const conc=wVol+fVol+dVol;
   renderRes('puis',{conc,steel,rows:allRows,label:'Puisard/Fosse',ded:{h:hVol,o:oVol}});
   renderCoupage('puis',allRows);
-  drawFerrBox('puis-fc',{L,l,H,e,ef,cov,mvd:gi('puis-vd'),mvs:gv('puis-vs'),mhd:gi('puis-hd'),mhs:gv('puis-hs'),cad:null,nap,radNap:nap,rxd:gi('puis-vd'),rxs:gv('puis-vs'),ryd:gi('puis-hd'),rys:gv('puis-hs'),title:'Ferraillage — Puisard '+L+'×'+l+'×'+H+' cm'});
+  drawPlan('puis');
   swTabByName('puis','res');showToast(t('toast_calc'));
 }
 
@@ -1985,76 +1635,6 @@ function drawFerraillagePoteau(B,H2,Hl,cov,ld,ln,cd,cs,circ){
   titleBlock(ctx,W,400);
 }
 
-// ============================================================
-// D3 — NEW STRUCTURES
-// ============================================================
-Object.assign(D3,{
-  seml(){
-    const cid='seml-3d';clrObjs(cid);
-    const L=gv('seml-L'),B=gv('seml-B')/100,H=gv('seml-H')/100;
-    box3D(cid,0,H/2,0,L,H,B,0x8b7a60);
-    const sc2=S.scenes[cid];if(!sc2)return;
-    // barres longitudinales
-    const ln=gi('seml-ln'),cov=.03;
-    const step=B/(ln+1);
-    for(let i=1;i<=ln;i++){
-      const z=-B/2+i*step;
-      const g=new THREE.BoxGeometry(L-.04,.007,.007);
-      const m=new THREE.MeshBasicMaterial({color:0xe74c3c});
-      const me=new THREE.Mesh(g,m);me.position.set(0,cov,z);me.userData.rm=true;sc2.add(me);
-    }
-    // cadres
-    const cs=step3('seml-cs',20);
-    for(let x=-L/2+cov;x<L/2-cov;x+=cs){
-      const g=new THREE.BoxGeometry(.006,H-.02,B-.02);
-      const m=new THREE.MeshBasicMaterial({color:0x3498db});
-      const me=new THREE.Mesh(g,m);me.position.set(x,H/2,0);me.userData.rm=true;sc2.add(me);
-    }
-    addLabel3D(cid,'L='+L+'m',0,H+.15,B/2+.1,'#111111');
-    addLabel3D(cid,'B='+Math.round(B*100)+'cm',L/2+.15,H/2,0,'#111111');
-    addLabel3D(cid,'H='+Math.round(H*100)+'cm',L/2+.15,H/2,B/2+.1,'#333333');
-  },
-  poteau(){
-    const cid='poteau-3d';clrObjs(cid);
-    const circ=S.potShape==='circ',B=gv('pot-B')/100,H2=S.potShape==='rect'?gv('pot-H2')/100:B,Hl=gv('pot-Hl');
-    if(!B||!H2||!Hl)return;
-    if(circ)cyl3D(cid,0,Hl/2,0,B/2,Hl,0x9080a0);else box3D(cid,0,Hl/2,0,B,Hl,H2,0x9080a0);
-    const sc2=S.scenes[cid];if(!sc2)return;
-    const ln=Math.min(40,gi('pot-ln')),cov=S.cover/1000,cs=step3('pot-cs',15);
-    potBars(B*100,H2*100,cov*100+1,ln,circ).forEach(p=>box3D(cid,p[0]/100-B/2,Hl/2,p[1]/100-H2/2,.012,Hl-.04,.012,0xe74c3c));
-    for(let y=cov;y<Hl-cov;y+=cs){
-      if(circ)ring3D(cid,B/2-cov,y,0x3498db);
-      else box3D(cid,0,y,0,B-2*cov,.005,H2-2*cov,0x3498db,true);
-    }
-    addLabel3D(cid,(circ?'Ø':'B=')+Math.round(B*100)+'cm',B/2+.15,Hl/2,0,'#111111');
-    if(!circ)addLabel3D(cid,'H='+Math.round(H2*100)+'cm',0,Hl/2,H2/2+.15,'#111111');
-    addLabel3D(cid,'Hl='+Hl+'m',B/2+.15,Hl+.1,0,'#333333');
-  },
-  puis(){
-    const cid='puis-3d';clrObjs(cid);
-    const L=gv('puis-L')/100,l=gv('puis-l')/100,H=gv('puis-H')/100;
-    const e=gv('puis-e')/100,ef=gv('puis-ef')/100;
-    const Lo=L+2*e,lo=l+2*e;
-    boxWalls(cid,L,l,H,e,ef,0x607080,0x506070,0x405060);
-    addLabel3D(cid,'L='+Math.round(L*100)+'cm',0,H+ef+.18,lo/2+.1,'#111111');
-    addLabel3D(cid,'H='+Math.round(H*100)+'cm',Lo/2+.15,H/2+ef,0,'#333333');
-    const top=gc('puis-top');
-    const ed=gv('puis-ed')/100;
-    if(top!=='open')box3D(cid,0,H+ef+ed/2,0,Lo,ed,lo,0x7a8090);
-    if(top==='tampon')plate3D(cid,false,.85,.85,0,H+ef+ed+.014,0);
-    const nh=S.holes.puis||1;
-    const wallNames=['F','B','R','L'];
-    for(let i=1;i<=nh;i++){
-      const wEl=document.getElementById('puis-h'+i+'w');
-      const dEl=document.getElementById('puis-h'+i+'d');
-      const hEl=document.getElementById('puis-h'+i+'h');
-      const wIdx=wEl?wEl.selectedIndex:0;
-      const dn=dEl?parseInt(dEl.value.replace('DN',''))||200:200;
-      const yH=hEl?parseFloat(hEl.value)||0:20;
-      addPipHole3D(cid,wallNames[wIdx],0,dn,yH,Lo,lo,H,e,ef);
-    }
-  },
-});
 
 // ============================================================
 // AI ASSISTANT PANEL — FLOATING
@@ -2100,8 +1680,10 @@ function swTab(el,sec,pan){
   el.classList.add('on');
   const pe=document.getElementById(sec+'-'+pan);
   if(pe)pe.classList.add('on');
+  if(window.ACIER)ACIER.onglet(sec,pan);
 }
 function swTabByName(sec,pan){
+  if(LIVE)return;
   const secEl=document.getElementById('sec-'+sec);if(!secEl)return;
   secEl.querySelectorAll('.it').forEach(function(t){t.classList.remove('on');});
   secEl.querySelectorAll('.ip').forEach(function(p){p.classList.remove('on');});
@@ -2134,51 +1716,44 @@ function setRegHands(n,el){tBtn(el);S.regHands=n;document.getElementById('reg-hw
 function retAngle(d){return S.corner==='0'?0:S.corner==='50'?50*d/1000:15*d/1000;}
 function calcMurUnif(p){
   // p: {dim (longueur du mur), ext (dimension hors tout : les barres horizontales vont jusqu'à la face extérieure),
-  //     H, e, cov, t_v, t_h, dv, dh, nap, bl, lz, name, ef (radier), es (dalle coulée avec les murs)}
-  var rows=[],c=p.cov;
-  var nb_v=(Math.floor((p.dim-2*c)/p.t_v+1e-9)+1)*p.nap;
+  //     H, e, cov, t_v, t_h, dv, dh, nap, bl, lz, name, key, ep {d,n}, ef (radier), es (dalle coulée avec les murs)}
+  // 1 nappe : un quadrillage au milieu du mur. 2 nappes : un quadrillage par face, reliés par des épingles.
+  // Pas de cadre fermé : il court dans le sens des barres horizontales et compterait deux fois le même acier.
+  var rows=[],c=p.cov,k=p.key||'m';
+  var nb_v=nbBarsInDim(p.dim,p.t_v,c)*p.nap;
   // verticale : traverse le radier jusqu'à l'enrobage bas + crochet ; en haut, enrobage ou ancrage dans la dalle
-  var lv=(p.H-(p.ef?0:c)-(p.es?0:c))/100+hookLen(p.dv,S.hookType);
-  if(p.ef)lv+=(p.ef-c)/100;
-  if(p.es)lv+=(p.es-c)/100+hookLen(p.dv,S.hookType);
-  var len_v=withLap(lv,p.dv,p.bl,p.lz||'II');
+  var dr=p.H-(p.ef?0:c)-(p.es?0:c)+(p.ef?p.ef-c:0)+(p.es?p.es-c:0);
+  var len_v=withLap(dr/100+(p.es?2:1)*hookLen(p.dv,S.hookType),p.dv,p.bl,p.lz||'II');
   rows.push({elem:(p.name||'Mur')+' vert. Ø'+p.dv+' t='+p.t_v+'cm',
     d:p.dv,nb:nb_v,len:len_v,kg:wt(p.dv,nb_v*len_v),
-    det:nb_v+' barres × '+len_v.toFixed(3)+'m'});
-  var nb_h=(Math.floor((p.H-2*c)/p.t_h+1e-9)+1)*p.nap;
-  var len_h=withLap(((p.ext||p.dim)-2*c)/100+2*retAngle(p.dh),p.dh,p.bl,p.lz||'II');
+    det:nb_v+' barres × '+len_v.toFixed(3)+'m',key:k+'.v',sh:p.es?['U',hk(p.dv),dr,hk(p.dv)]:['L',hk(p.dv),dr]});
+  var nb_h=nbBarsInDim(p.H,p.t_h,c)*p.nap,dh=(p.ext||p.dim)-2*c,ra=retAngle(p.dh);
+  var len_h=withLap(dh/100+2*ra,p.dh,p.bl,p.lz||'II');
   rows.push({elem:(p.name||'Mur')+' horiz. Ø'+p.dh+' t='+p.t_h+'cm',
     d:p.dh,nb:nb_h,len:len_h,kg:wt(p.dh,nb_h*len_h),
-    det:nb_h+' barres × '+len_h.toFixed(3)+'m'});
-  if(p.nap===2&&!p.noCad){
-    var dc=p.cd||p.dh,tc=p.cs||p.t_h*2; // Ø et espacement saisis dans la page, sinon ceux des barres horizontales
-    var lc=cadreL(p.dim,p.e,p.cov,dc);
-    var nc=Math.floor((p.H-2*p.cov)/tc+1e-9)+1;
-    rows.push({elem:(p.name||'Mur')+' cadres Ø'+dc+' t='+tc+'cm',d:dc,nb:nc,len:lc,kg:wt(dc,nc*lc),det:nc+' cadres × '+lc.toFixed(3)+'m'});
-  }
+    det:nb_h+' barres × '+len_h.toFixed(3)+'m',key:k+'.h',sh:['R',ra*100,dh,ra*100]});
+  if(p.nap===2)rows.push(epRow(p.name||'Mur',k+'.ep',epGrid(p.dim,p.H,p.ep.n).nb,p.e-2*c,p.ep));
   return{rows,kg:rows.reduce(function(s,r){return s+r.kg;},0)};
+}
+function epRow(name,key,nb,w,ep){
+  var h=hookLen(ep.d,'135'),len=w/100+2*h;
+  return{elem:name+' épingles Ø'+ep.d+' ('+ep.n+'/m²)',d:ep.d,nb:nb,len:len,kg:wt(ep.d,nb*len),det:nb+' épingles × '+len.toFixed(3)+'m',key:key,sh:['ep',h*100,w,h*100]};
 }
 
 function calcNappeUnif(p){
-  // p: {L, l, cov, t_x, t_y, dx, dy, nap, bl, lz, name}
-  var rows=[];
-  var nb_x=(Math.floor((p.l-2*p.cov)/p.t_x+1e-9)+1)*p.nap;
+  // p: {L, l, e (épaisseur), cov, t_x, t_y, dx, dy, nap, bl, lz, name, key}
+  var rows=[],k=p.key||'n';
+  var nb_x=nbBarsInDim(p.l,p.t_x,p.cov)*p.nap;
   var len_x=withLap((p.L-2*p.cov)/100+2*hookLen(p.dx,S.hookType),p.dx,p.bl,p.lz||'II');
   rows.push({elem:(p.name||'Nappe')+' '+(p.nx||'X')+' Ø'+p.dx+' t='+p.t_x+'cm',
     d:p.dx,nb:nb_x,len:len_x,kg:wt(p.dx,nb_x*len_x),
-    det:nb_x+' × '+len_x.toFixed(3)+'m'});
-  var nb_y=(Math.floor((p.L-2*p.cov)/p.t_y+1e-9)+1)*p.nap;
+    det:nb_x+' × '+len_x.toFixed(3)+'m',key:k+'.x',sh:['U',hk(p.dx),p.L-2*p.cov,hk(p.dx)]});
+  var nb_y=nbBarsInDim(p.L,p.t_y,p.cov)*p.nap;
   var len_y=withLap((p.l-2*p.cov)/100+2*hookLen(p.dy,S.hookType),p.dy,p.bl,p.lz||'II');
   rows.push({elem:(p.name||'Nappe')+' '+(p.ny||'Y')+' Ø'+p.dy+' t='+p.t_y+'cm',
     d:p.dy,nb:nb_y,len:len_y,kg:wt(p.dy,nb_y*len_y),
-    det:nb_y+' × '+len_y.toFixed(3)+'m'});
-  if(p.nap===2){
-    var cSp=Math.max(p.t_x,p.t_y)*2;
-    var nc=nbBarsInDim(p.L,cSp,p.cov)*nbBarsInDim(p.l,cSp,p.cov);
-    var lCh=(p.cov*2+5)/100*2.5;
-    rows.push({elem:(p.name||'Nappe')+' chaises',d:Math.min(p.dx,8),nb:nc,len:lCh,
-      kg:wt(Math.min(p.dx,8),nc*lCh),det:nc+' chaises'});
-  }
+    det:nb_y+' × '+len_y.toFixed(3)+'m',key:k+'.y',sh:['U',hk(p.dy),p.l-2*p.cov,hk(p.dy)]});
+  if(p.nap===2)rows.push(chRow(p.name||'Nappe',k+'.ch',chPos(p.L,p.l),chH(p.e,p.cov,p.dx,p.dy)));
   return{rows,kg:rows.reduce(function(s,r){return s+r.kg;},0)};
 }
 
@@ -2188,6 +1763,10 @@ function renfLen(w,c,dim,cov,ext,d){
   var len=w;
   [c-w/2-cov,dim-c-w/2-cov].forEach(function(av){av=Math.max(0,av);len+=av+1e-9>=ext?ext:av+hookLen(d,S.hookType)*100;});
   return len/100;
+}
+function renfSh(w,c,dim,cov,ext,d){
+  var m=w,h=[c-w/2-cov,dim-c-w/2-cov].map(function(av){av=Math.max(0,av);m+=Math.min(av,ext);return av+1e-9>=ext?0:hookLen(d,S.hookType)*100;});
+  return['U',h[0],m,h[1]];
 }
 function calcDalleAvecTampon(p){
   // p: {L, l, cov, t_x, t_y, dx, dy, nap, bl, lz, tW, tH, name}
@@ -2201,51 +1780,44 @@ function calcDalleAvecTampon(p){
   var tW=p.tW||0, tH=p.tH||0;
 
   // Barres sens L (principales)
-  var nbX=Math.floor((p.l-2*p.cov)/t_x+1e-9)+1;
   var nbXF=0,nbXI=0;
-  for(var i=0;i<nbX;i++){
-    var y=p.cov+i*t_x;
-    if(tH>0&&Math.abs(y-tCY)<tH/2) nbXI++; else nbXF++;
-  }
+  barPos(p.l,p.cov,t_x).forEach(function(y){if(tH>0&&Math.abs(y-tCY)<tH/2) nbXI++; else nbXF++;});
   var lenXF=withLap((p.L-2*p.cov)/100+2*hookLen(dx,S.hookType),dx,p.bl,p.lz||'II');
   if(nbXF>0) rows.push({elem:'Barres X Ø'+dx+' t='+t_x+'cm (complètes)',
-    d:dx,nb:nbXF*p.nap,len:lenXF,kg:wt(dx,nbXF*p.nap*lenXF),det:(nbXF*p.nap)+' barres traversantes'});
+    d:dx,nb:nbXF*p.nap,len:lenXF,kg:wt(dx,nbXF*p.nap*lenXF),det:(nbXF*p.nap)+' barres traversantes',key:'dal.x',sh:['U',hk(dx),p.L-2*p.cov,hk(dx)]});
   if(nbXI>0){
-    var dL=Math.max(0,(tCX-tW/2-p.cov)/100);
-    var dR=Math.max(0,(p.L-tCX-tW/2-p.cov)/100);
+    var dL=Math.max(0,(tCX-tW/2-2*p.cov)/100);
+    var dR=Math.max(0,(p.L-tCX-tW/2-2*p.cov)/100);
     var lL=dL+2*hookLen(dx,S.hookType);
     var lR=dR+2*hookLen(dx,S.hookType);
     rows.push({elem:'Barres X Ø'+dx+' (tronçons tampon)',
       d:dx,nb:nbXI*p.nap*2,len:(lL+lR)/2,kg:wt(dx,nbXI*p.nap*(lL+lR)),
-      det:(nbXI*p.nap)+'×2 tronçons, crochet aux 2 bouts'});
+      det:(nbXI*p.nap)+'×2 tronçons, crochet aux 2 bouts',parts:[{len:lL,qty:nbXI*p.nap},{len:lR,qty:nbXI*p.nap}],key:'dal.xi',sh:['U',hk(dx),dL*100,hk(dx)],sh2:dL===dR?null:['U',hk(dx),dR*100,hk(dx)]});
   }
 
   // Barres sens l (répartition)
-  var nbY=Math.floor((p.L-2*p.cov)/t_y+1e-9)+1;
   var nbYF=0,nbYI=0;
-  for(var i=0;i<nbY;i++){
-    var x=p.cov+i*t_y;
-    if(tW>0&&Math.abs(x-tCX)<tW/2) nbYI++; else nbYF++;
-  }
+  barPos(p.L,p.cov,t_y).forEach(function(x){if(tW>0&&Math.abs(x-tCX)<tW/2) nbYI++; else nbYF++;});
   var lenYF=withLap((p.l-2*p.cov)/100+2*hookLen(dy,S.hookType),dy,p.bl,p.lz||'II');
   if(nbYF>0) rows.push({elem:'Barres Y Ø'+dy+' t='+t_y+'cm (complètes)',
-    d:dy,nb:nbYF*p.nap,len:lenYF,kg:wt(dy,nbYF*p.nap*lenYF),det:(nbYF*p.nap)+' barres'});
+    d:dy,nb:nbYF*p.nap,len:lenYF,kg:wt(dy,nbYF*p.nap*lenYF),det:(nbYF*p.nap)+' barres',key:'dal.y',sh:['U',hk(dy),p.l-2*p.cov,hk(dy)]});
   if(nbYI>0){
-    var dT=Math.max(0,(tCY-tH/2-p.cov)/100);
-    var dB=Math.max(0,(p.l-tCY-tH/2-p.cov)/100);
+    var dT=Math.max(0,(tCY-tH/2-2*p.cov)/100);
+    var dB=Math.max(0,(p.l-tCY-tH/2-2*p.cov)/100);
     var lT=dT+2*hookLen(dy,S.hookType);
     var lB=dB+2*hookLen(dy,S.hookType);
     rows.push({elem:'Barres Y Ø'+dy+' (tronçons tampon)',
-      d:dy,nb:nbYI*p.nap*2,len:(lT+lB)/2,kg:wt(dy,nbYI*p.nap*(lT+lB)),det:(nbYI*p.nap)+'×2 tronçons, crochet aux 2 bouts'});
+      d:dy,nb:nbYI*p.nap*2,len:(lT+lB)/2,kg:wt(dy,nbYI*p.nap*(lT+lB)),det:(nbYI*p.nap)+'×2 tronçons, crochet aux 2 bouts',parts:[{len:lT,qty:nbYI*p.nap},{len:lB,qty:nbYI*p.nap}],key:'dal.yi',sh:['U',hk(dy),dT*100,hk(dy)],sh2:dT===dB?null:['U',hk(dy),dB*100,hk(dy)]});
   }
 
   // Renfort autour tampon
   if(tW>0){
     [['sens L',tW,tCX,p.L],['sens l',tH,tCY,p.l]].forEach(function(z){
       var lenRen=renfLen(z[1],z[2],z[3],p.cov,30,dx);
-      rows.push({elem:'Renfort tampon Ø'+dx+' — '+z[0],d:dx,nb:4*p.nap,len:lenRen,kg:wt(dx,4*p.nap*lenRen),det:(4*p.nap)+' barres autour du tampon'});
+      rows.push({elem:'Renfort tampon Ø'+dx+' — '+z[0],d:dx,nb:4*p.nap,len:lenRen,kg:wt(dx,4*p.nap*lenRen),det:(4*p.nap)+' barres autour du tampon',key:z[0]==='sens L'?'dal.rx':'dal.ry',sh:renfSh(z[1],z[2],z[3],p.cov,30,dx)});
     });
   }
+  if(p.nap===2)rows.push(chRow('Nappes','dal.ch',chPos(p.L,p.l,{x:tCX,y:tCY,w:tW,h:tH}),chH(p.e,p.cov,dx,dy)));
   return{rows,kg:rows.reduce(function(s,r){return s+r.kg;},0)};
 }
 
@@ -2271,6 +1843,7 @@ var EPS={reg:['reg-e','reg-ef','reg-ed'],tamp:['tamp-e'],boit:['boit-e'],resR:['
   dall:['dall-e'],cham:['cham-e'],bsn:['bsn-e','bsn-ef','bsn-es'],dtamp:['dt-e'],seml:['seml-B','seml-H'],poteau:['pot-B','pot-H2'],puis:['puis-e','puis-ef','puis-ed']};
 function isHid(el,box){for(var p=el;p&&p!==box;p=p.parentElement)if(p.style&&p.style.display==='none')return true;return false;}
 function badField(sec,el,msg){
+  if(LIVE){el.classList.add('bad');S.err=msg;return false;}
   swTabByName(sec,'inp');
   var fg=el.closest('.fg'),lb=fg&&fg.querySelector('.fl');
   el.classList.add('bad');setTimeout(function(){el.classList.remove('bad');},4000);
@@ -2314,19 +1887,19 @@ function doCalcReg(){
   var allRows=[]; var steel=0;
 
   // ── MURS LONGITUDINAUX ×2 (dim = Lo = L+2e)
-  var mL=calcMurUnif({name:'Mur long. (Lo='+Lo+'cm) ×2',dim:Lo,ext:Lo,ef,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd:gi('reg-cd'),cs:gv('reg-cs')});
+  var mL=calcMurUnif({key:'mL',name:'Mur long. (Lo='+Lo+'cm) ×2',dim:Lo,ext:Lo,ef,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('reg')});
   mL.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});
   steel+=mL.kg*2;
 
   // ── MURS TRANSVERSAUX ×2 (dim = l = dimension interne)
-  var mC=calcMurUnif({name:'Mur court (l='+l+'cm) ×2',dim:l,ext:lo,ef,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd:gi('reg-cd'),cs:gv('reg-cs')});
+  var mC=calcMurUnif({key:'mC',name:'Mur court (l='+l+'cm) ×2',dim:l,ext:lo,ef,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('reg')});
   mC.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});
   steel+=mC.kg*2;
 
   // ── RADIER Lo×lo (dims extérieures)
   var rxd=gi('reg-rxd'),rxs=gv('reg-rxs'),ryd=gi('reg-ryd'),rys=gv('reg-rys');
   var radNap=(S.layers.reg&&S.layers.reg.rad)||nap;
-  var rad=calcNappeUnif({name:'Radier ('+Lo+'×'+lo+'cm)',L:Lo,l:lo,cov,t_x:rxs,t_y:rys,dx:rxd,dy:ryd,nap:radNap,bl,lz});
+  var rad=calcNappeUnif({key:'rad',e:ef,name:'Radier ('+Lo+'×'+lo+'cm)',L:Lo,l:lo,cov,t_x:rxs,t_y:rys,dx:rxd,dy:ryd,nap:radNap,bl,lz});
   allRows.push.apply(allRows,rad.rows); steel+=rad.kg;
 
   // ── MAQABIS (poignées de manutention)
@@ -2334,7 +1907,7 @@ function doCalcReg(){
     var phd=gi('reg-phd')||12;
     var lenP=(H/100)+0.4+2*hookLen(phd,'180');
     var kgP=wt(phd,S.regHands*lenP);
-    allRows.push({elem:'Poignées Ø'+phd+' (maqabis)',d:phd,nb:S.regHands,len:lenP,kg:kgP,det:S.regHands+' poignées en U'});
+    allRows.push({elem:'Poignées Ø'+phd+' (maqabis)',d:phd,nb:S.regHands,len:lenP,kg:kgP,det:S.regHands+' poignées en U',key:'poi',sh:['po',hookLen(phd,'180')*100,H/2,40,H/2,hookLen(phd,'180')*100]});
     steel+=kgP;
   }
 
@@ -2358,7 +1931,7 @@ function doCalcReg(){
       tW=to.w;tH_=to.w;tA=to.area;
       if(!okTampon('reg',Lo,lo,Lo/2+off.x,lo/2+off.y,tW/2,tH_/2))return;
     }
-    var dp=calcDalleAvecTampon({L:Lo,l:lo,cov,t_x:ds,t_y:dsr,dx:dd,dy:ddr,nap:dallNap,bl,lz,tW,tH:tH_,ox:off.x,oy:off.y});
+    var dp=calcDalleAvecTampon({e:ed,L:Lo,l:lo,cov,t_x:ds,t_y:dsr,dx:dd,dy:ddr,nap:dallNap,bl,lz,tW,tH:tH_,ox:off.x,oy:off.y});
     dp.rows.forEach(function(r){
       allRows.push(Object.assign({},r,{elem:'[Dalle couv.] '+r.elem}));
     });
@@ -2373,9 +1946,7 @@ function doCalcReg(){
   renderRes('reg',{conc:totalConc,steel,rows:allRows,label:'Regard de visite',extra,ded:{h:hVol,o:oVol}});
   renderCoupage('reg',allRows);
 
-  // Ferraillage
-  drawRegFerraillage(L,l,H,e,ef,cov,nap,radNap,dv,tv,dh,th,rxd,rxs,ryd,rys,
-    coverType,gv('reg-ed')||e,gi('reg-dd')||10,gv('reg-ds')||15,coverType==='tampon'?tampOpen(gc('reg-ttype')).w:0,regOff().x);
+  drawPlan('reg');
   drawCoffrage('reg-cc',{L,l,H,e,ef,cov,
     title:'Coffrage — Regard '+L+'×'+l+'×'+H+'cm (Lo='+Lo+' lo='+lo+')'});
   renderCoulage('reg',[
@@ -2399,13 +1970,13 @@ function doCalcTamp(){
   if(Li<=2*cov||li<=2*cov){showToast(t('warn_dims'));return;}
   var dh=gi('tamp-xd'),th=gv('tamp-xs'),dv=gi('tamp-yd'),tv=gv('tamp-ys');
   var allRows=[],steel=0;
-  var mL=calcMurUnif({name:'Côté long (L='+L+'cm) ×2',dim:L,ext:L,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz});
+  var mL=calcMurUnif({key:'mL',name:'Côté long (L='+L+'cm) ×2',dim:L,ext:L,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('tamp')});
   mL.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 côtés)'}));});steel+=mL.kg*2;
-  var mC=calcMurUnif({name:'Côté court (l int='+li+'cm) ×2',dim:li,ext:l,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz});
+  var mC=calcMurUnif({key:'mC',name:'Côté court (l int='+li+'cm) ×2',dim:li,ext:l,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('tamp')});
   mC.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 côtés)'}));});steel+=mC.kg*2;
   if(S.hands>0){
     var phd=gi('tamp-phd')||12,lenP=H/100+0.4+2*hookLen(phd,'180'),kgP=wt(phd,S.hands*lenP);
-    allRows.push({elem:'Poignées Ø'+phd,d:phd,nb:S.hands,len:lenP,kg:kgP,det:S.hands+' poignées en U'});steel+=kgP;
+    allRows.push({elem:'Poignées Ø'+phd,d:phd,nb:S.hands,len:lenP,kg:kgP,det:S.hands+' poignées en U',key:'poi',sh:['po',hookLen(phd,'180')*100,H/2,40,H/2,hookLen(phd,'180')*100]});steel+=kgP;
   }
   var conc=(L*l-Li*li)*H/1e6;
   renderRes('tamp',{conc,steel,rows:allRows,label:'Tampon / Avaloir',extra:{v:Li+'×'+li,u:'cm int.',l:t('res_open')}});
@@ -2466,25 +2037,22 @@ function doCalcBoit(){
   var dv=gi('boit-vd'),tv=gv('boit-vs'),dh=gi('boit-hd'),th=gv('boit-hs');
   var allRows=[]; var steel=0;
 
-  var mL=calcMurUnif({name:'Mur long. ×2',dim:Lo,ext:Lo,ef:e,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz});
+  var mL=calcMurUnif({key:'mL',name:'Mur long. ×2',dim:Lo,ext:Lo,ef:e,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('boit')});
   mL.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});
   steel+=mL.kg*2;
 
-  var mC=calcMurUnif({name:'Mur court ×2',dim:l,ext:lo,ef:e,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz});
+  var mC=calcMurUnif({key:'mC',name:'Mur court ×2',dim:l,ext:lo,ef:e,H,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('boit')});
   mC.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});
   steel+=mC.kg*2;
 
-  var rad=calcNappeUnif({name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+  var rad=calcNappeUnif({key:'rad',e:e,name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
   allRows.push.apply(allRows,rad.rows); steel+=rad.kg;
 
   var hVol=holesVol('boit',e),wVol=(2*(Lo*e)+2*(l*e))*H/1e6-hVol, fVol=Lo*lo*e/1e6;
   renderRes('boit',{conc:wVol+fVol,steel,rows:allRows,label:'Boîte de branchement',ded:{h:hVol},
     extra:{v:Lo+'×'+lo,u:'cm ext.',l:'Dims extérieures'}});
   renderCoupage('boit',allRows);
-  drawFerrBox('boit-fc',{L,l,H,e,ef:e,cov,
-    mvd:dv,mvs:tv,mhd:dh,mhs:th,cad:nap===2?dh:null,nap,
-    radNap:nap,rxd:dv,rxs:tv,ryd:dh,rys:th,
-    title:'Ferraillage — Boîte '+L+'×'+l+'×'+H+'cm (Lo='+Lo+')'});
+  drawPlan('boit');
   swTabByName('boit','res'); showToast(t('toast_calc'));
 }
 
@@ -2499,24 +2067,23 @@ function doCalcResR(){
   var cov=S.cover/10,bl=S.barLen,lz=S.lappZone,nap=(S.layers.resR&&S.layers.resR.m)||2;
   var Lc=L*100,lc=l*100,Hc=H*100,Lo=Lc+2*e,lo=lc+2*e;
   var dv=gi('resR-mvd'),tv=gv('resR-mvs'),dh=gi('resR-mhd'),th=gv('resR-mhs');
-  var cd=nap===2?gi('resR-cd'):null,cs=gv('resR-cs');
   var es=gc('resR-top')==='dalle'?gv('resR-es'):0;
   var allRows=[],steel=0;
-  var mL=calcMurUnif({name:'Mur long. ×2',dim:Lo,ext:Lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd,cs});
+  var mL=calcMurUnif({key:'mL',name:'Mur long. ×2',dim:Lo,ext:Lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('resR')});
   mL.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});steel+=mL.kg*2;
-  var mC=calcMurUnif({name:'Mur court ×2',dim:lc,ext:lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd,cs});
+  var mC=calcMurUnif({key:'mC',name:'Mur court ×2',dim:lc,ext:lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('resR')});
   mC.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});steel+=mC.kg*2;
-  var rad=calcNappeUnif({name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+  var rad=calcNappeUnif({key:'rad',e:ef,name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
   allRows.push.apply(allRows,rad.rows);steel+=rad.kg;
   var hasRoof=gc('resR-top')==='dalle';var roofConc=0;
   if(hasRoof){
-    var roof=calcNappeUnif({name:'Dalle couv.',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+    var roof=calcNappeUnif({key:'dal',e:es,name:'Dalle couv.',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
     allRows.push.apply(allRows,roof.rows);steel+=roof.kg;roofConc=Lo*lo*(es/100)/1e4;
   }
   var wVol=(2*(Lo*e)+2*(lc*e))*Hc/1e6,fVol=Lo*lo*(ef/100)/1e4,conc=wVol+fVol+roofConc;
   renderRes('resR',{conc,steel,rows:allRows,label:'Réservoir rect.',extra:{v:(L*l*H).toFixed(2),u:'m³',l:'Capacité'}});
   renderCoupage('resR',allRows);
-  drawFerrBox('resR-fc',{L:Lc,l:lc,H:Hc,e,ef,cov,mvd:dv,mvs:tv,mhd:dh,mhs:th,cad:cd,nap,radNap:nap,rxd:dv,rxs:tv,ryd:dh,rys:th,title:'Ferraillage — Réservoir '+L+'×'+l+'×'+H+'m'});
+  drawPlan('resR');
   drawCoffrage('resR-cc',{L:Lc,l:lc,H:Hc,e,ef,cov,title:'Coffrage — Réservoir '+L+'×'+l+'×'+H+'m'});
   renderCoulage('resR',[{nom:'Radier',vol:fVol,note:'Étape 1'},{nom:'Murs',vol:wVol,note:'Étape 2'},hasRoof?{nom:'Dalle de couverture',vol:roofConc,note:'Étape 3'}:null].filter(Boolean),conc);
   swTabByName('resR','res');showToast(t('toast_calc'));
@@ -2532,9 +2099,10 @@ function doCalcResC(){
   var allRows=[];
   var nbR=Math.floor((H*100-2*cov)/hs+1e-9)+1,circ=2*Math.PI*(Rext-e/200);
   var lenR=withLap(circ+lappLen(hd,lz),hd,bl,lz); // anneau fermé : un recouvrement de fermeture + ceux des joints
-  allRows.push({elem:'Anneaux horiz. Ø'+hd+' t='+hs+'cm',d:hd,nb:nbR*nap,len:lenR,kg:wt(hd,nbR*nap*lenR)});
+  allRows.push({elem:'Anneaux horiz. Ø'+hd+' t='+hs+'cm',d:hd,nb:nbR*nap,len:lenR,kg:wt(hd,nbR*nap*lenR),key:'c.h',sh:['O',(2*Rext-e/100)*100]});
   var nbV=Math.ceil(2*Math.PI*Rext*100/vs)*nap,lenV=withLap((H*100-cov+ef-cov)/100+hookLen(vd,S.hookType),vd,bl,lz);
-  allRows.push({elem:'Barres vert. Ø'+vd+' t='+vs+'cm',d:vd,nb:nbV,len:lenV,kg:wt(vd,nbV*lenV)});
+  allRows.push({elem:'Barres vert. Ø'+vd+' t='+vs+'cm',d:vd,nb:nbV,len:lenV,kg:wt(vd,nbV*lenV),key:'c.v',sh:['L',hk(vd),H*100-2*cov+ef]});
+  if(nap===2)allRows.push(epRow('Paroi','c.ep',epGrid(circ*100,H*100,epOf('resC').n).nb,e-2*cov,epOf('resC')));
   // radier : quadrillage dans les deux sens, chaque barre a la longueur de sa corde
   var rd=gi('resC-rd'),rs=gv('resC-rs'),Rn=Rext*100-cov,nq=Math.floor(2*Rn/rs+1e-9)+1,y0=(nq-1)*rs/2,parts=[],tl=0,nt=0;
   for(var k=0;k<nq;k++){
@@ -2543,7 +2111,8 @@ function doCalcResC(){
     var lq=withLap(ch+2*hookLen(rd,S.hookType),rd,bl,lz);
     parts.push({len:lq,qty:2*nap});tl+=lq*2*nap;nt+=2*nap;
   }
-  allRows.push({elem:'Radier quadrillage Ø'+rd+' t='+rs+'cm (long. moyenne)',d:rd,nb:nt,len:tl/nt,parts:parts,kg:wt(rd,tl),det:'2 sens, longueurs variables'});
+  allRows.push({elem:'Radier quadrillage Ø'+rd+' t='+rs+'cm (long. moyenne)',d:rd,nb:nt,len:tl/nt,parts:parts,kg:wt(rd,tl),det:'2 sens, longueurs variables',key:'rad.q',sh:['U',hk(rd),tl/nt*100-2*hk(rd),hk(rd)]});
+  if(nap===2)allRows.push(chRow('Radier','rad.ch',chRond(Rext*100),chH(ef,cov,rd,rd)));
   var steel=allRows.reduce(function(s,r){return s+r.kg;},0);
   var conc=Math.PI*(Rext*Rext-(D/2)*(D/2))*H+Math.PI*Rext*Rext*(ef/100);
   renderRes('resC',{conc,steel,rows:allRows,label:'Réservoir circ.',extra:{v:(Math.PI*(D/2)*(D/2)*H).toFixed(2),u:'m³',l:'Capacité'}});
@@ -2560,7 +2129,7 @@ function doCalcDall(){
   var xd=gi('dall-xd'),xs=gv('dall-xs'),yd=gi('dall-yd'),ys=gv('dall-ys');
   // armature principale portée par le sens court, répartition dans le sens long
   var ct=Math.min(L,l)*100,lg=Math.max(L,l)*100;
-  var n=calcNappeUnif({name:'Dalle',nx:'princ. (sens court)',ny:'répart. (sens long)',L:ct,l:lg,cov,t_x:xs,t_y:ys,dx:xd,dy:yd,nap,bl,lz});
+  var n=calcNappeUnif({key:'dal',e:e,name:'Dalle',nx:'princ. (sens court)',ny:'répart. (sens long)',L:ct,l:lg,cov,t_x:xs,t_y:ys,dx:xd,dy:yd,nap,bl,lz});
   renderRes('dall',{conc:L*l*(e/100),steel:n.kg,rows:n.rows,label:'Dalle/Plancher'});
   renderCoupage('dall',n.rows);
   drawFerrDalle('dall-fc',{L,l,e,cov,xd,xs,yd,ys,nap,title:'Ferraillage — Dalle '+L+'×'+l+'m'});
@@ -2576,20 +2145,20 @@ function doCalcCham(){
   var dv=gi('cham-mvd'),tv=gv('cham-mvs'),dh=gi('cham-mhd'),th=gv('cham-mhs');
   var es=gc('cham-top')==='dalle'?e:0;
   var allRows=[],steel=0;
-  var mL=calcMurUnif({name:'Mur long. ×2',dim:Lo,ext:Lo,ef:e,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd:gi('cham-cd'),cs:gv('cham-cs')});
+  var mL=calcMurUnif({key:'mL',name:'Mur long. ×2',dim:Lo,ext:Lo,ef:e,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('cham')});
   mL.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});steel+=mL.kg*2;
-  var mC=calcMurUnif({name:'Mur court ×2',dim:lc,ext:lo,ef:e,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd:gi('cham-cd'),cs:gv('cham-cs')});
+  var mC=calcMurUnif({key:'mC',name:'Mur court ×2',dim:lc,ext:lo,ef:e,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('cham')});
   mC.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});steel+=mC.kg*2;
-  var rad=calcNappeUnif({name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+  var rad=calcNappeUnif({key:'rad',e:e,name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
   allRows.push.apply(allRows,rad.rows);steel+=rad.kg;
   var hVol=holesVol('cham',e),wVol=(2*(Lo*e)+2*(lc*e))*Hc/1e6-hVol,fVol=Lo*lo*e/1e6;
   if(gc('cham-top')==='dalle'){
-    var rf=calcNappeUnif({name:'Dalle couv.',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+    var rf=calcNappeUnif({key:'dal',e:e,name:'Dalle couv.',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
     allRows.push.apply(allRows,rf.rows);steel+=rf.kg;fVol+=Lo*lo*e/1e6;
   }
   renderRes('cham',{conc:wVol+fVol,steel,rows:allRows,label:'Chambre/Salle',ded:{h:hVol}});
   renderCoupage('cham',allRows);
-  drawFerrBox('cham-fc',{L:Lc,l:lc,H:Hc,e,ef:e,cov,mvd:dv,mvs:tv,mhd:dh,mhs:th,cad:null,nap,radNap:nap,rxd:dv,rxs:tv,ryd:dh,rys:th,title:'Ferraillage — Chambre '+L+'×'+l+'×'+H+'m'});
+  drawPlan('cham');
   swTabByName('cham','res');showToast(t('toast_calc'));
 }
 
@@ -2601,12 +2170,12 @@ function doCalcBsn(){
   var Lc=L*100,lc=l*100,Hc=H*100,Lo=Lc+2*e,lo=lc+2*e;
   var dv=gi('bsn-mvd'),tv=gv('bsn-mvs'),dh=gi('bsn-mhd'),th=gv('bsn-mhs');
   var allRows=[],steel=0;
-  var cd=gi('bsn-cd'),cs=gv('bsn-cs'),hVol=holesVol('bsn',e),top=gc('bsn-top'),es=top==='open'?0:gv('bsn-es');
-  var mL=calcMurUnif({name:'Mur ext. long. ×2',dim:Lo,ext:Lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd,cs});
+  var hVol=holesVol('bsn',e),top=gc('bsn-top'),es=top==='open'?0:gv('bsn-es');
+  var mL=calcMurUnif({key:'mL',name:'Mur ext. long. ×2',dim:Lo,ext:Lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('bsn')});
   mL.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});steel+=mL.kg*2;
-  var mC=calcMurUnif({name:'Mur ext. court ×2',dim:lc,ext:lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd,cs});
+  var mC=calcMurUnif({key:'mC',name:'Mur ext. court ×2',dim:lc,ext:lo,ef,es,H:Hc,e,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('bsn')});
   mC.rows.forEach(function(r){allRows.push(Object.assign({},r,{nb:r.nb*2,kg:r.kg*2,det:(r.nb*2)+' × '+r.len.toFixed(3)+'m (2 murs)'}));});steel+=mC.kg*2;
-  var rad=calcNappeUnif({name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+  var rad=calcNappeUnif({key:'rad',e:ef,name:'Radier',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
   allRows.push.apply(allRows,rad.rows);steel+=rad.kg;
   var iwVol=0;
   for(var i=1;i<=S.iwCount;i++){
@@ -2615,212 +2184,23 @@ function doCalcBsn(){
     var ouv=gv('bsn-iw'+i+'o'),Hi=Hc-ouv; // ouverture basse sur toute la largeur
     if(Hi<=2*cov||ew<=2*cov){showToast('Cloison '+i+' : '+t('err_val'));swTabByName('bsn','inp');return;}
     var dim=dir==='T'?lc:Lc;
-    var iw=calcMurUnif({name:'Cloison '+i,dim,ext:dim+2*e,ef:ouv>0?0:ef,es,H:Hi,e:ew,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,cd,cs});
+    var iw=calcMurUnif({key:'iw'+i,name:'Cloison '+i,dim,ext:dim+2*e,ef:ouv>0?0:ef,es,H:Hi,e:ew,cov,t_v:tv,t_h:th,dv,dh,nap,bl,lz,ep:epOf('bsn')});
     allRows.push.apply(allRows,iw.rows);steel+=iw.kg;iwVol+=dim*ew*Hi/1e6;
   }
   var wVol=(2*(Lo*e)+2*(lc*e))*Hc/1e6-hVol,fVol=Lo*lo*(ef/100)/1e4,dVol=0,oVol=0;
   if(es){
     // barres coupées aux tampons = même section remise en renfort autour de l'ouverture : quantité inchangée
-    var rf=calcNappeUnif({name:'Dalle couv.',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
+    var rf=calcNappeUnif({key:'dal',e:es,name:'Dalle couv.',L:Lo,l:lo,cov,t_x:tv,t_y:th,dx:dv,dy:dh,nap,bl,lz});
     allRows.push.apply(allRows,rf.rows);steel+=rf.kg;
     var nt=top==='tampon'?S.iwCount+1:0;oVol=nt*85*85*es/1e6;dVol=Lo*lo*es/1e6-oVol;
   }
   var conc=wVol+fVol+iwVol+dVol;
   renderRes('bsn',{conc,steel,rows:allRows,label:'Bassin décantation',ded:{h:hVol,o:oVol},extra:{v:(L*l*H).toFixed(2),u:'m³',l:'Volume'}});
   renderCoupage('bsn',allRows);
-  drawFerrBox('bsn-fc',{L:Lc,l:lc,H:Hc,e,ef,cov,mvd:dv,mvs:tv,mhd:dh,mhs:th,cad:null,nap,radNap:nap,rxd:dv,rxs:tv,ryd:dh,rys:th,title:'Ferraillage — Bassin '+L+'×'+l+'×'+H+'m'});
+  drawPlan('bsn');
   swTabByName('bsn','res');showToast(t('toast_calc'));
 }
 
-
-// ============================================================
-// PLAN DE FERRAILLAGE — REGARD (coupe transversale complète)
-// ============================================================
-function drawRegFerraillage(L,l,H,e,ef,cov,murNap,radNap,dv,tv,dh,th,rxd,rxs,ryd,rys,coverType,ed,dd,ds,tampW,tampOx){
-  var cv=document.getElementById('reg-fc');if(!cv)return;
-  var W=Math.max(760,cv.offsetWidth);cv.width=W;
-  var Lo=L+2*e,lo=l+2*e;
-  var showDalle=(coverType!=='open');
-  var edv=showDalle?(ed||e):0;
-  var totalH=H+ef+edv+8;
-  cv.height=Math.min(600,Math.max(400,totalH*2.2+80));
-  var CH=cv.height;
-  var ctx=cv.getContext('2d');
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,CH);
-  drawHdr(ctx,W,'Plan de ferraillage — Regard '+L+'×'+l+'×'+H+'cm (Lo='+Lo+', lo='+lo+'cm)');
-
-  var sc=Math.min((W-120)/Lo,(CH-80)/(H+ef+edv+5));
-  var ox=60,oy=36;
-
-  // ── DALLE DE COUVERTURE (en haut)
-  if(showDalle){
-    ctx.fillStyle='#b8c8d8';ctx.fillRect(ox,oy,Lo*sc,edv*sc);
-    ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.strokeRect(ox,oy,Lo*sc,edv*sc);
-    // barres dalle X (horizontales)
-    ctx.strokeStyle='#1abc9c';ctx.lineWidth=1.4;
-    var nbDX=Math.floor((lo-2*cov)/ds+1e-9)+1;
-    for(var i=0;i<=nbDX;i++){
-      var yd=oy+cov*sc+i*ds*sc;if(yd>oy+(edv-cov)*sc)break;
-      ctx.beginPath();ctx.moveTo(ox+cov*sc,yd);ctx.lineTo(ox+(Lo-cov)*sc,yd);ctx.stroke();
-    }
-    // tampon
-    var tW2=tampW||0;
-    if(tW2>0){
-      var tx2=ox+((Lo-tW2)/2+(tampOx||0))*sc;
-      ctx.fillStyle='#555';ctx.fillRect(tx2,oy-1,tW2*sc,edv*sc+2);
-      ctx.fillStyle='#fff';ctx.font='bold 9px Arial';ctx.textAlign='center';
-      ctx.fillText('Tampon D400',tx2+tW2*sc/2,oy+edv*sc/2+4);
-    }
-    ctx.fillStyle='#1abc9c';ctx.font='9px Plex Ar';ctx.textAlign='left';
-    ctx.fillText('Ø'+dd+' t='+ds+'cm (dalle)',ox+Lo*sc+5,oy+edv*sc/2+4);
-  }
-
-  // ── MURS
-  var murY=oy+(showDalle?edv*sc:0);
-  // fond gris (vue de coupe)
-  ctx.fillStyle='#d4cabb';
-  ctx.fillRect(ox,murY,e*sc,H*sc);                    // mur gauche
-  ctx.fillRect(ox+(Lo-e)*sc,murY,e*sc,H*sc);          // mur droit
-  ctx.fillStyle='#e8f4ff';
-  ctx.fillRect(ox+e*sc,murY,L*sc,H*sc);               // vide intérieur
-  ctx.strokeStyle='#555';ctx.lineWidth=1.5;
-  ctx.strokeRect(ox,murY,Lo*sc,H*sc);
-  ctx.strokeStyle='#444';ctx.lineWidth=0.7;
-  ctx.strokeRect(ox+e*sc,murY,L*sc,H*sc);
-
-  // barres verticales murs (Ø dv)
-  ctx.strokeStyle='#e74c3c';
-  for(var lap=0;lap<murNap;lap++){
-    var off=lap*(e*sc*0.3);
-    ctx.lineWidth=1.8-lap*0.3;
-    var nb=Math.floor((Lo-2*cov)/tv+1e-9)+1;
-    for(var i=0;i<=nb;i++){
-      var xv=ox+cov*sc+i*tv*sc+off;if(xv>ox+(Lo-cov)*sc)break;
-      ctx.beginPath();ctx.moveTo(xv,murY+cov*sc);ctx.lineTo(xv,murY+(H-cov)*sc);ctx.stroke();
-      // point en haut
-      ctx.beginPath();ctx.arc(xv,murY+cov*sc,2,0,Math.PI*2);
-      ctx.fillStyle='#e74c3c';ctx.fill();
-    }
-  }
-  // barres horizontales murs (Ø dh)
-  ctx.strokeStyle='#3498db';ctx.lineWidth=1.4;
-  var nbH=Math.floor((H-2*cov)/th+1e-9)+1;
-  for(var i=0;i<=nbH;i++){
-    var yh=murY+cov*sc+i*th*sc;if(yh>murY+(H-cov)*sc)break;
-    // gauche
-    ctx.beginPath();ctx.moveTo(ox+cov*sc,yh);ctx.lineTo(ox+(e-cov)*sc,yh);ctx.stroke();
-    // droite
-    ctx.beginPath();ctx.moveTo(ox+(Lo-e+cov)*sc,yh);ctx.lineTo(ox+(Lo-cov)*sc,yh);ctx.stroke();
-  }
-
-  // ── RADIER
-  var radY=murY+H*sc;
-  ctx.fillStyle='#c8b898';ctx.fillRect(ox,radY,Lo*sc,ef*sc);
-  ctx.strokeStyle='#555';ctx.lineWidth=1.5;ctx.strokeRect(ox,radY,Lo*sc,ef*sc);
-  ctx.strokeStyle='#2ecc71';ctx.lineWidth=1.4;
-  var nbRX=Math.floor((Lo-2*cov)/rxs+1e-9)+1;
-  for(var i=0;i<=nbRX;i++){
-    var xr=ox+cov*sc+i*rxs*sc;if(xr>ox+(Lo-cov)*sc)break;
-    ctx.beginPath();ctx.moveTo(xr,radY+cov*sc);ctx.lineTo(xr,radY+(ef-cov)*sc);ctx.stroke();
-  }
-  var nbRY=Math.floor((Lo-2*cov)/rys+1e-9)+1;
-  for(var i=0;i<=nbRY;i++){
-    var yr=radY+cov*sc+i*rys*sc;if(yr>radY+(ef-cov)*sc)break;
-    ctx.beginPath();ctx.moveTo(ox+cov*sc,yr);ctx.lineTo(ox+(Lo-cov)*sc,yr);ctx.stroke();
-  }
-
-  // ── DIMENSIONS
-  ctx.setLineDash([3,3]);ctx.strokeStyle='#aaa';ctx.lineWidth=0.7;
-  // H murs
-  ctx.beginPath();ctx.moveTo(ox-18,murY);ctx.lineTo(ox-18,murY+H*sc);ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle='#333';ctx.font='bold 9px Plex Ar';ctx.textAlign='center';
-  ctx.save();ctx.translate(ox-26,murY+H*sc/2);ctx.rotate(-Math.PI/2);ctx.fillText('H='+H+'cm',0,0);ctx.restore();
-  // Lo
-  ctx.fillText('Lo='+Lo+'cm',ox+Lo*sc/2,radY+ef*sc+16);
-  // e
-  ctx.fillStyle='#888';ctx.font='8px Plex Ar';
-  ctx.fillText('e='+e,ox+e*sc/2,murY+H*sc/2);
-  ctx.fillText('e='+e,ox+(Lo-e/2)*sc,murY+H*sc/2);
-  ctx.fillText('ef='+ef,ox+Lo*sc+28,radY+ef*sc/2);
-  if(showDalle) ctx.fillText('ed='+(edv),ox+Lo*sc+28,oy+edv*sc/2);
-  // int dims
-  ctx.setLineDash([2,2]);ctx.strokeStyle='rgba(17,17,17,.4)';ctx.lineWidth=0.7;
-  ctx.strokeRect(ox+e*sc,murY,L*sc,H*sc);
-  ctx.setLineDash([]);
-  ctx.fillStyle='rgba(17,17,17,.8)';ctx.font='8px Plex Ar';ctx.textAlign='center';
-  ctx.fillText('L_int='+L+'cm',ox+e*sc+L*sc/2,murY+10);
-
-  // ── LÉGENDE
-  var lx=ox,ly=radY+ef*sc+32;
-  var legend=[
-    {c:'#e74c3c',t:'Ø'+dv+' t='+tv+'cm (vert.)'},
-    {c:'#3498db',t:'Ø'+dh+' t='+th+'cm (horiz.)'},
-    {c:'#2ecc71',t:'Ø'+rxd+' t='+rxs+'cm (radier)'},
-    {c:'#1abc9c',t:'Ø'+dd+' t='+ds+'cm (dalle)'},
-  ];
-  legend.forEach(function(it,i){
-    var col=i<2?i*165:i*140;
-    ctx.fillStyle=it.c;ctx.fillRect(lx+col,ly,11,7);
-    ctx.fillStyle='#333';ctx.font='9px Plex Ar';ctx.textAlign='left';
-    ctx.fillText(it.t,lx+col+14,ly+7);
-  });
-  titleBlock(ctx,W,CH);
-}
-
-// ============================================================
-// FERRAILLAGE BOÎTE (coupe) — réutilisé pour regard aussi
-// ============================================================
-function drawFerrBox(cvId,p){
-  var cv=document.getElementById(cvId);if(!cv)return;
-  var W=Math.max(700,cv.offsetWidth);cv.width=W;cv.height=parseInt(cv.getAttribute('height'))||460;
-  var ctx=cv.getContext('2d');
-  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,cv.height);
-  drawHdr(ctx,W,p.title||'Plan de ferraillage');
-  var Lo=p.L+2*p.e, ef2=p.ef||p.e;
-  var sc=Math.min((W-110)/Lo,(cv.height-80)/(p.H+ef2));
-  var ox=58,oy=36;
-  // radier
-  ctx.fillStyle='#c8b898';ctx.fillRect(ox,oy+p.H*sc,Lo*sc,ef2*sc);
-  ctx.strokeStyle='#777';ctx.lineWidth=1.3;ctx.strokeRect(ox,oy+p.H*sc,Lo*sc,ef2*sc);
-  // murs
-  ctx.fillStyle='#d4cabb';ctx.fillRect(ox,oy,p.e*sc,p.H*sc);ctx.fillRect(ox+(Lo-p.e)*sc,oy,p.e*sc,p.H*sc);
-  ctx.fillStyle='#e8f4ff';ctx.fillRect(ox+p.e*sc,oy,p.L*sc,p.H*sc);
-  ctx.strokeStyle='#666';ctx.lineWidth=1.3;ctx.strokeRect(ox,oy,Lo*sc,p.H*sc);
-  // barres vert murs
-  ctx.strokeStyle='#e74c3c';
-  for(var lap=0;lap<(p.nap||1);lap++){
-    ctx.lineWidth=1.6-lap*0.3;
-    var nb=Math.floor((Lo-2*p.cov)/p.mvs+1e-9)+1;
-    for(var i=0;i<=nb;i++){
-      var xv=ox+p.cov*sc+i*p.mvs*sc+lap*(p.e*sc*0.28);if(xv>ox+(Lo-p.cov)*sc)break;
-      ctx.beginPath();ctx.moveTo(xv,oy+p.cov*sc);ctx.lineTo(xv,oy+(p.H-p.cov)*sc);ctx.stroke();
-    }
-  }
-  // barres horiz murs
-  ctx.strokeStyle='#3498db';ctx.lineWidth=1.3;
-  var nbH2=Math.floor((p.H-2*p.cov)/p.mhs+1e-9)+1;
-  for(var i=0;i<=nbH2;i++){
-    var yh=oy+p.cov*sc+i*p.mhs*sc;if(yh>oy+(p.H-p.cov)*sc)break;
-    ctx.beginPath();ctx.moveTo(ox+p.cov*sc,yh);ctx.lineTo(ox+(p.e-p.cov)*sc,yh);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(ox+(Lo-p.e+p.cov)*sc,yh);ctx.lineTo(ox+(Lo-p.cov)*sc,yh);ctx.stroke();
-  }
-  // radier barres
-  ctx.strokeStyle='#2ecc71';ctx.lineWidth=1.3;
-  var radNap2=p.radNap||1;
-  for(var lap=0;lap<radNap2;lap++){
-    var nbRX=Math.floor((Lo-2*p.cov)/p.rxs+1e-9)+1;
-    for(var i=0;i<=nbRX;i++){
-      var xr=ox+p.cov*sc+i*p.rxs*sc;if(xr>ox+(Lo-p.cov)*sc)break;
-      ctx.beginPath();ctx.moveTo(xr,oy+p.H*sc+p.cov*sc+lap*3);ctx.lineTo(xr,oy+p.H*sc+(ef2-p.cov)*sc-lap*3);ctx.stroke();
-    }
-  }
-  // dims
-  ctx.fillStyle='#333';ctx.font='bold 9px Plex Ar';ctx.textAlign='center';
-  ctx.fillText('Lo='+Lo+'cm',ox+Lo*sc/2,oy+p.H*sc+ef2*sc+16);
-  ctx.save();ctx.translate(ox-18,oy+p.H*sc/2);ctx.rotate(-Math.PI/2);ctx.fillText('H='+p.H+'cm',0,0);ctx.restore();
-  titleBlock(ctx,W,cv.height);
-}
 
 // ============================================================
 // FERRAILLAGE DALLE (vue de dessus)
@@ -2831,7 +2211,7 @@ function drawFerrDalle(cvId,p){
   var ctx=cv.getContext('2d');
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,380);
   drawHdr(ctx,W,p.title||'Ferraillage Dalle');
-  var Lm=p.L*100,lm=p.l*100,pr=p.l<=p.L,sx=pr?p.xs:p.ys,sy=pr?p.ys:p.xs,colP='#e74c3c',colR='#3498db'; // principales dans le sens court
+  var Lm=p.L*100,lm=p.l*100,pr=p.l<=p.L,sx=pr?p.xs:p.ys,sy=pr?p.ys:p.xs,colP='#00707a',colR='#7a5c00'; // principales dans le sens court
   var sc=Math.min((W-190)/Lm,(380-95)/lm);
   var ox=46,oy=36;
   ctx.fillStyle='#d4cabb';ctx.fillRect(ox,oy,Lm*sc,lm*sc);
@@ -2957,7 +2337,7 @@ function fillPrixFromLastCalc(){
 
 // texte saisi par l'utilisateur : jamais interprété comme du HTML
 // أرقام النتائج بالفاصلة كما في بقية البرامج (النص المعروض فقط، لا الحساب)
-function virg(id){var el=typeof id==='string'?document.getElementById(id):id;if(!el)return;var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())if(/\d\.\d/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/(BC )?(\d)\.(?=\d)/g,function(m,b,d){return b?m:d+',';});}
+function virg(id){var el=typeof id==='string'?document.getElementById(id):id;if(!el)return;var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,ar=CUR_LANG!=='fr';while(n=w.nextNode()){var v=n.nodeValue,x=v;if(/\d\.\d/.test(v))x=v.replace(/(BC )?(\d)\.(?=\d)/g,function(m,b,d){return b?m:d+',';});if(ar)x=x.replace(/\bkg\/m³/g,'كغ/م³').replace(/m³/g,'م³').replace(/(^|\d ?)kg\b/g,'$1كغ').replace(/(\d) m\b/g,'$1 م');if(x!==v)n.nodeValue=x;}}
 function jourLocal(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
@@ -3087,6 +2467,7 @@ function projData(){
 function applyProject(proj){
   var st=proj.state||{};
   ST_KEYS.forEach(function(k){if(st[k]!==undefined&&st[k]!==null)S[k]=JSON.parse(JSON.stringify(st[k]));});
+  ['resR','bsn'].forEach(function(k){if(!S.layers[k])S.layers[k]={m:2};}); // le calcul prend 2 nappes par défaut pour ces deux pages
   if(!st.barMode)S.barMode=(S.barLen===6||S.barLen===12)?String(S.barLen):'c';
   Object.keys(S.holes).forEach(function(k){renderHUI(k,S.holes[k]);});
   renderIWUI(S.iwCount);
@@ -3119,10 +2500,10 @@ function syncToggles(){
   var show=function(id,c,d){var e=document.getElementById(id);if(e)e.style.display=c?(d||'block'):'none';};
   show('custLW',S.barMode==='c');show('tamp-hw',S.hands>0);show('reg-hw',S.regHands>0);show('reg-off',S.regPos==='o','grid');
   show('dt-off',S.dtPos==='o','grid');show('dt-ren-wrap',S.dtRen);show('dt-chair-wrap',(S.layers.dtamp||{}).m===2);
-  show('reg-cadres-wrap',(S.layers.reg||{}).mur===2);
+  ['reg','tamp','boit','resR','resC','cham','bsn','puis'].forEach(function(k){var y=S.layers[k]||{};epWrap(k,(k==='reg'?y.mur:y.m)||1);});
   updPotShape();updRegCov();updPuisTop();updBsnTop();updDTInfo();hookInfo();
 }
-var AUTO='egtph_ba_auto',READY=false;
+var AUTO='egtph_ba_auto';
 function autoSave(){if(!READY)return false;try{localStorage.setItem(AUTO,JSON.stringify(projData()));return true;}catch(e){return false;}}
 function saveCfg(){showToast(autoSave()?t('toast_saved'):t('m_bad'));}
 function newProject(){if(!confirm(t('new_ok')))return;READY=false;try{localStorage.removeItem(AUTO);}catch(e){}location.reload();}
