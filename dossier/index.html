@@ -794,9 +794,12 @@ const busyNow=()=>document.hidden||!navigator.onLine||$("#modal").style.display=
 /* هل تغيّرت وثيقة في برنامج العمال (وثائق المؤسسة والانتساب)؟ طوابع فقط بلا تنزيل */
 async function rhMoved(){const ks=Object.keys(await fget(RH,RH.base+"/files","&shallow=true")||{});if(ks.sort().join()!==Object.keys(S.rhFiles).sort().join())return true;
   const c=ks.filter(k=>/^(af|maj|cac)_/.test(k)),ms=await Promise.all(c.map(k=>fget(RH,RH.base+"/files/"+k+"/updatedAtMs")));return c.some((k,i)=>(Number(ms[i])||0)!==S.rhFiles[k].ms);}
-async function fresh(){const now=Date.now();if(!S.loaded||S.off||FR.b||busyNow()||now-FR.q<10000)return;FR.b=true;FR.q=now;const keep=Object.assign({},S);
+/* الرسم المؤجَّل (كتابة أو نافذة مفتوحة) لا يضيع: يُعاد عند ترك الخانة أو الرجوع */
+function redraw(){if(!FR.d||busyNow()||/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||""))return;FR.d=false;const y=window.scrollY;if(VIEW==="dos")render();else if(VIEW==="sub")vSubKeep();window.scrollTo(0,y);}
+document.addEventListener("focusout",()=>setTimeout(redraw,300));
+async function fresh(){const now=Date.now();redraw();if(!S.loaded||S.off||FR.b||busyNow()||now-FR.q<10000)return;FR.b=true;FR.q=now;const keep=Object.assign({},S);
   try{if(now-FR.t<120000&&String(await fget(PARC,PARC.base+"/_mod")||0)===String(S.parcMod||0)&&!await rhMoved())return;const a=srcSig();await loadAll(true);if(S.err)throw new Error(S.err);FR.t=Date.now();
-    if(srcSig()!==a){subFresh();if(!busyNow()&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||"")){const y=window.scrollY;if(VIEW==="dos")render();else if(VIEW==="sub")vSubKeep();window.scrollTo(0,y);}}
+    if(srcSig()!==a){subFresh();FR.d=true;redraw();}
   }catch(e){Object.assign(S,keep);}finally{FR.b=false;}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh();});addEventListener("focus",fresh);addEventListener("pageshow",fresh);addEventListener("online",fresh);
 try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))fresh();}).observe(document.querySelector("header")||document.body);}catch(e){} // التبويب داخل برنامج العتاد
