@@ -407,5 +407,7 @@
  },
 {"app": "dossier", "name": "ملف المؤسسة: تاريخ من قراءة واحدة يُحفظ وحده", "find": "return read(await ocrTxt(c))===a?a:\"\";", "put": "return a;"},
 {"app": "apps.html", "file": "apps.html", "name": "اللوحة: وثيقة العتاد الواقفة في الهاتف لا تُرسل وحدها", "find": "ses(\"parc_document\")&&wait(\"egtph_parc_imgwait\")", "put": "false"},
-{"app": "egtph-rh", "name": "العمال: وثيقة لم تصل إلى السحابة لا تُعلَّم", "find": "docWait(rec.id,Number(rec.updatedAtMs)>0", "put": "docWait(rec.id,false"}
+{"app": "egtph-rh", "name": "العمال: وثيقة لم تصل إلى السحابة لا تُعلَّم", "find": "docWait(rec.id,Number(rec.updatedAtMs)>0", "put": "docWait(rec.id,false"},
+  {"app": "dossier", "name": "ملف المؤسسة: انتساب عامل يدخل بلا رقم ضمانه", "find": "return L.length===1?L[0].id:\"\";}", "put": "return (L[0]||S.workers[0]||{}).id||\"\";}"},
+  {"app": "dossier", "name": "ملف المؤسسة: رسالة تذكر RIB تُعرض كأنها RIB", "find": "if((d.t&&d.t!==\"let\")||d.dir===\"out\")return \"\";", "put": "if(/RIB/.test(d.txt||\"\"))return \"rib\";"}
 ]
