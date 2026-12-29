@@ -335,7 +335,7 @@
  {
   "app": "dossier",
   "name": "ملف المؤسسة: قراءة فشلت بالشبكة تُحفظ كأنها جواب",
-  "find": "Object.assign(f,m);if(!bad)await cset(\"rm2:\"+k,m);",
+  "find": "Object.assign(f,m);if(!bad&&!f.unsure)await cset(\"rm2:\"+k,m);",
   "put": "Object.assign(f,m);await cset(\"rm2:\"+k,Object.assign({},m,{meta:m.meta||{}}));"
  },
  {
@@ -343,5 +343,17 @@
   "name": "ملف المؤسسة: الوثيقة الجديدة تأخذ تاريخ القديمة",
   "find": "drawThumbs();newDates();",
   "put": "drawThumbs();"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: الطباعة بلا سؤال عن آخر نسخة",
+  "find": "const why=await ensureLatest();prog(false);if(why){askOld(why,()=>checkAndPrint(full)",
+  "put": "const why=\"\";prog(false);if(why){askOld(why,()=>checkAndPrint(full)"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: وثيقة لم تُحمَّل تسقط من الطباعة في صمت",
+  "find": "catch(e){fail.push(it);}if(fail.length)continue;}",
+  "put": "catch(e){}if(fail.length)continue;}"
  }
 ]
