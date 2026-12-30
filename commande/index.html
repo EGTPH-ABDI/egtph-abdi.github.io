@@ -1139,7 +1139,7 @@ function calcCmd(){
   const d=document.createElement('div');d.id='calcCmd';d.className='hint-bar no-print';d.dir='rtl';
   const s=document.createElement('strong');s.textContent='طلبية حديد من الحاسبة: ';d.appendChild(s);
   d.appendChild(document.createTextNode(String(q.nom||'').slice(0,80)+' ('+q.rows.length+' أقطار) '));
-  const b=(x,c,f)=>{const e=document.createElement('button');e.type='button';e.className='btn '+c;e.style.margin='4px';e.textContent=x;e.onclick=f;d.appendChild(e);};
+  const b=(x,c,f)=>{const e=document.createElement('button');e.type='button';e.className='btn '+c;e.style.margin='4px';if(c==='btn-w')e.style.cssText+='color:#1a3a5c;background:#fff;border:1px solid #1a3a5c;';e.textContent=x;e.onclick=f;d.appendChild(e);};
   b('أضفها إلى ورقة جديدة','btn-gold',()=>{if(!calcCmdPut(q.rows))return;localStorage.removeItem('egtph_calc_cmd');calcCmd();});
   b('تجاهل','btn-w',()=>{localStorage.removeItem('egtph_calc_cmd');calcCmd();});
   document.querySelector('.hint-bar').after(d);
