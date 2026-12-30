@@ -21,6 +21,7 @@ jobs:
       - env: { K: "${{ matrix.k }}" }
         run: |
           export CHROME=$(which google-chrome)
+          set +e
           M=.github/mufattish
           case $K in
             shots) node $M/tmp-shots.mjs; r=$?; for f in shots/*; do echo "@@F $f $(base64 -w0 "$f")"; done; exit $r;;
