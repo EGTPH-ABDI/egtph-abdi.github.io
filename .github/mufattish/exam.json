@@ -444,5 +444,42 @@
   {"app": "dossier", "file": "dossier/kind.js", "name": "ملف المؤسسة: النوع من كلمة داخل الورقة لا من عنوانها", "find": "* (short ? 1.7 : .45)", "put": "* 1"},
   {"app": "dossier", "file": "dossier/kind.js", "name": "ملف المؤسسة: تاريخان مختلفان من قراءتين يُكتب أحدهما", "find": "f1.d && f2.d && f1.d !== f2.d ? { d: \"\", q: true, seen: [f1.d, f2.d] }", "put": "f1.d && f2.d && f1.d !== f2.d ? { d: f2.d }"},
   {"app": "dossier", "name": "ملف المؤسسة: وثيقتان بنفس التاريخ تُحسبان نفس الورقة", "find": "&&EGTPHKind.same(a.f,b.f));if(y)", "put": "&&a.f.d.join()===b.f.d.join());if(y)"},
-  {"app": "dossier", "name": "ملف المؤسسة: ملاحظة بلا زر في القائمة", "find": ":[\"اختيار المنصب\",\"askPoste('\"+w.id+\"')\"]", "put": ":null"}
+  {"app": "dossier", "name": "ملف المؤسسة: ملاحظة بلا زر في القائمة", "find": ":[\"اختيار المنصب\",\"askPoste('\"+w.id+\"')\"]", "put": ":null"},
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: الماء الجوفي لا يُحسب في الضغط على الجدار",
+  "find": "s[2] * h) + g * h, s[1]",
+  "put": "s[2] * h), s[1]",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: حمل العجلة بلا معامل 1,6 على البلاطة",
+  "find": "flex(1.35 * g0 + 1.6 * d1 * M, g0",
+  "put": "flex(1.35 * g0 + 1.35 * d1 * M, g0",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: سعر مفقود يُحسب صفراً بلا تنبيه",
+  "find": "else mq.push(x.k);",
+  "put": ""
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/chantier.js",
+  "name": "ورقة الحدّاد: عدد القطع لا يُضرب في عدد المشاعب",
+  "find": "nb: r.nb * n, len",
+  "put": "nb: r.nb, len"
+ },
+ {
+  "app": "commande",
+  "file": "commande/index.html",
+  "name": "الطلبيات: طلبية الحاسبة تبقى مرتبطة بالورقة المحفوظة وتستبدلها",
+  "find": "setAutoMode();regenNum();currentBonId=null;document.getElementById('tbody')",
+  "put": "setAutoMode();document.getElementById('tbody')"
+ }
 ]
