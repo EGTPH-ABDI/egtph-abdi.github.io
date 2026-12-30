@@ -105,7 +105,7 @@ function dessine() {
 function ferme() { document.body.classList.remove("pf"); }
 
 /* ───── 3. طلبية الحديد إلى «أوامر الشراء» ───── */
-function lignes(cut) { return cut.filter(function (c) { return c.bars > 0; }).map(function (c) { return { des: "Rond à béton HA Ø" + c.d + ", barres de " + S.barLen.toString().replace(".", ",") + " m (" + c.bars + " barres)", qty: (c.kg / 100).toFixed(2).replace(".", ","), unit: "Qx" }; }); }
+function lignes(cut) { return cut.filter(function (c) { return c.bars > 0; }).map(function (c) { return { des: "Rond à béton HA Ø" + c.d + ", barres de " + S.barLen.toString().replace(".", ",") + " m (" + c.bars + (c.bars > 1 ? " barres)" : " barre)"), qty: (c.kg / 100).toFixed(2).replace(".", ","), unit: "Qx" }; }); }
 function commande(src) {
   var R, t; if (src === "feuille") { R = lignes(liste(FS.sec, FS.n).cut); t = titre(FS.sec) + (FS.n > 1 ? L([" عدد ", " × "]) + FS.n : ""); } else { R = lignes(achatAcier().rows); t = el("proj-name").value.trim() || L(["ملخص المشروع", "Récapitulatif"]); }
   if (!R.length) { showToast(t_("لا حديد في الملخص", "Aucun acier")); return; }
