@@ -437,5 +437,8 @@
   {"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: حماية غير موجودة تُعرض كأنها تعمل", "find": "o.push([Q1, t(\"العنوان ليس محظوراً\", \"Adresse non bloquée\")", "put": "o.push([G1, t(\"العنوان محظور\", \"Adresse bloquée\")"},
   {"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: فتح صفحة الدخول أو جهازك يُرسم كاختراق", "find": "if (x.k === \"gate\" || mine(x.ip) || x.last < z", "put": "if (x.last < z"},
   {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: وثيقة عامل غادر تلوّن البرنامج بالأحمر", "find": "v[1] || v[3] || v[2] === \"INACTIF\" || !v[4]", "put": "v[1]"},
-  {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("}
+  {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("},
+  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: رسالة بلا رقم تنزل إلى آخر السجل فلا تُرى", "find": "return x !== y ? (x < y ? 1 : -1) : (parseInt(R.nd(b.ref", "put": "return (parseInt(b.ref, 10) || 0) - (parseInt(a.ref, 10) || 0) || (parseInt(R.nd(b.ref"},
+  {"app": "amana", "file": "amana/rules.js", "name": "الأمانة: رقم يُقرأ من ورقة ليست هي الرسالة المسجلة", "find": "|| pickDate(d.t, x, [], today).d !== d.date) return", "put": ") return"},
+  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: مسودة Word تظهر كأنها رسالة عادية", "find": ": draft(d) ? [\"am\", \"مسودة\"] :", "put": ":"}
 ]
