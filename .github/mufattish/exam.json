@@ -429,5 +429,13 @@
   "name": "ملف المؤسسة: مبلغ شهادة من قراءة واحدة يُكتب",
   "find": "sure = am.filter(function (v) { return M[v] >= 2; })",
   "put": "sure = am.filter(function (v) { return M[v] >= 1; })"
- }
+ },
+{"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: مهاجم من نفس شركة خوادم فحصنا يُحسب فحصنا", "find": "during(x, r, 6e4) && x.n >= 100 && x.n <= 125", "put": "true"},
+{"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: برنامج لم يُقرأ يظهر «لا شيء يحتاجك»", "find": "else errDocs().forEach(function (i) { o.push(", "put": "else [].forEach(function (i) { o.push("},
+{"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: قراءة وثيقة العمال تحمّل ملفها كاملاً", "find": "return get(app, path, \"shallow=true\"); }", "put": "return get(app, path.replace(/\\/updatedAtMs$/, \"\")).then(function (v) { return v && v.updatedAtMs || v; }); }"},
+{"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: نسخة أحدث لم تدخل لا تظهر", "find": "|| !L.newer(c, d)", "put": "|| true"},
+  {"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: حماية غير موجودة تُعرض كأنها تعمل", "find": "o.push([Q1, t(\"العنوان ليس محظوراً\", \"Adresse non bloquée\")", "put": "o.push([G1, t(\"العنوان محظور\", \"Adresse bloquée\")"},
+  {"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: فتح صفحة الدخول أو جهازك يُرسم كاختراق", "find": "if (x.k === \"gate\" || mine(x.ip) || x.last < z", "put": "if (x.last < z"},
+  {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: وثيقة عامل غادر تلوّن البرنامج بالأحمر", "find": "v[1] || v[3] || v[2] === \"INACTIF\" || !v[4]", "put": "v[1]"},
+  {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("}
 ]
