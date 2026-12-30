@@ -417,5 +417,42 @@
   {"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: حماية غير موجودة تُعرض كأنها تعمل", "find": "o.push([Q1, t(\"العنوان ليس محظوراً\", \"Adresse non bloquée\")", "put": "o.push([G1, t(\"العنوان محظور\", \"Adresse bloquée\")"},
   {"app": "dashboard", "file": "egtph-markaz.js", "name": "مركز المراقبة: فتح صفحة الدخول أو جهازك يُرسم كاختراق", "find": "if (x.k === \"gate\" || mine(x.ip) || x.last < z", "put": "if (x.last < z"},
   {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: وثيقة عامل غادر تلوّن البرنامج بالأحمر", "find": "v[1] || v[3] || v[2] === \"INACTIF\" || !v[4]", "put": "v[1]"},
-  {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("}
+  {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("},
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: الماء الجوفي لا يُحسب في الضغط على الجدار",
+  "find": "s[2] * h) + g * h, s[1]",
+  "put": "s[2] * h), s[1]",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: حمل العجلة بلا معامل 1,6 على البلاطة",
+  "find": "flex(1.35 * g0 + 1.6 * d1 * M, g0",
+  "put": "flex(1.35 * g0 + 1.35 * d1 * M, g0",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: سعر مفقود يُحسب صفراً بلا تنبيه",
+  "find": "else mq.push(x.k);",
+  "put": ""
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/chantier.js",
+  "name": "ورقة الحدّاد: عدد القطع لا يُضرب في عدد المشاعب",
+  "find": "nb: r.nb * n, len",
+  "put": "nb: r.nb, len"
+ },
+ {
+  "app": "commande",
+  "file": "commande/index.html",
+  "name": "الطلبيات: طلبية الحاسبة تبقى مرتبطة بالورقة المحفوظة وتستبدلها",
+  "find": "setAutoMode();regenNum();currentBonId=null;document.getElementById('tbody')",
+  "put": "setAutoMode();document.getElementById('tbody')"
+ }
 ]
