@@ -409,5 +409,25 @@
 {"app": "apps.html", "file": "apps.html", "name": "اللوحة: وثيقة العتاد الواقفة في الهاتف لا تُرسل وحدها", "find": "ses(\"parc_document\")&&wait(\"egtph_parc_imgwait\")", "put": "false"},
 {"app": "egtph-rh", "name": "العمال: وثيقة لم تصل إلى السحابة لا تُعلَّم", "find": "docWait(rec.id,Number(rec.updatedAtMs)>0", "put": "docWait(rec.id,false"},
   {"app": "dossier", "name": "ملف المؤسسة: انتساب عامل يدخل بلا رقم ضمانه", "find": "return L.length===1?L[0].id:\"\";}", "put": "return (L[0]||S.workers[0]||{}).id||\"\";}"},
-  {"app": "dossier", "name": "ملف المؤسسة: رسالة تذكر RIB تُعرض كأنها RIB", "find": "if((d.t&&d.t!==\"let\")||d.dir===\"out\")return \"\";", "put": "if(/RIB/.test(d.txt||\"\"))return \"rib\";"}
+  {"app": "dossier", "name": "ملف المؤسسة: رسالة تذكر RIB تُعرض كأنها RIB", "find": "if((d.t&&d.t!==\"let\")||d.dir===\"out\")return \"\";", "put": "if(/RIB/.test(d.txt||\"\"))return \"rib\";"},
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: مسودة شهادة أُرسلت للإمضاء تُعرض كأنها شهادة",
+  "find": "const certOut=d=>d.dir===\"out\"||",
+  "put": "const certOut=d=>"
+ },
+ {
+  "app": "dossier",
+  "file": "dossier/cert.js",
+  "name": "ملف المؤسسة: شهادتان بنفس التاريخ تُحسبان واحدة",
+  "find": "var no = a.no && b.no ? n(a.no) === n(b.no) : null,",
+  "put": "if (a.date && a.date === b.date) return 1; var no = a.no && b.no ? n(a.no) === n(b.no) : null,"
+ },
+ {
+  "app": "dossier",
+  "file": "dossier/cert.js",
+  "name": "ملف المؤسسة: مبلغ شهادة من قراءة واحدة يُكتب",
+  "find": "sure = am.filter(function (v) { return M[v] >= 2; })",
+  "put": "sure = am.filter(function (v) { return M[v] >= 1; })"
+ }
 ]

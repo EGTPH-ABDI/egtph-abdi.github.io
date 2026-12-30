@@ -13,7 +13,7 @@
 <script src="../egtph-auth.js"></script>
 <script src="../egtph-assistant.js?v=20261223b" defer></script>
 <script src="../egtph-scan.js"></script>
-<script src="../egtph-latest.js"></script>
+<script src="../egtph-latest.js"></script><script src="cert.js"></script>
 <script src="../egtph-ocr.js"></script>
 <style>
 @font-face{font-family:Amiri;src:url(../vendor/fonts/amiri-arabic-400-normal.woff2) format("woff2");font-weight:400;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
@@ -309,12 +309,13 @@ function expTxt(w){if(w.exm==="manuel"&&w.exv)return w.exv;if(!w.et)return "–"
 /* lecture d'une attestation de bonne exécution (texte OCR) */
 function extractABE(text){
   const T=String(text||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/‎|‏|‪|‫|‬/g,"");
-  const one=T.replace(/\s+/g," ");
+  const one=T.replace(/\s+/g," ").replace(/[()]\s*(\d{1,3})\s*[()]/g,"($1)");
   const D="(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{4}|\\d{4}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{1,2})";
   const iso=s=>{if(!s)return "";let m=s.match(/^(\d{4})\D(\d{1,2})\D(\d{1,2})$/);if(m)return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;m=s.match(/^(\d{1,2})\D(\d{1,2})\D(\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:"";};
   const num=s=>{s=String(s).trim();if(/,\d{2}$/.test(s))s=s.replace(/[.\s]/g,"").replace(",",".");else s=s.replace(/[.\s,]/g,"");return Number(s)||0;};
   const r={};
-  let m=one.match(/(بلدية|ولاية|مديرية|الوكالة|الديوان)\s+([^\s،,:]+(?:\s+[^\s،,:]+){0,2})/);if(m)r.owner_ar=(m[1]+" "+m[2]).replace(/\s*(مصلحة|دائرة|الرقم).*$/,"").trim();
+  /* البلدية أو المديرية قبل الولاية: الولاية سطر في الترويسة، وليست صاحبة المشروع إلا إذا كانت وحدها */
+  let m=one.match(/(بلدية|مديرية|الوكالة|الديوان)\s+([^\s،,:]+(?:\s+[^\s،,:]+){0,2})/)||one.match(/(ولاية)\s+([^\s،,:]+(?:\s+[^\s،,:]+){0,2})/);if(m)r.owner_ar=(m[1]+" "+m[2]).replace(/\s*(مصلحة|دائرة|الرقم|رقم|[أا]ن(?=\s|$)|السيد|شهاد|الجمهوري|ولاية).*$/,"").replace(/(?:\s+\S)+$/,"").trim();
   m=one.match(/مشروع\s*[:：]?\s*(.{10,260}?)\s*(?:بموجب|طبقا|طبقًا|وفقا|حسب|المسجل|المسجلة|«|»|\(برنامج)/);if(m)r.proj_ar=m[1].replace(/[«»"]/g,"").replace(/\s*[:.،,]\s*$/,"").trim();
   m=one.match(new RegExp("(الصفقة|صفقة|الاتفاقية|اتفاقية|العقد|الاتفاقية رقم)\\s*رقم\\s*[:]?\\s*([0-9A-Za-z\\/\\-]+)\\s*(?:المؤرخة|المؤرخ|بتاريخ|في)?\\s*(?:في)?\\s*[:]?\\s*"+D+"?"));
   if(m){r.contract=m[2]+(m[3]?" du "+m[3].replace(/-/g,"/"):"");r.contract_kind=/اتفاقي/.test(m[1])?"conv":"marche";r.contract_date=iso(m[3]);}
@@ -331,7 +332,7 @@ function extractABE(text){
     if(lm){const len=num(lm[1]);if(len>0&&len<100000&&(!dn||String(len)!==String(+dn)))pipes.push({dn:+dn||0,len,mat:/annel|حلزون|مموج/i.test(l)?"Annelé":/pehd|بولي/i.test(l)?"PEHD":/pvc/i.test(l)?"PVC":/خرسان|béton|بيتون/i.test(l)?"Béton":""});}});
   if(pipes.length){r.pipes=pipes;r.length=pipes.reduce((a,p)=>a+p.len,0);}
   const dts=[...one.matchAll(new RegExp(D,"g"))].map(x=>iso(x[1])).filter(Boolean).sort();if(dts.length)r.date=dts[dts.length-1];
-  r.aep=/(الشرب|الماء الصالح|eau potable|\bAEP\b)/i.test(one);
+  r.aep=/((?:ال|لل)شرب|الماء الصالح|eau potable|\bAEP\b)/i.test(one);
   return r;
 }
 
@@ -748,7 +749,8 @@ function readiness(){const o=defaultOpts();o.years=o.years;Object.keys(o.abe).fo
   pl.miss.forEach(m=>it.push({lv:"er",t:"ناقصة: "+m,a:U(pl.missT[m])}));
   pl.items.filter(x=>x.t==="doc"&&x.fin&&x.fin<lim).forEach(x=>{const e=x.fin<today();it.push({lv:e?"er":"wa",t:(e?"منتهية: ":"تنتهي قريباً: ")+(x.ar||x.label)+" ("+fd(x.fin)+")",a:U(itemT(x))});});
   deskAsk().forEach(d=>it.push({lv:"wa",t:"في مكتب الأمانة "+VK[d.vk]+" إلى "+fd(d.fin)+" لم تُعرف مركبته",a:["اختيار المركبة","askVeh('"+esc(d.k)+"')"]}));
-  {const L=deskNew();L.slice(0,6).forEach(d=>it.push({opt:1,lv:"wa",t:"في مكتب الأمانة "+DPAP[d.ty][0]+(d.date?" مؤرخة في "+fd(d.date):d.ty==="bilan"&&deskYear(d)?" "+deskYear(d):"")+" غير موجودة هنا"+(L.length>6&&d===L[5]?" (وبعدها "+(L.length-6)+" أخرى)":""),a:["إضافة","deskAdd('"+esc(d.k)+"')"]}));}
+  {const L=deskNew(),Z=certList();if(Z.wait.length&&!viewer())it.push({opt:1,lv:"in",t:"أفحص ختم "+Z.wait.length+" من شهادات حسن التنفيذ في مكتب الأمانة"});if(Z.drafts.length&&!viewer())it.push({opt:1,lv:"in",t:"مسودات شهادات حسن التنفيذ في مكتب الأمانة: "+Z.drafts.length+"، لا تُحسب شهادات",a:["عرضها","certDrafts()"]});
+   L.slice(0,6).forEach(d=>it.push({opt:1,lv:"wa",t:(d.ty==="bonne_execution"?certLine(d):"في مكتب الأمانة "+DPAP[d.ty][0]+(d.date?" مؤرخة في "+fd(d.date):d.ty==="bilan"&&deskYear(d)?" "+deskYear(d):"")+" غير موجودة هنا")+(L.length>6&&d===L[5]?" (وبعدها "+(L.length-6)+" أخرى)":""),a:["إضافة","deskAdd('"+esc(d.k)+"')"]}));}
   pl.items.filter(x=>x.nofin).forEach(x=>it.push({lv:"wa",t:NOFIN+": "+(x.ar||x.label),a:U(itemT(x))}));
   S.workers.filter(w=>w.st!=="INACTIF").forEach(w=>{const pi=posteIssue(o,w);if(pi)it.push({lv:"wa",t:`إطار بمنصب «${pi.cur}» في egtph-rh: ${wName(w)}${pi.sug?" — المقترح: "+posteFr(pi.sug):""}`,a:pi.sug?["تطبيق المقترح","applyPoste('"+w.id+"','"+pi.sug+"')"]:null});});
   const abes=["abe_ass","abe_aep","abe_autre"].flatMap(c=>byCat(c));const noInfo=abes.filter(p=>!p.amount||!p.owner_ar||!abeTitle(p));
@@ -831,7 +833,7 @@ async function dosMoved(){const all=S.pieces,ks=Object.keys(await fget(DOSSIER,D
 async function fresh(live){if(BG)return;live=live===true;const now=Date.now();if(S.loaded)newCode();redraw();if(!S.loaded||FR.b||busyNow()||now-FR.q<10000)return;FR.q=now;if(S.off){if(!await ensureLatest())redraw();return;}FR.b=true;const keep=Object.assign({},S);
   try{await toks();if(now-FR.t<(live?1800000:120000)&&String(await fget(PARC,PARC.base+"/_mod")||0)===String(S.parcMod||0)&&!await rhMoved(live&&++FR.n%4!==0)&&!await dosMoved())return;const a=srcSig();await loadAll(true);if(S.err)throw new Error(S.err);FR.t=Date.now();
     if(srcSig()!==a){subFresh();FR.d=true;redraw();}
-  }catch(e){Object.assign(S,keep);}finally{FR.b=false;autoPull().then(()=>autoRead(1));}}
+  }catch(e){Object.assign(S,keep);}finally{FR.b=false;autoPull().then(()=>autoRead(1)).then(()=>certRun(3));}}
 setInterval(()=>fresh(true),30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh();});addEventListener("focus",fresh);addEventListener("pageshow",fresh);addEventListener("online",fresh);
 try{new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))fresh();}).observe(document.querySelector("header")||document.body);}catch(e){} // التبويب داخل برنامج العتاد
@@ -1330,7 +1332,7 @@ const DK={docs:null,t:0,b:false,skip:{}};
 const deskTok=()=>EGTPHLatest.tok();
 
 /* all: القائمة كلها من جديد، وإلا الوثائق الجديدة وحدها */
-async function deskDocs(all){DK.docs=await EGTPHLatest.list(all);}
+async function deskDocs(all){DK.docs=await EGTPHLatest.list(all);if(!DK.pr||all)try{const [a,b]=await Promise.all([EGTPHLatest.get("/_projets"),EGTPHLatest.get("/_amana/card")]);DK.pr={P:a||{},C:b||{}};}catch(e){}}
 function deskBest(T){if(!T.am||!DK.docs)return null;if(T.am==="af")return deskPapers("affiliation").filter(d=>deskWorker(d)===T.wid).sort((a,b)=>EGTPHLatest.cmp(b,a))[0]||null;return EGTPHLatest.of(T.am).filter(d=>T.s!=="p"||deskVeh(d,T.k)===String(T.veh.id))[0]||null;}
 /* مركبة الوثيقة: ما اختاره المسير (هنا أو في مكتب الأمانة)، وإلا ما عُرف يقيناً من نصها. غير المؤكد لا يدخل وحده، بل يُسأل عنه المسير (deskAsk) */
 const deskVeh=(d,k)=>EGTPHLatest.veh(d,k,vehicles(),S.choices.deskVeh);
@@ -1355,18 +1357,54 @@ const deskPin=k=>String((S.choices.deskIn||{})[k]||"");
 /* العامل يقيناً: رقم ضمانه مكتوب في الوثيقة، ولعامل واحد. الاسم وحده لا يكفي */
 function deskWorker(d){const n=normMat(arNum(d.txt||"")),L=S.workers.filter(w=>{const s=normMat(w.ss);return s.length>=10&&n.includes(s.slice(0,10));});return L.length===1?L[0].id:"";}
 /* موجودة هنا من قبل؟ */
-function deskHas(d,ty){const t=deskTxt(d);
-  if(ty==="bonne_execution"){const a=extractABE(d.txt||""),n=x=>(String(x||"").match(/\d+/g)||[]).map(Number).join("/"),q=tri((a.proj_ar||"")+" "+(d.name||""));return ["abe_ass","abe_aep","abe_autre"].flatMap(c=>byCat(c)).some(p=>{if(a.contract&&p.contract&&n(a.contract).length>4&&n(a.contract)===n(p.contract))return true;const b=tri(abeTitle(p)||"");let h=0;b.forEach(x=>{if(q.has(x))h++;});const s=b.size?h/b.size:0;return s>=.7||(d.date&&p.date===d.date&&s>=.3);});}
+function deskHas(d,ty){
   if(ty==="bilan"){const y=deskYear(d);return !!y&&byCat("bilan").some(p=>p.year===y);}
   if(ty==="rib")return false;/* رقم الحساب لا يُحفظ مع الوثيقة، فلا يُعرف إن كانت نفسها: يُسأل المسير مرة */
   const w=deskWorker(d);if(ty==="affiliation"){const c=w&&S.rhFiles["af_"+w]?tcur(tgt("r:af_"+w)):{has:false};return !!w&&(c.has?!newer(c,d):!!d.fin&&d.fin<today());}
   const kd=RH_K[ty];return !!w&&Object.values(S.rhFiles).some(f=>f.wid===w&&!f.deleted&&f.kind.replace(/\d$/,"")===kd);}
 const deskYear=d=>{const Y=new Date().getFullYear(),L=(arNum(d.name||"").match(/\b20\d\d\b/g)||arNum((d.txt||"").slice(0,900)).match(/\b20\d\d\b/g)||[]).map(Number).filter(y=>y<=Y);return L.length?Math.max(...L):0;};
-function deskNew(){if(!DK.docs||viewer()||S.off)return [];return Object.keys(DPAP).flatMap(ty=>deskPapers(ty).filter(d=>!deskPin(d.k)&&!deskHas(d,ty)).map(d=>Object.assign({ty},d))).sort((a,b)=>(b.at||0)-(a.at||0));}
-async function deskAdd(k){const d=deskNew().find(x=>x.k===k);if(!d)return;const cat=d.ty==="bonne_execution"?(/الشرب|eau potable|\baep\b/i.test(deskTxt(d))?"abe_aep":"abe_ass"):{bilan:"bilan",rib:"rib"}[d.ty]||"";
-  ED={id:null,cat,pages:[],text:"",desk:k};edModal();if(d.date&&cat)$("#eDate").value=d.date;if(cat==="bilan"&&deskYear(d))$("#eYear").value=deskYear(d);const my=ED;msg("أجلبها من مكتب الأمانة…","mu");try{const f=await deskFile(d);if(ED!==my||!$("#eTh"))return;await readFiles([f]);}catch(e){if(ED===my)msg("تعذّر: "+esc(e.message),"errbox");}}
+function deskNew(){if(!DK.docs||viewer()||S.off)return [];return certList().show.concat(Object.keys(DPAP).filter(ty=>ty!=="bonne_execution").flatMap(ty=>deskPapers(ty).filter(d=>!deskPin(d.k)&&!deskHas(d,ty)).map(d=>Object.assign({ty},d)))).sort((a,b)=>(b.at||0)-(a.at||0));}
+/* ---------- شهادات حسن التنفيذ من مكتب الأمانة (30/12/2026، المسير: «شهادات ليس بها ختم إنما فقط مسودات، وهناك شهادات مزدوجة») ----------
+   المسودة لا تُعرض شهادةً: ما أُرسل للإمضاء، وملف الكتابة بلا ختم. والمشروع الواحد سطر واحد. وما لا يُعرف يقيناً يُكتب «غير مؤكد» */
+const CTK="egtph_dos_cert",CT={m:null};
+const certMem=()=>CT.m||(CT.m=(()=>{try{return JSON.parse(localStorage.getItem(CTK))||{};}catch(e){return {};}})());
+/* ما نعرفه عن شهادة: مشروعها في مكتب الأمانة، وما قُرئ منها */
+function certFact(d){const p=Object.assign({},((DK.pr||{}).P||{})[d.pid],((DK.pr||{}).C||{})[d.pid]),z=certMem()[d.k]||{},a=d.txt?extractABE(d.txt):{},K=EGTPHCert.key;
+  const nm=[p.commune||p.com||"",p.name||p.objet||""].filter(Boolean).join("، ")||z.title||a.proj_ar||"",ref=/\d/.test(d.ref||"")?String(d.ref).trim():"";
+  return Object.assign({},d,{pid:(p.name||p.commune||p.objet||p.mref)&&!p.org?d.pid:"",/* ملف جهة وليس مشروعاً */ty:"bonne_execution",see:z.s||"",no:ref,pj:nm,title:[p.objet||p.name||"",z.title||"",a.proj_ar||"",d.name||""].filter(Boolean).join(" "),key:K(z.ctr)||K(a.contract)||K(p.mref,p.mdate),amount:z.amt||a.amount||0,pamt:+p.amount||0,sure:!!z.amt});}
+const certOut=d=>d.dir==="out"||/\b(?:doc|docx|word)\b|مسود[ةه]|نسخ[ةه]\s*(?:لل|ل)?\s*[إا]مضاء|للإمضاء/i.test(d.name||"");
+/* ← {show: سطر لكل مشروع، drafts: مسودات، wait: لم تُفحص بعد} */
+function certList(){const L=Object.keys(DK.docs||{}).map(k=>Object.assign({k},DK.docs[k])).filter(d=>d.f&&!d.del&&/pdf|^image\//.test(d.mime||"")&&deskKind(d)==="bonne_execution").map(certFact),
+    ab=["abe_ass","abe_aep","abe_autre"].flatMap(c=>byCat(c)).map(p=>({contract:p.contract,contract_date:p.contract_date,amount:+p.amount||0,title:[p.proj_ar||p.title||p.ar||"",p.owner_ar||""].join(" "),t:abeTitle(p)})),C=EGTPHCert,G=[],drafts=[],wait=[];
+  L.filter(d=>!certOut(d)).forEach(d=>{const g=G.filter(g=>g.some(x=>C.same(d,x)!==0||(d.pid&&d.pid===x.pid&&C.deal(d,x)!==0)||C.deal(d,x)===1));if(!g.length){G.push([d]);return;}g[0].push(d);g.slice(1).forEach(x=>{g[0].push(...x);G.splice(G.indexOf(x),1);});});
+  L.filter(certOut).forEach(d=>{if(!deskPin(d.k)&&!ab.some(p=>C.has(d,p)===1)&&!drafts.some(x=>C.same(x,d)===1))drafts.push(d);});
+  const show=[];G.forEach(g=>{const had=g.filter(d=>deskPin(d.k));let R=g.filter(d=>!deskPin(d.k)&&!had.some(x=>C.same(d,x)===1));if(!R.length)return;if(g.some(d=>ab.some(p=>C.has(d,p)===1)))return;
+    R=R.filter((d,i)=>!R.slice(0,i).some(x=>C.same(d,x)===1&&!(d.see==="ink"&&x.see!=="ink")));const w=R.filter(d=>!d.see),dr=R.filter(d=>d.see==="draft");dr.forEach(d=>drafts.push(d));R=R.filter(d=>d.see!=="draft");if(!R.length)return;if(w.length){wait.push(...w);if(!R.some(d=>d.see==="ink"))return;}
+    const rk=d=>d.see==="ink"?2:d.see?1:0;R.sort((a,b)=>rk(b)-rk(a)||String(b.date||"").localeCompare(String(a.date||""))||(b.at||0)-(a.at||0));const d=R[0],mb=ab.filter(p=>C.has(d,p)===-1)[0];
+    show.push(Object.assign({},d,{more:R.length-1,maybe:mb?mb.t:"",twin:g.filter(x=>x.k!==d.k&&C.same(x,d)===1).map(x=>x.k)}));});
+  return {show,drafts,wait};}
+const NOINK={none:"غير مؤكد: لم أر عليها ختماً ولا إمضاءً",bw:"غير مؤكد: الصورة بلا ألوان، فلا يظهر هل الختم أصلي",err:"غير مؤكد: لم أستطع فتح ملفها لأرى الختم"};
+const certLine=d=>"شهادة حسن التنفيذ"+(d.pj?" لمشروع «"+d.pj+"»":"")+(d.no?" رقم "+d.no:"")+(d.date?" بتاريخ "+fd(d.date):"")+" في مكتب الأمانة وغير موجودة هنا"+(d.more?"، ومعها "+d.more+" أخرى للمشروع نفسه":"")+(NOINK[d.see]?". "+NOINK[d.see]:"")+(d.maybe?". قد تكون «"+d.maybe+"» الموجودة هنا، غير مؤكد":"")+(!d.pj?". لم أعرف مشروعها":"");
+/* ملف كُتب على الحاسوب (فيه نص وليس فيه صورة ورقة) */
+async function pdfDraft(f){if(!/pdf$/i.test(f.type||f.name))return false;try{const L=await pdfjs(),doc=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let n=0;for(let i=1;i<=Math.min(3,doc.numPages);i++){const pg=await doc.getPage(i),o=await pg.getOperatorList();n+=(await pg.getTextContent()).items.reduce((s,t)=>s+String(t.str||"").trim().length,0);
+    if(o.argsArray.some(a=>a&&typeof a[1]==="number"&&typeof a[2]==="number"&&typeof a[0]==="string"&&a[1]*a[2]>5e5))return false;}return n>=60;}catch(e){return false;}}
+/* يفحص ما لم يُفحص، واحدة بعد واحدة، مرة واحدة لكل وثيقة في هذا الهاتف: الختم أولاً، ثم رقم الصفقة إذا لم يكن مشروعها معروفاً */
+async function certRun(max){if(CT.b||DK.b||DK.r||!DK.docs||!S.loaded||S.off||viewer()||busyNow())return 0;CT.b=true;let n=0;
+  try{while(n<max&&!busyNow()){const d=certList().wait.filter(x=>!(CT.no||{})[x.k])[0];if(!d)break;n++;const z={};
+      try{const f=await deskFile(d),cvs=await fileCanvases(f),dg=await pdfDraft(f);const see=await certInk(f,cvs);z.s=see==="ink"?"ink":dg?"draft":see;
+        if(z.s!=="draft"&&!d.key&&!busyNow()){const r=await certRead(cvs[0],await ocrTxt(cvs[0]));if(r){z.ctr=r.a.contract?r.a.contract:"";z.amt=r.a.amount||0;z.title=r.a.proj_ar||"";}}}
+      catch(e){(CT.no=CT.no||{})[d.k]=1;if(/^desk/.test(e.message)||e.name==="TimeoutError"||e instanceof TypeError)break;z.s="err";z.t=Date.now();}
+      certMem()[d.k]=z;if(z.s!=="err")try{localStorage.setItem(CTK,JSON.stringify(Object.fromEntries(Object.entries(certMem()).filter(([k,v])=>v.s!=="err"&&(DK.docs||{})[k]))));}catch(e){}}
+  }catch(e){}finally{CT.b=false;if(n){FR.d=true;redraw();}}return n;}
+/* الختم يُبحث عنه في الورقة كما صُوّرت، لأن قص الصورة قد يقطع الختم في أسفلها */
+async function certInk(f,cvs){let L=cvs.slice(0,3),see="";if(!/pdf/i.test(f.type||"")&&!/\.pdf$/i.test(f.name||""))try{const im=await loadImg(await fileToDataURL(f)),s=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);L=[await EGTPHCert.straight(c)];}catch(e){}
+  for(const c of L){const s=EGTPHCert.ink(c);if(s==="ink")return s;if(!see||see==="bw")see=s;}return see||"none";}
+async function certRead(cv,first){try{return await EGTPHCert.read(cv,first,extractABE);}catch(e){return null;}}
+function certDrafts(){const L=certList().drafts;modal(`<h3>مسودات شهادات حسن التنفيذ</h3><p class="mu">في مكتب الأمانة، ولم أعرضها شهادات: أُرسلت للإمضاء، أو ملف كتابة بلا ختم. إذا كانت إحداها ممضاة حقاً فأضفها من هنا.</p>${L.map(d=>`<div class="it"><b>${esc(d.pj||d.name||"شهادة")}</b><br><span class="mu">${esc([d.name,d.date?fd(d.date):""].filter(Boolean).join("، "))}</span> <button class="b" onclick="deskAdd('${esc(d.k)}')">إضافة</button></div>`).join("")}<div class="chips" style="margin-top:10px"><button class="b" onclick="closeModal()">إغلاق</button></div>`);}
+async function deskAdd(k){const d=deskNew().find(x=>x.k===k)||certList().drafts.find(x=>x.k===k);if(!d)return;const cat=d.ty==="bonne_execution"?(/(?:ال|لل)شرب|eau potable|\baep\b/i.test(deskTxt(d))?"abe_aep":"abe_ass"):{bilan:"bilan",rib:"rib"}[d.ty]||"";
+  ED={id:null,cat,pages:[],text:"",desk:k,twin:d.twin||[]};edModal();if(d.date&&cat)$("#eDate").value=d.date;if(cat==="bilan"&&deskYear(d))$("#eYear").value=deskYear(d);const my=ED;msg("أجلبها من مكتب الأمانة…","mu");try{const f=await deskFile(d);if(ED!==my||!$("#eTh"))return;await readFiles([f]);}catch(e){if(ED===my)msg("تعذّر: "+esc(e.message),"errbox");}}
 /* ما أُضيف من الأمانة أو رفضه المسير لا يُعرض مرة أخرى */
-async function deskMark(v){const k=ED&&ED.desk;if(!k)return;(S.choices.deskIn=S.choices.deskIn||{})[k]=v||"1";try{await fput(DOSSIER,D+"/choices/deskIn/"+k,v||"1");}catch(e){}}
+async function deskMark(v){if(!ED||!ED.desk)return;for(const k of [ED.desk].concat(ED.twin||[])){(S.choices.deskIn=S.choices.deskIn||{})[k]=v||"1";try{await fput(DOSSIER,D+"/choices/deskIn/"+k,v||"1");}catch(e){}}}
 async function deskNo(){await deskMark("-");closeModal();render();}
 const newer=(c,n)=>EGTPHLatest.newer(c,n);
 const deskFile=d=>EGTPHLatest.file(d);
@@ -1452,7 +1490,7 @@ async function autoRead(max){if(DK.r||DK.b||!S.loaded||S.off||viewer()||busyNow(
   return done.length;}
 /* اللوحة تشغّل الملف مخفياً (?bg=1): يجلب الأحدث ويقرأ التواريخ ثم يقول «انتهيت»، بلا أن يفتحه المسير. apps.html تقرأ window.EGTPH_BG */
 const BG=new URLSearchParams(location.search).get("bg")==="1"&&window.parent!==window?window.EGTPH_BG={end:false,done:[]}:null;
-async function bgRun(){try{if(S.loaded&&!S.off){DK.t=0;await autoPull();await autoRead(6);}}finally{BG.end=true;}}
+async function bgRun(){try{if(S.loaded&&!S.off){DK.t=0;await autoPull();await autoRead(6);await certRun(4);}}finally{BG.end=true;}}
 const TYPE2={registre_commerce:"rc",nif:"nif",nis:"nis",extrait_role:"role",qualification:"qualif",casnos:"casnos",bilan:"bilan",bonne_execution:"abe",rib:"rib"};
 
 let ED=null;/* {id|null, cat, pages:[{cv,rot}], text} */
@@ -1487,6 +1525,10 @@ async function fileCanvases(f){
   const im=await loadImg(await fileToDataURL(g));const s=Math.min(1,2300/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);
   const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
   try{cv._cut=EGTPHDoc.edgeCut(gOf(cv,1000)).cut;}catch(e){cv._cut=[];}return [cv];}
+/* عنوان الشهادة مكتوب غالباً بخط مزخرف فلا يُقرأ كاملاً: تُعرف أيضاً من عنوانها بلا فراغات، أو من جملتها «يشهد… أنجزت… بموجب الصفقة… استلام». مؤكدة لا، بل للتأكيد */
+const certText=t=>{t=normAr(arNum(String(t||"")));const z=t.replace(/[^\u0621-\u064a]/g,"");return /حسن(?:ا?ل)?(?:تنفيذ|انجاز)/.test(z)&&/شه/.test(z)||/يشهد|نشهد/.test(t)&&/انجز/.test(t)&&/صفق|اتفاقي/.test(t)&&/استلام|دون تحفظ|في احسن/.test(t);};
+const docType=t=>{const d=EGTPHDoc.decide(t,S.model);return !d.type&&certText(t)?Object.assign({},d,{type:"bonne_execution",sure:false}):d;};
+const isAbe=ty=>ty==="bonne_execution"||(ED&&String(ED.cat||"").startsWith("abe"));
 async function readFiles(files){if(!files.length)return;ED.files=(ED.files||[]).concat(files);msg("جارٍ القراءة والتنظيف…","mu");
   for(let i=0;i<files.length;i++){prog("معالجة "+(i+1)+"/"+files.length,i/files.length,files[i].name);let cvs=[];try{cvs=await fileCanvases(files[i]);}catch(e){msg("تعذّرت قراءة "+esc(files[i].name),"errbox");}
     cvs.forEach(cv=>{cv._file=i;ED.pages.push({cv,rot:0});});}
@@ -1501,12 +1543,14 @@ async function readFiles(files){if(!files.length)return;ED.files=(ED.files||[]).
   drawThumbs();newDates();
   /* PDF رقمي: نصه الأصلي أدق من قراءة الصورة */
   let tx="";for(const f of files)if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name))tx+=(tx?"\n":"")+await pdfText(f);
-  const good=tx.replace(/\s/g,"").length>=60;if(good&&EGTPHDoc.decide(tx,S.model).type){ED.text=tx;suggest(notes);return;}
+  const good=tx.replace(/\s/g,"").length>=60,dg=good&&files.length===1&&await pdfDraft(files[0]);ED.dg=dg;ED.cert=null;if(good){const ty=docType(tx).type;if(ty&&(dg||!isAbe(ty))){ED.text=tx;suggest(notes);return;}}
   /* lecture + classement (règles + modèle appris) */
   try{msg((notes.length?notes.join("<br>")+"<br>":"")+"🔍 قراءة النص…","mu");let r=await EGTPHOcr.recognize(ED.pages[0].cv,"ara+fra",{fast:true});ED.text=(r&&r.data&&r.data.text)||"";
     if(ED.text.replace(/\s/g,"").length<60){msg("🔍 قراءة معمّقة (الصورة صعبة)…","mu");const r2=await EGTPHOcr.recognize(ED.pages[0].cv,"ara+fra",{fast:false});const t2=(r2&&r2.data&&r2.data.text)||"";if(t2.replace(/\s/g,"").length>ED.text.replace(/\s/g,"").length){r=r2;ED.text=t2;}}const rr=r&&r.data&&r.data.rotation;if(rr){ED.pages[0].rot=rr%360;drawThumbs();notes.push("تم تصحيح اتجاه الصفحة تلقائياً");}
     /* التاريخ قد يكون في الصفحة الثانية */
     if(needFin()&&!finIn(ED.text))for(let i=1;i<Math.min(3,ED.pages.length);i++){const r3=await EGTPHOcr.recognize(rotCv(ED.pages[i].cv,ED.pages[i].rot),"ara+fra",{fast:true}),t3=(r3&&r3.data&&r3.data.text)||"";ED.text+="\n"+t3;if(finIn(t3))break;}}catch(e){ED.text=ED.text||"";}
+  /* شهادة حسن التنفيذ: قراءة ثانية وثالثة للورقة بعد تقويمها، ولا يُكتب المبلغ إلا إذا اتفقتا */
+  try{if(ED.pages.length&&isAbe(docType(ED.text+"\n"+tx).type)){const my=ED;msg("🔍 أتأكد من المبلغ والصفقة بقراءة ثانية…","mu");const r=await certRead(rotCv(my.pages[0].cv,my.pages[0].rot),my.text);if(ED!==my)return;my.cert=r;for(const f of files)if(my.ink!=="ink")my.ink=await certInk(f,my.pages.map(p=>p.cv));if(ED!==my)return;}}catch(e){}
   if(good)ED.text=tx+"\n"+ED.text;
   suggest(notes);}
 /* نص PDF سطراً سطراً (من الأعلى، ومن اليسار إلى اليمين)، حتى 3 صفحات */
@@ -1621,12 +1665,12 @@ async function readCA(){if(!ED||!ED.pages.length||$("#eCa").value)return;let v=c
   prog(false);if(v){$("#eCa").value=v;msg(($("#eMsg").innerHTML||"")+`<div class="ok">رقم الأعمال المقروء من الحصيلة: <b>${money(v)} دج</b> — راجعه قبل الحفظ.</div>`,"mu");}}
 function setV(id,v){const e=$("#"+id);if(e&&!e.value&&v!=null&&v!=="")e.value=v;}
 function suggest(notes){const t=ED.text||"";let h=notes.length?notes.join("<br>")+"<br>":"";if(ED.tgt){tgtSuggest(t,h);return;}
-  if(t&&window.EGTPHDoc){const d=EGTPHDoc.decide(t,S.model),x=EGTPHDoc.extract(t),ds=x.dates;d.type=coType(d.type,t);
+  if(t&&window.EGTPHDoc){const d=docType(t),x=EGTPHDoc.extract(t),ds=x.dates;d.type=coType(d.type,t);
     if(CO_K[d.type])h+=routeHtml(d.type,t);
     else if(d.type&&(PARC_K[d.type]||RH_K[d.type])){h+=routeHtml(d.type,t);const v=validityIn(t),ds2=x.dates;setTimeout(()=>{const fi=$("#rtFin"),de=$("#rtDeb");if(PARC_K[d.type]){const rv=$("#rtVeh");rtDates(rv?rv.value:"");rtDeep(d.type,t);}else{if(fi&&!fi.value)fi.value=v||ds2.filter(z=>z>today()).pop()||"";if(de&&!de.value)de.value=ds2.filter(z=>z<=today()).pop()||"";}},0);}
     else if(d.type==="affiliation")h+=afHtml(t);
     else if(d.type&&TYPE2[d.type]){let cat={rc:"jur",nif:"jur",nis:"jur",role:"fis",qualif:"qual",casnos:"para",bilan:"bilan",rib:"rib"}[TYPE2[d.type]];
-      if(TYPE2[d.type]==="abe")cat=/الشرب|eau potable|\baep\b/i.test(t)?"abe_aep":"abe_ass";
+      if(TYPE2[d.type]==="abe")cat=/(?:ال|لل)شرب|eau potable|\baep\b/i.test(t)?"abe_aep":"abe_ass";
       h+=`النوع المقترح: <b>${esc((CATS[cat]||[cat])[0])}</b> ${d.sure?'<span class="ok">(مؤكد)</span>':'<span class="wa">(للتأكيد)</span>'}<br>`;
       if(!ED.id&&!$("#eCat").value){$("#eCat").value=cat;ED.cat=cat;$("#abeF").style.display=cat.startsWith("abe")?"":"none";const same=["rc","nif","nis","role","qualif","casnos"].includes(TYPE2[d.type])?S.pieces[TYPE2[d.type]]:null;
         if(same&&!same.deleted){h+=`توجد وثيقة من نفس النوع: سيتم <b>استبدالها</b> (القديمة إلى الأرشيف).<br>`;ED.id=same.id;ED.p=same;["Fr","Ar"].forEach(k=>$("#e"+k).value=same[k.toLowerCase()]||"");}}
@@ -1636,9 +1680,10 @@ function suggest(notes){const t=ED.text||"";let h=notes.length?notes.join("<br>"
     const v=rg&&rg.fin?rg.fin:validityIn(t);if(rg&&rg.deb){setV("eDate",rg.deb);}if(v){setV("eFin",v);h+=`تاريخ الصلاحية المقروء: <b>${fd(v)}</b><br>`;}
     if(ds.length){if(!(rg&&rg.deb))setV("eDate",ds.filter(s=>s<=today()).pop()||"");if(!v){const fut=ds.filter(s=>s>today());if(fut.length)setV("eFin",fut[fut.length-1]);}h+=`التواريخ المقروءة: ${ds.map(fd).join("، ")}<br>`;}
     const c=$("#eCat")?$("#eCat").value:ED.cat;
-    if(String(c).startsWith("abe")){const a=extractABE(t);setV("eTitle",a.proj_ar);setV("eOwA",a.owner_ar);setV("eAmt",a.amount);setV("eCtr",a.contract);setV("eDel",a.delay_n?a.delay_n+(a.delay_u==="mois"?" أشهر":" يوما"):"");
+    if(String(c).startsWith("abe")){const a=ED.cert?ED.cert.a:extractABE(t),q=ED.cert?ED.cert.q.slice():[];if(!ED.cert&&!ED.dg&&a.amount){delete a.amount;delete a.pipes;q.push("المبلغ","الأطوال");}setV("eTitle",a.proj_ar);setV("eOwA",a.owner_ar);setV("eAmt",a.amount);setV("eCtr",a.contract);setV("eDel",a.delay_n?a.delay_n+(a.delay_u==="mois"?" أشهر":" يوما"):"");
       if(a.contract_date)setV("eRY",a.contract_date.slice(0,4));if(a.reception)setV("eDate",a.reception);if(a.pipes)setV("ePip",a.pipes.map(x=>(x.dn?"Ø"+x.dn:"")+(x.mat?" "+x.mat:"")+": "+x.len).join(" ; "));
-      h+=`قُرئت معلومات الشهادة (المشروع، المبلغ، الصفقة، الأطوال) — راجعها قبل الحفظ.<br>`;}}
+      h+=`قُرئت معلومات الشهادة، راجعها قبل الحفظ.<br>`;if(q.length)h+=`<b class="er">لم أتأكد من: ${q.join("، ")}. اكتبها من الورقة.</b><br>`;
+      if(ED.dg)h+=`<b class="er">انتبه: هذا ملف كتابة وليس ورقة مصوّرة، قد يكون مسودة بلا ختم.</b><br>`;else if(ED.ink&&ED.ink!=="ink")h+=`<b class="wa">${NOINK[ED.ink]}.</b><br>`;}}
   else if(!t)h+=`<span class="mu">لم يُقرأ النص — املأ الخانات يدوياً.</span>`;
   const of=ED.id&&ED.p&&ED.p.fin||"",nf=$("#eFin")?$("#eFin").value:"";
   if(needFin()&&!nf&&!$("#rtCard"))h+=`<b class="er">${NOFIN} من الوثيقة الجديدة. اكتبه في خانة «صالحة إلى»${of?" (القديمة كانت إلى "+fd(of)+")":""}.</b>`;
@@ -1727,7 +1772,7 @@ async function pagesOffline(){
     await EGTPHAuth.init({appId:"dossier",apiKey:DOSSIER.key,email:OWNER,also:[{appId:"parc_document",apiKey:PARC.key},{appId:"rh",apiKey:RH.key}]});
     await EGTPHAuth.init({appId:"parc_document",apiKey:PARC.key,email:OWNER});
     await EGTPHAuth.init({appId:"rh",apiKey:RH.key,email:OWNER});
-    await loadAll();if(BG&&S.off)return bgRun();if(!BG){setTimeout(newCode,4000);setTimeout(()=>autoPull().then(()=>autoRead(1)),3000);}
+    await loadAll();if(BG&&S.off)return bgRun();if(!BG){setTimeout(newCode,4000);setTimeout(()=>autoPull().then(()=>autoRead(1)).then(()=>certRun(3)),3000);}
     if(S.off){const b=document.createElement("div");b.id="offBar";b.className="errbox";b.style.cssText="margin:8px 12px;text-align:center";b.textContent="بلا إنترنت: آخر نسخة محفوظة في الهاتف، للعرض والطباعة. اضغط هنا للتحديث";b.onclick=()=>location.reload();document.querySelector("header").after(b);addEventListener("online",()=>location.reload(),{once:true});render();return;}
     for(let i=1;i<(S.settings.bases||[]).length;i++){try{await EGTPHAuth.init({appId:"dossier_b"+i,apiKey:S.settings.bases[i].key,email:OWNER});}catch(e){}}
     if(BG)return bgRun();render();
