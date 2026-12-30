@@ -440,5 +440,5 @@
   {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("},
   {"app": "amana", "file": "amana/app.js", "name": "الأمانة: رسالة بلا رقم تنزل إلى آخر السجل فلا تُرى", "find": "return x !== y ? (x < y ? 1 : -1) : (parseInt(R.nd(b.ref", "put": "return (parseInt(b.ref, 10) || 0) - (parseInt(a.ref, 10) || 0) || (parseInt(R.nd(b.ref"},
   {"app": "amana", "file": "amana/rules.js", "name": "الأمانة: رقم يُقرأ من ورقة ليست هي الرسالة المسجلة", "find": "|| pickDate(d.t, x, [], today).d !== d.date) return", "put": ") return"},
-  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: مسودة Word تظهر كأنها رسالة عادية", "find": ": draft(d) ? [\"am\", \"مسودة\"] :", "put": ":"}
+  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: مسودة Word تظهر كأنها رسالة عادية", "find": "return draft(d) ? [\"am\", \"مسودة\"] : rcOf(d);", "put": "return rcOf(d);"}
 ]
