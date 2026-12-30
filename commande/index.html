@@ -1131,6 +1131,37 @@ _startSSE();
 _startFournSSE();
 _setupFournAutocomplete();
 
+// ══ طلبية الحديد من الحاسبة التقنية ══ تُعرض فقط، ولا تدخل الورقة إلا بضغطة، ولا تُحفظ إلا بزر Sauvegarder
+function calcCmd(){
+  let q=null;try{q=JSON.parse(localStorage.getItem('egtph_calc_cmd')||'null');}catch(e){}
+  const old=document.getElementById('calcCmd');if(old)old.remove();
+  if(!q||!Array.isArray(q.rows)||!q.rows.length||!(Date.now()-q.t<864e5))return;
+  const d=document.createElement('div');d.id='calcCmd';d.className='hint-bar no-print';d.dir='rtl';
+  const s=document.createElement('strong');s.textContent='طلبية حديد من الحاسبة: ';d.appendChild(s);
+  d.appendChild(document.createTextNode(String(q.nom||'').slice(0,80)+' ('+q.rows.length+' أقطار) '));
+  const b=(x,c,f)=>{const e=document.createElement('button');e.type='button';e.className='btn '+c;e.style.margin='4px';if(c==='btn-w')e.style.cssText+='color:#1a3a5c;background:#fff;border:1px solid #1a3a5c;';e.textContent=x;e.onclick=f;d.appendChild(e);};
+  b('أضفها إلى ورقة جديدة','btn-gold',()=>{if(!calcCmdPut(q.rows))return;localStorage.removeItem('egtph_calc_cmd');calcCmd();});
+  b('تجاهل','btn-w',()=>{localStorage.removeItem('egtph_calc_cmd');calcCmd();});
+  document.querySelector('.hint-bar').after(d);
+}
+function calcCmdPut(rows){
+  const num=_txt('bonInput')||document.getElementById('numDisplay').innerText.trim();
+  const plein=[...document.querySelectorAll('#tbody tr')].some(tr=>[...tr.querySelectorAll('td[contenteditable]')].some(td=>td.innerText.trim()));
+  // ورقة محفوظة أو فيها كتابة: لا تُمس، وتبدأ ورقة برقم جديد
+  if(currentBonId||plein||BONS.some(x=>x.data&&x.data.num===num)){
+    if(plein&&!currentBonId&&!BONS.some(x=>x.data&&x.data.num===num)&&!confirm('الورقة المفتوحة فيها كتابة لم تُحفظ. هل تبدأ ورقة جديدة؟'))return false;
+    setAutoMode();regenNum();currentBonId=null;document.getElementById('tbody').innerHTML='';rowCount=0;
+    document.querySelector('.fourn-val').textContent='………………………………………………………';
+    ['montantRegle','numCheque','dateCheque'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('modePaiement').value='';document.getElementById('banqueSelect').value='';
+  }else{document.getElementById('tbody').innerHTML='';rowCount=0;}
+  document.getElementById('autoCalcMode').checked=true;
+  rows.slice(0,40).forEach(r=>{addRow();const td=document.getElementById('tbody').lastElementChild.querySelectorAll('td');td[0].innerText=String(r.des||'').slice(0,200);td[1].innerText=String(r.qty||'').slice(0,20);td[2].innerText=String(r.unit||'').slice(0,12);});
+  while(rowCount<8)addRow();
+  setToday();toggleCalcMode();return true;
+}
+calcCmd();window.addEventListener('storage',e=>{if(e.key==='egtph_calc_cmd')calcCmd();});
+
 </script>
 
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */

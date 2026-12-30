@@ -183,11 +183,97 @@ function aire(d, t) { return Math.PI * d * d / 400 * 100 / t; } // Ø مم كل 
 function mur(o) { // H ارتفاع الماء/التراب (م)، e سم، enr سم، Ø/تباعد عمودي وأفقي، L أكبر ضلع داخلي (م)، type: eau|terre، nap: 1 (وسط الجدار) أو 2
   pos(o, ["H", "e", "dv", "tv", "dh", "th", "L"]); var fe = o.fe || 400, fc = o.fc || 25, ft = .6 + .06 * fc, eta = 1.6, sl = Math.min(.5 * fe, 90 * Math.sqrt(eta * ft)), bl = .6 * fc, c = F(o.enr) ? o.enr : 3;
   var K0 = .5, gs = 18, q = o.q || 0, p, Mv; if (o.type === "terre") { p = K0 * (gs * o.H + q); Mv = K0 * (gs * Math.pow(o.H, 3) / 6 + q * o.H * o.H / 2); } else { p = g * o.H; Mv = g * Math.pow(o.H, 3) / 6; }
-  var Mh = p * o.L * o.L / 12, un = +o.nap === 1, dV = un ? o.e / 2 : o.e - c - o.dv / 20, dH = un ? o.e / 2 : o.e - c - o.dv / 10 - o.dh / 20; if (dH <= 0) throw new Error("السماكة أصغر من التغطية والأسياخ");
+  var Mh = p * o.L * o.L / 12, un = +o.nap === 1, dH = un ? o.e / 2 : o.e - c - o.dh / 20, dV = un ? o.e / 2 : o.e - c - o.dh / 10 - o.dv / 20; if (dV <= 0) throw new Error("السماكة أصغر من التغطية والأسياخ");
   var f = function (M, As, d) { var s = elsSection(M, As, d); return { M: M, As: As, d: d, ss: s.ss, sb: s.sb, ok: s.ss <= sl && s.sb <= bl, req: bis(function (a) { return elsSection(M, a, d).ss - sl; }, 1e-4, 2000, 80) }; };
   var V = f(Mv, aire(o.dv, o.tv), dV), Hh = f(Mh, aire(o.dh, o.th), dH); return { p: p, sl: sl, bl: bl, v: V, h: Hh, amin: .23 * ft / fe * 100 * dV };
 }
 function cerce(o) { pos(o, ["H", "R", "d", "t"]); var fe = o.fe || 400, ft = .6 + .06 * (o.fc || 25), sl = Math.min(.5 * fe, 90 * Math.sqrt(1.6 * ft)), T = g * o.H * o.R, As = aire(o.d, o.t) * (o.nap || 1); return { T: T, As: As, req: T * 10 / sl, ss: T * 10 / As, sl: sl, ok: T * 10 / As <= sl }; }
+
+/* ───── 8 ب. مقاومة المشعب: تراب، ماء جوفي، شاحنة (CBA 93، RCPR) ─────
+   الجدران: إطار أفقي مغلق في كل متر عمق + انغماس في القاعدة. البلاطة: أشرطة حول الفتحة. القاعدة: بلاطة محمولة على الجدران.
+   ELU = المقاومة (e عند النقص)، ELS = التشقق (w عند النقص). القوى kN والأطوال م، والمقاطع سم. */
+var SOLS = { sable: [19, .43, 11], terre: [18, .5, 10], argile: [19, .66, 9] }; // γ جاف/رطب، K0 = 1 − sin φ (35°، 30°، 20°)، γ' تحت الماء
+var ROUE = { "0": [10, .2], bc: [60, .25], br: [100, .3] }; // وزن العجلة kN وعرض أثرها م: Bc (محور 120 kN)، Br (100 kN)
+var T30 = Math.tan(Math.PI / 6);
+function camion(z) { return 240 / ((2.25 + 2 * z * T30) * (1.75 + 2 * z * T30)); } // المحوران الخلفيان لشاحنة Bc (24 طناً) بجانب المشعب، ينتشران بزاوية 30°
+function pression(o, z) { // ضغط أفقي على الجدار عند العمق z من سطح الأرض: [دائم، متغير]
+  var s = SOLS[o.sol] || SOLS.terre, zw = F(o.zw) ? Math.max(0, o.zw) : Infinity, h = Math.max(0, z - zw);
+  return [s[1] * (s[0] * Math.min(z, zw) + s[2] * h) + g * h, s[1] * (o.tr === "0" ? 10 : Math.max(10, camion(z)))];
+}
+function flex(Mu, Ms, As, d, b, m) { // عزوم kN.م على عرض b سم، As سم²، d سم ← الحكم والحديد اللازم
+  var fbu = .85 * m.fc / 1.5, cap = function (A) { var T = A * m.fe / 11.5, x = T / (b * fbu / 10); return (x > .5352 * d ? .392 * b * d * d * fbu / 10 : T * (d - x / 2)) / 100; }; // فوق μ = 0,392 الخرسانة هي التي تحدد
+  var els = function (A) { var n = 15, y = (-n * A + Math.sqrt(n * n * A * A + 2 * b * n * A * d)) / b, I = b * y * y * y / 3 + n * A * (d - y) * (d - y); return { ss: n * Ms * 1e5 * (d - y) / I / 100, sb: Ms * 1e5 * y / I / 100 }; };
+  var top = 8 * b * d / 100, u = cap(top) < Mu ? null : bis(function (A) { return cap(A) - Mu; }, 1e-6, top, 70), q = els(top).ss > m.sl || els(top).sb > .6 * m.fc ? null : bis(function (A) { return Math.max(els(A).ss / m.sl, els(A).sb / .6 / m.fc) - 1; }, 1e-6, top, 70), r = els(As), M = cap(As);
+  return { Mu: Mu, Ms: Ms, MR: M, As: As, d: d, ss: r.ss, sb: r.sb, sl: m.sl, reqU: u, reqS: q, st: M < Mu * (1 - 1e-9) ? "e" : r.ss > m.sl * (1 + 1e-9) || r.sb > .6 * m.fc ? "w" : "ok" };
+}
+function rangs(dim, c, t) { var n = Math.floor((dim - 2 * c) / t + 1e-9) + 1, r = Math.max(0, dim - 2 * c - (n - 1) * t) / 2, o = [], i; for (i = 0; i < n; i++) o.push(c + r + i * t); return o; } // نفس barPos
+function murs(o, m) { // جدران المشعب
+  var a = o.L + o.e / 100, b = o.l + o.e / 100, y0 = o.cov === "open" ? 0 : o.ed / 100, zf = y0 + o.H, un = o.nap !== 2, A = Math.max(a, b);
+  var kc = (a * a - a * b + b * b) / 12, k = Math.max(kc, A * A / 8 - kc), pu = 0, ps = 0, zp = zf, i, Cu = 0, Cs = 0, N = 40;
+  for (i = 0; i <= N; i++) { var z0 = y0 + Math.min(.5, o.H / 2), z = z0 + (zf - z0) * i / N, p = pression(o, z), u = 1.35 * p[0] + 1.6 * p[1]; if (u >= pu) { pu = u; zp = z; } ps = Math.max(ps, p[0] + 1.2 * p[1]); } // شريط أفقي من متر واحد
+  for (i = 0; i < 200; i++) { var zi = y0 + (i + .5) * o.H / 200, pi = pression(o, zi), w = (zf - zi) * o.H / 200; Cu += (1.35 * pi[0] + 1.6 * pi[1]) * w; Cs += (pi[0] + 1.2 * pi[1]) * w; } // كابولي من القاعدة
+  var beta = .0571 + (1 - kc / (A * A / 12)) * (.1189 - .0571), dH = un ? o.e / 2 - o.dh / 20 : o.e - o.c - o.dh / 20, dV = un ? o.e / 2 - o.dv / 20 : o.e - o.c - o.dh / 10 - o.dv / 20;
+  if (!(dH > 1 && dV > 1)) throw new Error("السماكة أصغر من التغطية والأسياخ");
+  var pf = pression(o, zf), fu = 1.35 * pf[0] + 1.6 * pf[1], fs = pf[0] + 1.2 * pf[1];
+  return { zf: zf, zp: zp, pu: pu, ps: ps, k: k, h: flex(pu * k, ps * k, aire(o.dh, o.th), dH, 100, m), v: flex(Math.min(Cu, beta * fu * A * A), Math.min(Cs, beta * fs * A * A), aire(o.dv, o.tv), dV, 100, m) };
+}
+function couvercle(o, m) { // بلاطة الغطاء تحت عجلة
+  var R = ROUE[o.tr] || ROUE.bc, P = R[0], ro = R[1], e = o.e / 100, h = o.ed / 100, Lo = o.L + 2 * e, lo = o.l + 2 * e, w = o.cov === "tampon" ? o.op / 100 : 0, G = 25 * h * (Lo * lo - w * w) + (w ? 1.5 : 0), ds = function (S) { return o.tr === "0" ? 1 : 1 + .4 / (1 + .2 * S) + .6 / (1 + 4 * G / P); };
+  var dx = o.ed - o.c - o.dd / 20, dy = o.ed - o.c - o.dd / 10 - o.ddr / 20, dr = o.ed - o.c - o.dd / 10 - o.ddr / 10 - o.dd / 20, out = [];
+  if (!(Math.min(dx, dy, dr) > 1)) throw new Error("سمك البلاطة أصغر من التغطية والأسياخ");
+  if (!w) { // بلاطة كاملة محمولة على أربعة جوانب والعجلة في وسطها: (1+ν)/4π·ln(S/lt) + ثابت معاير بالعناصر المنتهية
+    var a = o.L + e, b = o.l + e, S = Math.min(a, b), al = S / Math.max(a, b), lt = ro + h, m0 = .0955 * Math.log(Math.max(1.05, S / lt)) + .05, mx = 1 / (8 * (1 + 2.4 * al * al * al)), my = mx * Math.max(.25, al * al * (1.9 * al - .9)), g0 = (25 * h + (o.tr === "0" ? 5 : 0)) * S * S;
+    var q = function (court, As, d) { var M = ds(S) * P * (m0 + (court ? .036 * Math.min(1, (1 - al) / .3) : 0)), G0 = g0 * (court ? mx : my); return flex(1.35 * G0 + 1.6 * M, G0 + 1.2 * M, As, d, 100, m); };
+    return [Object.assign(q(a <= b, aire(o.dd, o.ds), dx), { sens: "L" }), Object.assign(q(b <= a, aire(o.ddr, o.dsr), dy), { sens: "l" })];
+  }
+  [["L", o.L, o.l, o.oy || 0, o.dd, o.ds, dx], ["l", o.l, o.L, o.ox || 0, o.ddr, o.dsr, dy]].forEach(function (q) { // شريط موازٍ لحافة الفتحة، في كل جهة
+    [-1, 1].forEach(function (sg) {
+      var x = q[2] / 2 + sg * q[3] / 100 - w / 2; if (x <= 1e-9) return; // الحافة فوق الجدار
+      var S = q[1] + e, bw = x + e, d1 = ds(S), g0 = 25 * h * bw * S * S / 8, M = P * (.04 + .22 * x); // العجلة على البلاطة عند حافة الفتحة: معايرة بعناصر منتهية على 18 بلاطة (x من 1 إلى 97 سم، سمك 15 إلى 25)
+      var tot = (q[0] === "L" ? lo : Lo) * 100, ax = tot / 2 + q[3] * 1, reg = rangs(tot, o.c, q[5]).filter(function (y) { return sg > 0 ? y <= ax - w * 50 + 1e-9 : y >= ax + w * 50 - 1e-9; }).length;
+      var A1 = reg * Math.PI * q[4] * q[4] / 400, A2 = 2 * Math.PI * o.dd * o.dd / 400, As = A1 + A2, d = (A1 * q[6] + A2 * dr) / As;
+      out.push(Object.assign(flex(1.35 * g0 + 1.6 * d1 * M, g0 + 1.2 * d1 * M, As, d, bw * 100, m), { sens: q[0], x: x, nb: reg, bw: bw }));
+    });
+  });
+  return out;
+}
+function radier(o, m, vb) { // القاعدة: رد فعل التراب (والماء) نحو الأعلى
+  var a = o.L + o.e / 100, b = o.l + o.e / 100, Lo = o.L + o.e / 50, lo = o.l + o.e / 50, S = Lo * lo, G = 25 * vb + (o.cov === "tampon" ? 1.5 : 0), Q = (ROUE[o.tr] || ROUE.bc)[0], ys = o.cov === "open" ? 0 : o.ed / 100, hw = F(o.zw) ? Math.max(0, ys + o.H + o.ef / 100 - Math.max(0, o.zw)) : 0;
+  var x = Math.min(a, b), al = x / Math.max(a, b), mx = 1 / (8 * (1 + 2.4 * al * al * al)), my = mx * Math.max(.25, al * al * (1.9 * al - .9)), pp = 25 * o.ef / 100, eau = g * hw;
+  var qu = Math.max((1.35 * G + 1.6 * Q) / S, 1.35 * eau) - pp, qs = Math.max((G + 1.2 * Q) / S, eau) - pp, Mu = qu * x * x, Ms = qs * x * x, un = o.napr !== 2, dX = o.ef - o.c - o.rxd / 20, dY = o.ef - o.c - o.rxd / 10 - o.ryd / 20;
+  if (!(Math.min(dX, dY) > 1)) throw new Error("سمك القاعدة أصغر من التغطية والأسياخ");
+  var cx = a <= b ? mx : my, cy = a <= b ? my : mx, AX = aire(o.rxd, o.rxs), AY = aire(o.ryd, o.rys), sg = 6 * .85 * Mu * mx / Math.pow(o.ef / 100, 2) / 1000, st = .06 * m.fc + .6;
+  var k = un ? .5 : .85, r = { x: flex(k * Mu * cx, k * Ms * cx, AX, dX, 100, m), y: flex(k * Mu * cy, k * Ms * cy, AY, dY, 100, m), un: un, bet: sg, betMax: st / 1.5, betOk: !un || sg <= st / 1.5 };
+  r.sol = (G + Q) / S; r.G = G; r.Q = Q; r.S = S; r.hw = hw; r.fl = flottaison({ vb: vb, S: S, hw: hw, fs: 1.1 }); return r;
+}
+function volReg(o) { var Lo = o.L + o.e / 50, lo = o.l + o.e / 50; return (Lo * lo - o.L * o.l) * o.H + Lo * lo * o.ef / 100 + (o.cov === "open" ? 0 : (Lo * lo - (o.cov === "tampon" ? Math.pow(o.op / 100, 2) : 0)) * o.ed / 100); }
+function regardR(o) { // كل الفحوص. حالة كل بند: ok كافٍ، w يتحمل وقد يتشقق، e ناقص
+  pos(o, ["L", "l", "H", "e", "ef", "dv", "tv", "dh", "th", "rxd", "rxs", "ryd", "rys"]); if (o.cov !== "open") pos(o, ["ed", "dd", "ds", "ddr", "dsr"]);
+  var fe = o.fe || 400, fc = o.fc || 25, ft = .6 + .06 * fc, m = { fe: fe, fc: fc, sl: Math.min(.5 * fe, 90 * Math.sqrt(1.6 * ft)) }, md = { fe: fe, fc: fc, sl: Math.min(2 * fe / 3, 110 * Math.sqrt(1.6 * ft)) }, W = murs(o, m), D = o.cov === "open" ? [] : couvercle(o, md), B = radier(o, m, volReg(o));
+  var amin = function (d) { return .23 * ft / fe * 100 * d; };
+  return { murs: W, dalle: D, rad: B, ft: ft, sl: m.sl, slD: md.sl, amin: { h: amin(W.h.d), v: amin(W.v.d) }, angle: o.ret === "0" ? "e" : o.ret === "50" ? "ok" : "w" };
+}
+function profMax(o) { // أكبر ارتفاع داخلي يبقى فيه حديد الجدران مقبولاً (خطوة 5 سم، حتى 10 م). 0: لا يكفي حتى 50 سم
+  var fe = o.fe || 400, fc = o.fc || 25, m = { fe: fe, fc: fc, sl: Math.min(.5 * fe, 90 * Math.sqrt(1.6 * (.6 + .06 * fc))) }, k, ok = 0; for (k = 10; k <= 200; k++) { var W = murs(Object.assign({}, o, { H: k / 20 }), m); if (W.h.st !== "ok" || W.v.st !== "ok") break; ok = k / 20; } return ok;
+}
+var DSUG = [8, 10, 12, 14, 16, 20];
+function conseil(o) { // أصغر تغيير يجعل الجدران مقبولة مع إبقاء التباعد الذي كتبه المستعمل
+  var fe = o.fe || 400, fc = o.fc || 25, m = { fe: fe, fc: fc, sl: Math.min(.5 * fe, 90 * Math.sqrt(1.6 * (.6 + .06 * fc))) }, e, n, i, j;
+  for (e = o.e; e <= o.e + 25; e += 5) for (n = o.nap === 2 ? 2 : 1; n <= 2; n++) { if (n === 2 && e < 15) continue; for (i = 0; i < DSUG.length; i++) for (j = 0; j <= i; j++) { var h = DSUG[i], v = Math.max(DSUG[j], o.dv); if (h > e || h < o.dh) continue; if (n === 2 && e - 2 * o.c - 2 * (h + v) / 10 < 5) continue; var q = Object.assign({}, o, { e: e, nap: n, dh: h, dv: v }), W; try { W = murs(q, m); } catch (x) { continue; } if (W.h.st === "ok" && W.v.st === "ok") return { e: e, nap: n, dh: h, dv: v }; } }
+  return null;
+}
+function conseilDalle(o) { // أصغر قطر (ثم سمك) يجعل بلاطة الغطاء مقبولة بنفس التباعد
+  if (o.cov === "open") return null; var fe = o.fe || 400, fc = o.fc || 25, m = { fe: fe, fc: fc, sl: Math.min(2 * fe / 3, 110 * Math.sqrt(1.6 * (.6 + .06 * fc))) }, h, i, j;
+  for (h = o.ed; h <= o.ed + 15; h += 5) for (i = 0; i < DSUG.length; i++) for (j = 0; j <= i; j++) { var x = DSUG[i], y = Math.max(DSUG[j], o.ddr); if (x < o.dd || y > x && y > o.ddr) continue; var W; try { W = couvercle(Object.assign({}, o, { ed: h, dd: x, ddr: y }), m); } catch (z) { continue; } if (W.every(function (q) { return q.st === "ok"; })) return { ed: h, dd: x, ddr: y }; }
+  return null;
+}
+function devis(o) { // تكلفة الهيكل: [{k، q الكمية للكل، p السعر}] ← أسطر مقرّبة إلى السنتيم. السعر الفارغ لا يُحسب ويُذكر
+  var c = function (x) { return Math.sign(x) * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) / 100; }, s = 0, mq = [], L = o.l.filter(function (x) { return x.q > 0; }).map(function (x) { var ok = F(x.p) && x.p >= 0, v = ok ? c(x.q * x.p) : null; if (ok) s = c(s + v); else mq.push(x.k); return { k: x.k, u: x.u, q: x.q, p: ok ? x.p : null, v: v }; });
+  var mg = c(s * (o.marge || 0) / 100), ht = c(s + mg), tv = c(ht * (o.tva || 0) / 100); return { l: L, manque: mq, st: s, marge: mg, ht: ht, tva: tv, ttc: c(ht + tv), un: c(ht / (o.n || 1)) };
+}
+function terrasse(o) { // حفر وردم مشعب واحد: L l H م، e ef ed سم، s مكان العمل حوله م، fois انتفاش التراب
+  var A = o.L + o.e / 50, B = o.l + o.e / 50, h = o.H + (o.ef + (o.ed || 0)) / 100, V = (A + 2 * o.s) * (B + 2 * o.s) * h, x = A * B * h; return { fouille: V, remblai: V - x, evac: x * (o.fois || 1.25), h: h, coffrage: 2 * (o.L + o.l + A + B) * o.H + 2 * (A + B) * (o.ef + (o.ed || 0)) / 100 + (o.ed ? o.L * o.l - (o.op ? Math.pow(o.op / 100, 2) : 0) : 0) };
+}
 
 /* ───── 9. التحويلات ───── */
 var U = { pression: { bar: 1e5, "mCE": RHO * g, kPa: 1e3, MPa: 1e6, PSI: 6894.757, "kg/cm²": 98066.5, atm: 101325 }, debit: { "l/s": 1e-3, "m³/h": 1 / 3600, "m³/s": 1, "m³/j": 1 / 86400, "l/min": 1e-3 / 60 }, longueur: { m: 1, cm: .01, mm: .001, km: 1000, pouce: .0254, pied: .3048 }, volume: { "m³": 1, l: .001 }, surface: { "m²": 1, ha: 1e4, "km²": 1e6 }, puissance: { kW: 1000, W: 1, CV: 735.499, HP: 745.7 } };
@@ -228,6 +314,6 @@ function lireProfil(d) { // أسطر الجدول ← مسافة متراكمة 
   return { rows: R.map(function (r) { return { n: r.n, x: r.x, tn: r.tn, fe: r.fe }; }), alertes: al, flou: (d || {}).flou, tube: (d || {}).tube ? String((d || {}).tube) : "" };
 }
 
-var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, profondeurs: profondeurs, limitesPente: limitesPente, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
+var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, profondeurs: profondeurs, limitesPente: limitesPente, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, regardR: regardR, profMax: profMax, conseil: conseil, conseilDalle: conseilDalle, devis: devis, terrasse: terrasse, pression: pression, volReg: volReg, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
 root.TK = TK; if (typeof module !== "undefined" && module.exports) module.exports = TK;
 })(typeof window !== "undefined" ? window : globalThis);
