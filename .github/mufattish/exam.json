@@ -440,5 +440,42 @@
   {"app": "dashboard", "file": "egtph-markaz-docs.js", "name": "مركز المراقبة: خط بين برنامجين بلا مصدر مسجّل", "find": "else if (e.src === \"dossier\" && e.app !== \"dossier\") add(", "put": "else add("},
   {"app": "amana", "file": "amana/app.js", "name": "الأمانة: رسالة بلا رقم تنزل إلى آخر السجل فلا تُرى", "find": "return x !== y ? (x < y ? 1 : -1) : (parseInt(R.nd(b.ref", "put": "return (parseInt(b.ref, 10) || 0) - (parseInt(a.ref, 10) || 0) || (parseInt(R.nd(b.ref"},
   {"app": "amana", "file": "amana/rules.js", "name": "الأمانة: رقم يُقرأ من ورقة ليست هي الرسالة المسجلة", "find": "|| pickDate(d.t, x, [], today).d !== d.date) return", "put": ") return"},
-  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: مسودة Word تظهر كأنها رسالة عادية", "find": "return draft(d) ? [\"am\", \"مسودة\"] : rcOf(d);", "put": "return rcOf(d);"}
+  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: مسودة Word تظهر كأنها رسالة عادية", "find": "return draft(d) ? [\"am\", \"مسودة\"] : rcOf(d);", "put": "return rcOf(d);"},
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: الماء الجوفي لا يُحسب في الضغط على الجدار",
+  "find": "s[2] * h) + g * h, s[1]",
+  "put": "s[2] * h), s[1]",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: حمل العجلة بلا معامل 1,6 على البلاطة",
+  "find": "flex(1.35 * g0 + 1.6 * d1 * M, g0",
+  "put": "flex(1.35 * g0 + 1.35 * d1 * M, g0",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: سعر مفقود يُحسب صفراً بلا تنبيه",
+  "find": "else mq.push(x.k);",
+  "put": ""
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/chantier.js",
+  "name": "ورقة الحدّاد: عدد القطع لا يُضرب في عدد المشاعب",
+  "find": "nb: r.nb * n, len",
+  "put": "nb: r.nb, len"
+ },
+ {
+  "app": "commande",
+  "file": "commande/index.html",
+  "name": "الطلبيات: طلبية الحاسبة تبقى مرتبطة بالورقة المحفوظة وتستبدلها",
+  "find": "setAutoMode();regenNum();currentBonId=null;document.getElementById('tbody')",
+  "put": "setAutoMode();document.getElementById('tbody')"
+ }
 ]

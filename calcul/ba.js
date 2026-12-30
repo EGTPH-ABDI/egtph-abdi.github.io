@@ -522,7 +522,8 @@ function applyLang(lang) {
   Object.keys(RES).forEach(function(k){showRes(k);showCoupage(k);showCoulage(k);});
   if(RES.dtamp&&RES.dtamp.fiche)RES.dtamp.fiche();
   hookInfo();renderRecap();refreshRecentProjects();
-  if(document.getElementById('prix-res').querySelector('.rgrid'))calcPrix();
+  if(document.getElementById('prix-res').querySelector('table'))calcPrix();
+  if(window.CHANTIER){CHANTIER.force();CHANTIER.redessine();}
   updDTPrev();
   if(window.CALC)CALC.lang();
   if(window.ACIER)ACIER.lang();
@@ -832,7 +833,7 @@ var RES={}; // dernier résultat de chaque page (pour réafficher après un chan
 function renderRes(sec,data){
   RES[sec]={data:data,verif:window.ACIER?ACIER.verif(sec):[]};
   if(!LIVE||(LAST_CALC&&LAST_CALC.sec===sec))LAST_CALC={label:data.label||sec,conc:data.conc||0,steel:data.steel||0,sec:sec};
-  showRes(sec);if(!LIVE)autoSave();
+  showRes(sec);if(sec==='reg'&&window.CHANTIER&&CHANTIER.ouverte())CHANTIER.force();if(!LIVE)autoSave();
 }
 function showRes(sec){
   document.getElementById('sec-'+sec).classList.add('done');
@@ -2286,55 +2287,7 @@ function drawFerrCirc(cvId,p){
 // ============================================================
 // LAST_CALC est déclaré avec l'état
 
-// ============================================================
-// PRIX — حاسبة التكلفة
-// ============================================================
-function calcPrix(){
-  // une case à 0 reste à 0 (marge 0 %, main d'œuvre comprise ailleurs...)
-  var num=function(id){var v=parseFloat(document.getElementById(id).value);return isFinite(v)&&v>=0?v:0;};
-  var vol=num('prix-vol'),steelKg=num('prix-steel'),pAcier=num('prix-acier'),pCiment=num('prix-ciment'),pSable=num('prix-sable'),pGravier=num('prix-gravier'),pMain=num('prix-main'),marge=num('prix-marge');
-
-  if(!vol && !steelKg){ document.getElementById('prix-res').innerHTML='<div class="wbox">'+t('px_qty')+'</div>'; return; }
-
-  // Béton B25: 350 kg ciment/m³, 0.4m³ sable, 0.8m³ gravier
-  var sacsCiment = vol * 350 / 50; // sacs de 50kg
-  var volSable = vol * 0.4;
-  var volGravier = vol * 0.8;
-  var coutCiment = sacsCiment * pCiment;
-  var coutSable = volSable * pSable;
-  var coutGravier = volGravier * pGravier;
-  var coutMain = vol * pMain;
-  var coutBeton = coutCiment + coutSable + coutGravier + coutMain;
-
-  var quintaux = steelKg / 100;
-  var coutAcier = quintaux * pAcier;
-
-  var sousTotal = coutBeton + coutAcier;
-  var montantMarge = sousTotal * marge / 100;
-  var total = sousTotal + montantMarge;
-
-  var fmt = function(n){ return '<bdi>' + n.toFixed(2).replace('.',',') + '</bdi> ' + t('cur'); };
-
-  document.getElementById('prix-res').innerHTML =
-    '<div class="rgrid">' +
-      [[coutBeton,t('px_c'),vol.toFixed(2)+' m³'],[coutAcier,t('px_s'),quintaux.toFixed(3)+' '+t('res_quintal')],[sousTotal,t('px_b'),''],[total,t('px_t'),t('px_m')+' '+marge+'%']].map(function(c,i){
-        return '<div class="rc"'+(i===3?' style="border:1px solid var(--ac)"':'')+'><div class="rv" style="font-size:1.1rem">'+fmt(c[0])+'</div><div class="ru">'+c[1]+'</div><div class="rl">'+c[2]+'</div></div>';}).join('') +
-    '</div>' +
-    '<div style="overflow-x:auto"><table class="rt"><thead><tr><th>'+t('px_item')+'</th><th>'+t('px_q')+'</th><th>'+t('px_u')+'</th><th>'+t('px_v')+'</th></tr></thead><tbody>' +
-      [[t('px_cem'),sacsCiment.toFixed(1)+' '+t('px_sac'),pCiment,coutCiment],[t('px_sab'),volSable.toFixed(2)+' m³',pSable,coutSable],[t('px_gra'),volGravier.toFixed(2)+' m³',pGravier,coutGravier],[t('px_mo'),vol.toFixed(2)+' m³',pMain,coutMain],[t('px_ac'),quintaux.toFixed(3)+' '+t('res_quintal'),pAcier,coutAcier]].map(function(r){
-        return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td><td class="hi">'+fmt(r[3])+'</td></tr>';}).join('') +
-      '<tr style="background:rgba(17,17,17,.06)"><td colspan="3" class="hi">'+t('px_tot')+' ('+marge+'%)</td><td class="hi" style="color:var(--gr);font-size:1.05rem">'+fmt(total)+'</td></tr>' +
-    '</tbody></table></div>';
-}
-
-function fillPrixFromLastCalc(){
-  if(!LAST_CALC){ showToast(t('m_need')); return; }
-  document.getElementById('prix-vol').value = LAST_CALC.conc.toFixed(3);
-  document.getElementById('prix-steel').value = LAST_CALC.steel.toFixed(1);
-  showToast(t('m_import') + LAST_CALC.label);
-  calcPrix();
-}
-
+// PRIX : voir chantier.js (calcPrix, fillPrixFromLastCalc)
 // texte saisi par l'utilisateur : jamais interprété comme du HTML
 // أرقام النتائج بالفاصلة كما في بقية البرامج (النص المعروض فقط، لا الحساب)
 function virg(id){var el=typeof id==='string'?document.getElementById(id):id;if(!el)return;var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,ar=CUR_LANG!=='fr';while(n=w.nextNode()){var v=n.nodeValue,x=v;if(/\d\.\d/.test(v))x=v.replace(/(BC )?(\d)\.(?=\d)/g,function(m,b,d){return b?m:d+',';});if(ar)x=x.replace(/\bkg\/m³/g,'كغ/م³').replace(/m³/g,'م³').replace(/(^|\d ?)kg\b/g,'$1كغ').replace(/(\d) m\b/g,'$1 م');if(x!==v)n.nodeValue=x;}}
@@ -2404,7 +2357,7 @@ function renderRecap(){
   if(ach){
     var A=achatAcier(),B=A.rows.reduce(function(a,r){return a+r.bars;},0),G=A.rows.reduce(function(a,r){return a+(r.sep-r.bars)*S.barLen*RW[r.d];},0);
     ach.innerHTML=!A.rows.length?'':'<div class="card"><div class="ct">'+x('الحديد الذي تشتريه لكل المشروع','Acier à acheter (projet)')+'</div><p class="sub">'+x('كل القطع تُقطَّع معاً من أسياخ '+S.barLen+' م، فتقل البقايا.','Débit commun de toutes les pièces, barres de '+S.barLen+' m.')+'</p><div class="tw"><table class="rt"><thead><tr><th>Ø</th><th>'+x('أسياخ','Barres')+'</th><th>'+x('وزن الشراء (كغ)','Poids acheté (kg)')+'</th><th>'+x('قنطار','Quintaux')+'</th><th>'+x('الوزن الصافي (كغ)','Net (kg)')+'</th><th>'+x('البقايا','Chutes')+'</th></tr></thead><tbody>'+A.rows.map(function(r){return'<tr><td><span class="badge bb2">Ø'+r.d+'</span></td><td class="hi">'+r.bars+'</td><td>'+r.kg.toFixed(1)+'</td><td>'+(r.kg/100).toFixed(2)+'</td><td>'+r.net.toFixed(1)+'</td><td>'+r.w.toFixed(1)+' %</td></tr>';}).join('')+'</tbody><tfoot><tr><td>'+t('res_total')+'</td><td>'+B+'</td><td>'+A.kg.toFixed(1)+'</td><td>'+(A.kg/100).toFixed(2)+'</td><td>'+A.net.toFixed(1)+'</td><td></td></tr></tfoot></table></div>'+
-      (G>.05?CALC.chks([['ok',x('التقطيع المشترك يوفّر ','Débit commun : économie de ')+CALC.nf(G,1)+x(' كغ مقارنة بشراء كل هيكل وحده.',' kg.')]]):'')+(A.sans.length?CALC.chks([['w',x('غير داخل في هذا الجدول (أضيف باليد بلا قطع): ','Hors tableau (saisi à la main) : ')+A.sans.join('، ')]]):'')+'<div class="bbar"><button type="button" class="btn bp" onclick="copieAchat()">'+x('انسخ الطلبية للمورد','Copier la commande')+'</button></div></div>';
+      (G>.05?CALC.chks([['ok',x('التقطيع المشترك يوفّر ','Débit commun : économie de ')+CALC.nf(G,1)+x(' كغ مقارنة بشراء كل هيكل وحده.',' kg.')]]):'')+(A.sans.length?CALC.chks([['w',x('غير داخل في هذا الجدول (أضيف باليد بلا قطع): ','Hors tableau (saisi à la main) : ')+A.sans.join('، ')]]):'')+'<div class="bbar"><button type="button" class="btn bp" onclick="copieAchat()">'+x('انسخ الطلبية للمورد','Copier la commande')+'</button><button type="button" class="btn bs" onclick="CHANTIER.commande()">'+x('إلى أوامر الشراء','Vers bon de commande')+'</button></div></div>';
     virg(ach);
   }
   virg(tbody);virg(tfoot);
@@ -2449,7 +2402,10 @@ function collectAllInputs(){
 }
 
 function applyAllInputs(data){
+  // anciens projets : les prix d'exemple n'étaient pas ceux de l'utilisateur
+  var ex={'prix-acier':'9500','prix-ciment':'600','prix-sable':'4500','prix-gravier':'5500','prix-main':'8000'},anc=data['prix-bpe']===undefined;
   Object.keys(data).forEach(function(id){
+    if(anc&&ex[id]!==undefined&&ex[id]===String(data[id]))return;
     var el = document.getElementById(id);
     if(!el || el.type === 'file') return;
     el.value = data[id];
