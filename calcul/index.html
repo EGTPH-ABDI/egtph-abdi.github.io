@@ -82,7 +82,7 @@
 </div>
 <div class="itabs">
   <button type="button" class="it on" onclick="swTab(this,'reg','inp')" data-i18n="tab_inp">الإدخال</button>
-  <button type="button" class="it" onclick="swTab(this,'reg','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'reg','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'reg','coup')" data-i18n="tab_coup">Coupage</button>
+  <button type="button" class="it" onclick="swTab(this,'reg','res')" data-i18n="tab_res">النتائج</button><button type="button" class="it" onclick="swTab(this,'reg','acier')" data-i18n="tab_acier">الحديد 3D</button><button type="button" class="it" onclick="swTab(this,'reg','force')">المقاومة</button><button type="button" class="it" onclick="swTab(this,'reg','coup')" data-i18n="tab_coup">Coupage</button>
   <button type="button" class="it" onclick="swTab(this,'reg','ferr')" data-i18n="tab_ferr">Ferraillage</button>
   <button type="button" class="it" onclick="swTab(this,'reg','coff')" data-i18n="tab_coff">Coffrage</button>
   <button type="button" class="it" onclick="swTab(this,'reg','coul')" data-i18n="tab_coul">Coulage</button>
@@ -129,7 +129,7 @@
               <option value="10" selected>Ø10</option>
               <option value="12">Ø12</option>
               <option value="14">Ø14</option>
-            </select>
+            <option value="16">Ø16</option></select>
           </div>
           <div class="fg"><label class="fl">t principal (cm)</label>
             <input type="number" class="fi" id="reg-ds" value="15">
@@ -142,7 +142,7 @@
               <option value="8" selected>Ø8</option>
               <option value="10">Ø10</option>
               <option value="12">Ø12</option>
-            </select>
+            <option value="14">Ø14</option><option value="16">Ø16</option></select>
           </div>
           <div class="fg"><label class="fl">t répartition (cm)</label>
             <input type="number" class="fi" id="reg-dsr" value="15">
@@ -191,12 +191,12 @@
     </div>
     <div class="sstl">Barres verticales</div>
     <div class="g2">
-      <div class="fg"><label class="fl">Ø (mm)</label><select class="fs" id="reg-mvd"><option value="8">Ø8</option><option value="10" selected>Ø10</option><option value="12">Ø12</option><option value="14">Ø14</option></select></div>
+      <div class="fg"><label class="fl">Ø (mm)</label><select class="fs" id="reg-mvd"><option value="8">Ø8</option><option value="10" selected>Ø10</option><option value="12">Ø12</option><option value="14">Ø14</option><option value="16">Ø16</option></select></div>
       <div class="fg"><label class="fl">Espacement (cm)</label><input type="number" class="fi" id="reg-mvs" value="15"></div>
     </div>
     <div class="sstl">↔ Barres horizontales</div>
     <div class="g2">
-      <div class="fg"><label class="fl">Ø (mm)</label><select class="fs" id="reg-mhd"><option value="8" selected>Ø8</option><option value="10">Ø10</option><option value="12">Ø12</option></select></div>
+      <div class="fg"><label class="fl">Ø (mm)</label><select class="fs" id="reg-mhd"><option value="8" selected>Ø8</option><option value="10">Ø10</option><option value="12">Ø12</option><option value="14">Ø14</option><option value="16">Ø16</option></select></div>
       <div class="fg"><label class="fl">Espacement (cm)</label><input type="number" class="fi" id="reg-mhs" value="15"></div>
     </div>
     <div class="g2" id="reg-ep-wrap" style="display:none"><div class="sstl">Épingles — ربط الشبكتين</div><div class="fg"><label class="fl">Ø épingles (mm)</label><select class="fs" id="reg-cd"><option value="6">Ø6</option><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div><div class="fg"><label class="fl">Épingles / m²</label><input type="number" class="fi" id="reg-ep" value="4"></div></div>
@@ -205,9 +205,9 @@
       <div class="tg"><button class="tb on" onclick="setLay('reg','rad',1,this)">1 nappe</button><button class="tb" onclick="setLay('reg','rad',2,this)">2 nappes</button></div>
     </div>
     <div class="g2">
-      <div class="fg"><label class="fl">Ø X</label><select class="fs" id="reg-rxd"><option value="8">Ø8</option><option value="10" selected>Ø10</option><option value="12">Ø12</option></select></div>
+      <div class="fg"><label class="fl">Ø X</label><select class="fs" id="reg-rxd"><option value="8">Ø8</option><option value="10" selected>Ø10</option><option value="12">Ø12</option><option value="14">Ø14</option></select></div>
       <div class="fg"><label class="fl">Esp. X (cm)</label><input type="number" class="fi" id="reg-rxs" value="15"></div>
-      <div class="fg"><label class="fl">Ø Y</label><select class="fs" id="reg-ryd"><option value="8" selected>Ø8</option><option value="10">Ø10</option></select></div>
+      <div class="fg"><label class="fl">Ø Y</label><select class="fs" id="reg-ryd"><option value="8" selected>Ø8</option><option value="10">Ø10</option><option value="12">Ø12</option><option value="14">Ø14</option></select></div>
       <div class="fg"><label class="fl">Esp. Y (cm)</label><input type="number" class="fi" id="reg-rys" value="15"></div>
     </div>
   </div>
@@ -222,6 +222,21 @@
 <div id="reg-ferr" class="ip"><div class="card"><div class="ct">Plan de ferraillage</div><div class="cv" dir="ltr"><div id="reg-fs"></div></div></div></div>
 <div id="reg-coff" class="ip"><div class="card"><div class="ct">Plan de coffrage</div><div class="cv" dir="ltr"><canvas id="reg-cc" class="pcv" height="360"></canvas></div></div></div>
 <div id="reg-acier" class="ip"></div>
+<div id="reg-force" class="ip"><div class="g2">
+<div class="card"><div class="ct">ما يضغط على المشعب</div>
+  <div class="g2">
+    <div class="fg"><label class="fl" for="rf-sol">نوع التراب حوله</label><select class="fs" id="rf-sol"><option value="terre" selected>تراب عادي</option><option value="sable">رمل أو حصى مدموك</option><option value="argile">طين</option></select></div>
+    <div class="fg"><label class="fl" for="rf-zw">عمق الماء الجوفي (م)</label><input type="text" inputmode="decimal" class="fi" id="rf-zw" value="" placeholder="فارغ = لا ماء"></div>
+    <div class="fg"><label class="fl" for="rf-tr">ماذا يمر فوقه</label><select class="fs" id="rf-tr"><option value="bc" selected>شاحنات عادية (عجلة 6 أطنان)</option><option value="br">شاحنات ثقيلة (عجلة 10 أطنان)</option><option value="0">لا سيارات</option></select></div>
+    <div class="fg"><label class="fl" for="rf-q">تحمّل الأرض (بار)</label><input type="text" inputmode="decimal" class="fi" id="rf-q" value="1"></div>
+    <div class="fg"><label class="fl" for="rf-fc">مقاومة الخرسانة (ميغاباسكال)</label><select class="fs" id="rf-fc"><option value="20">20</option><option value="25" selected>25</option><option value="30">30</option></select></div>
+    <div class="fg"><label class="fl" for="rf-fe">نوع الحديد</label><select class="fs" id="rf-fe"><option value="400" selected>FeE 400</option><option value="500">FeE 500</option></select></div>
+  </div>
+  <p class="sub">المقاسات والأقطار والتباعد تؤخذ من صفحة الإدخال. الغطاء في مستوى الأرض.</p>
+  <div id="rf-svg"></div>
+</div>
+<div id="rf-o" aria-live="polite"></div>
+</div></div>
 <div id="reg-coup" class="ip"><div id="reg-co"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 <div id="reg-coul" class="ip"><div id="reg-coul-o"><div class="wbox" data-i18n="warn_calc">احسب أولاً</div></div></div>
 </div>
@@ -726,33 +741,46 @@
 
 <!-- ===== PRIX ===== -->
 <div class="sec" id="sec-prix">
-<div class="sechdr"><div><div class="secttl">حاسبة التكلفة التقديرية</div><div class="secsub">أدخل أسعار المواد الحالية للحصول على تكلفة تقريبية</div></div></div>
+<div class="sechdr"><div><div class="secttl">التكلفة</div><div class="secsub">خرسانة وحديد وحفر وغطاء ويد عاملة، بالأسعار التي تكتبها أنت</div></div></div>
 <div class="g2">
 <div>
-  <div class="card"><div class="ct">أسعار المواد (بالدينار الجزائري)</div>
+  <div class="card"><div class="ct">الكميات للوحدة الواحدة</div>
+    <div class="bbar" style="margin:0 0 12px"><button type="button" class="btn bp" onclick="fillPrixFromLastCalc()">خذ آخر حساب</button></div>
     <div class="g2">
-      <div class="fg"><label class="fl">سعر الحديد (DA/قنطار)</label><input type="number" class="fi" id="prix-acier" value="9500" oninput="calcPrix()"></div>
-      <div class="fg"><label class="fl">سعر الإسمنت (DA/كيس 50كغ)</label><input type="number" class="fi" id="prix-ciment" value="600" oninput="calcPrix()"></div>
-      <div class="fg"><label class="fl">سعر الرمل (DA/م³)</label><input type="number" class="fi" id="prix-sable" value="4500" oninput="calcPrix()"></div>
-      <div class="fg"><label class="fl">سعر الحصى (DA/م³)</label><input type="number" class="fi" id="prix-gravier" value="5500" oninput="calcPrix()"></div>
-      <div class="fg"><label class="fl">سعر العمالة الصب (DA/م³)</label><input type="number" class="fi" id="prix-main" value="8000" oninput="calcPrix()"></div>
-      <div class="fg"><label class="fl">نسبة التحفظ والاحتياط (%)</label><input type="number" class="fi" id="prix-marge" value="10" min="0" max="50" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-n">العدد</label><input type="text" inputmode="decimal" class="fi" id="prix-n" value="1" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-vol">حجم الخرسانة (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-vol" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-steel">وزن الحديد مع البقايا (كغ)</label><input type="text" inputmode="decimal" class="fi" id="prix-steel" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-qcof">القالب (م²)</label><input type="text" inputmode="decimal" class="fi" id="prix-qcof" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-qf">الحفر (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-qf" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-qr">الردم (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-qr" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-qe">نقل التراب الزائد (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-qe" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-qt">الأغطية الحديدية</label><input type="text" inputmode="decimal" class="fi" id="prix-qt" value="0" oninput="calcPrix()"></div>
     </div>
-    <div class="ibox" style="margin-top:8px">الأسعار الظاهرة أمثلة: اكتب أسعارك. الخرسانة B25: دوزاج 350 كغ إسمنت/م³، رمل 0.4م³، حصى 0.8م³</div>
+    <p class="sub" id="prix-src"></p>
   </div>
-  <div class="card"><div class="ct">الكميات المراد تسعيرها</div>
-    <div class="fg"><label class="fl">حجم الخرسانة (م³)</label><input type="number" class="fi" id="prix-vol" value="0" step="0.01" oninput="calcPrix()"></div>
-    <div class="fg"><label class="fl">وزن الحديد (كغ)</label><input type="number" class="fi" id="prix-steel" value="0" step="1" oninput="calcPrix()"></div>
-    <div class="ibox">يمكنك نسخ النتائج من أي حساب وإدخالها هنا مباشرة</div>
-    <div class="bbar">
-      <button class="btn bp" onclick="calcPrix()">احسب التكلفة</button>
-      <button class="btn bs" onclick="fillPrixFromLastCalc()">استيراد آخر حساب</button>
+  <div class="card"><div class="ct">الأسعار خارج الرسم (دج)</div>
+    <div class="fg"><label class="fl" for="prix-mode">الخرسانة</label><select class="fs" id="prix-mode" onchange="calcPrix()"><option value="bpe" selected>جاهزة 350 كغ/م³</option><option value="site">مخلوطة في الورشة</option></select></div>
+    <div class="g2">
+      <div class="fg" data-pm="bpe"><label class="fl" for="prix-bpe">الخرسانة الجاهزة (دج/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-bpe" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg" data-pm="site"><label class="fl" for="prix-ciment">سعر الإسمنت (DA/كيس 50كغ)</label><input type="text" inputmode="decimal" class="fi" id="prix-ciment" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg" data-pm="site"><label class="fl" for="prix-sable">سعر الرمل (DA/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-sable" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg" data-pm="site"><label class="fl" for="prix-gravier">سعر الحصى (DA/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-gravier" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-acier">سعر الحديد (DA/قنطار)</label><input type="text" inputmode="decimal" class="fi" id="prix-acier" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-main">سعر العمالة الصب (DA/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-main" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-cof">القالب (دج/م²)</label><input type="text" inputmode="decimal" class="fi" id="prix-cof" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-fou">الحفر (دج/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-fou" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-rem">الردم (دج/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-rem" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-eva">نقل التراب (دج/م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-eva" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-tam">الغطاء الحديدي (دج/وحدة)</label><input type="text" inputmode="decimal" class="fi" id="prix-tam" value="" placeholder="اكتب سعرك" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-aut">مصاريف أخرى (دج/وحدة)</label><input type="text" inputmode="decimal" class="fi" id="prix-aut" value="" placeholder="اختياري" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-marge">هامش الربح والاحتياط (%)</label><input type="text" inputmode="decimal" class="fi" id="prix-marge" value="10" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-tva">الرسم على القيمة المضافة (%)</label><input type="text" inputmode="decimal" class="fi" id="prix-tva" value="19" oninput="calcPrix()"></div>
     </div>
   </div>
 </div>
 <div>
-  <div class="card"><div class="ct">النتائج التفصيلية</div>
-    <div id="prix-res"><div class="wbox">أدخل الكميات واضغط احسب</div></div>
+  <div class="card"><div class="ct">النتيجة</div>
+    <div id="prix-res"><div class="wbox">خذ آخر حساب، ثم اكتب أسعارك</div></div>
   </div>
 </div>
 </div>
@@ -835,6 +863,7 @@
 <script src="tech-ui.js?v=e5cdaae0fe"></script>
 <script src="dxf.js?v=e5cdaae0fe"></script>
 <script src="acier.js?v=e5cdaae0fe"></script>
+<script src="chantier.js?v=e5cdaae0fe"></script>
 <script src="smart.js?v=e5cdaae0fe"></script>
 <script src="nav.js?v=e5cdaae0fe"></script>
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
