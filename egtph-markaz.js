@@ -708,6 +708,15 @@ window.egtphMarkaz = function (K) {
   document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); }); window.addEventListener("online", check); window.addEventListener("offline", paint);
   window.addEventListener("message", function (e) { if (e.origin === location.origin && e.data && e.data.type === "egtph-net") paint(); });
 
+  /* زر المساعد العائم والرسالة القصيرة لا يغطيان المشهد وأزراره: الزر يختفي ما دام فوقهما ويعود بعدهما، والرسالة تصعد إلى الأعلى */
+  var clr = 0;
+  function clear() {
+    clr = 0; var a = cv.parentNode.getBoundingClientRect(), z = g("mkLk").getBoundingClientRect(), on = !sec.hidden && !K.active && a.height > 0, H = window.innerHeight, h = g("egtph-assistant"), f = h && h.shadowRoot && h.shadowRoot.querySelector(".fab"), b = Math.max(a.bottom, z.bottom);
+    document.documentElement.classList.toggle("mk-see", on && a.top < H && b > H - 110); if (!f) return; var r = f.getBoundingClientRect(); h.style.visibility = on && r.width && !f.classList.contains("hid") && a.top < r.bottom + 4 && b > r.top - 4 ? "hidden" : "";
+  }
+  function clear1() { if (!clr) clr = requestAnimationFrame(clear); }
+  document.addEventListener("scroll", clear1, { capture: true, passive: true }); window.addEventListener("resize", clear1); setInterval(function () { if (!document.hidden) clear(); }, 1000);
+
   /* اللوحة تخبر المركز: رجعنا إلى الصفحة الأولى، فُتح القفل، رُفضت كلمة السر */
   K.on = { home: function () { start(); setTimeout(function () { if (near1) docs(true); }, 1500); }, unlock: function () { entered = 0; setTimeout(enter, 60); }, refused: function (e) { var x = String(e && (e.code || e.message) || ""); if (/wrong-password|invalid-credential|invalid-login|user-not-found|INVALID_LOGIN|too-many/i.test(x)) window.egtphRefused("dashboard"); } };
   function attach() {
