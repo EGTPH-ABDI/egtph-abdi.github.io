@@ -530,5 +530,6 @@
   "name": "الحاسبة: قنطار الشراء بالوزن لا بعدد الأسياخ",
   "find": "q: o.total / getBar(d), net:",
   "put": "q: o.total * S.barLen * RW[d] / 100, net:"
- }
+ },
+  {"app": "amana", "file": "amana/intake.js", "name": "الأمانة: ورقة مقلوبة تُحفظ بنص قُرئ وهي مقلوبة", "find": "(sp && sp.t === F.turn ?", "put": "(sp ?"}
 ]
