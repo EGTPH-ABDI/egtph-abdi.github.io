@@ -487,5 +487,48 @@
   {"app": "dossier", "name": "ملف المؤسسة: صورة عليها ظل تُطبع رمادية", "find": "if(dark<W*H*0.06)r=", "put": "if(dark<W*H*2)r="},
   {"app": "dossier", "name": "ملف المؤسسة: ورقة من الماسح تُقص من أطرافها", "find": "return !!AMPage.photo(c);", "put": "return true;"},
   {"app": "amana", "file": "amana/app.js", "name": "الأمانة: ورقتان من رسالة واحدة في ملف واحد تصيران سطراً واحداً في السجل", "find": "if (e && (e.pids || [e.pid]).indexOf(d.pid) < 0) {", "put": "if (e) {"},
-  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: وثيقة بلا اتجاه لا تظهر في الصادر ولا في الوارد", "find": "return (d.dir === \"out\") === (dir === \"out\"); }), hd", "put": "return d.dir === dir; }), hd"}
+  {"app": "amana", "file": "amana/app.js", "name": "الأمانة: وثيقة بلا اتجاه لا تظهر في الصادر ولا في الوارد", "find": "return (d.dir === \"out\") === (dir === \"out\"); }), hd", "put": "return d.dir === dir; }), hd"},
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: تعويض التسوية يحسب الوضعية بعد نقل الجهاز",
+  "find": "z: zz, st: n, so: so });",
+  "put": "z: zz, st: n, so: n });"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/ba.js",
+  "name": "الحاسبة: أنبوب أكبر من الجدار يُقبل",
+  "find": "if(D>gv(sec+cote)*u+1e-9||",
+  "put": "if(false&&D>gv(sec+cote)*u+1e-9&&"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: حفر المشعب يُجمع مع الخندق مرتين",
+  "find": "{ nom: q.nom, h: h, fouille: V - od,",
+  "put": "{ nom: q.nom, h: h, fouille: V,"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: الأنبوب داخل حفرة المشعب لا يُطرح من الردم",
+  "find": "remb: V - vr - tu - orem",
+  "put": "remb: V - vr - orem",
+  "twin": "calcul"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/ba.js",
+  "name": "الحاسبة: قنطار الورشة يعود إلى 13 سيخاً من قطر 10",
+  "find": "var SITE_Q={8:20,10:12,12:9};",
+  "put": "var SITE_Q={8:21,10:13,12:9};"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/chantier.js",
+  "name": "الحاسبة: قنطار الشراء بالوزن لا بعدد الأسياخ",
+  "find": "q: o.total / getBar(d), net:",
+  "put": "q: o.total * S.barLen * RW[d] / 100, net:"
+ }
 ]

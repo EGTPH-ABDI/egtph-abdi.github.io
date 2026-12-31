@@ -28,17 +28,17 @@ function cotes(za, i, L, pas) { // مناسيب كل «pas» متر + النها
 function mire(o) { need(o, ["zr", "lr", "fe", "i", "L", "pas"]); var hi = o.zr + o.lr, up = o.up || 0; return { hi: hi, rows: cotes(o.fe, o.i, o.L, o.pas).map(function (p) { return { x: p.x, z: p.z, lect: hi - (p.z + up) }; }) }; }
 // تسوية بطريقة مستوى الجهاز: صفوف {pt, ar, int, av}
 function nivellement(z0, rows, zfin) {
-  var hi = null, z = z0, out = [], sar = 0, sav = 0, n = 0; if (!F(z0)) throw new Error("أدخل منسوب نقطة البداية");
+  var hi = null, z = z0, out = [], sar = 0, sav = 0, n = 0, nf = 0, so; if (!F(z0)) throw new Error("أدخل منسوب نقطة البداية");
   rows.forEach(function (r, k) {
-    var zz = null;
-    if (F(r.av)) { if (hi === null) throw new Error("السطر " + (k + 1) + ": قراءة أمامية قبل أي قراءة خلفية"); z = hi - r.av; zz = z; sav += r.av; }
+    var zz = null; so = n; // الوضعية التي قُرئت منها النقطة (قبل نقل الجهاز)
+    if (F(r.av)) { if (hi === null) throw new Error("السطر " + (k + 1) + ": قراءة أمامية قبل أي قراءة خلفية"); z = hi - r.av; zz = z; sav += r.av; nf = n; }
     else if (F(r.int)) { if (hi === null) throw new Error("السطر " + (k + 1) + ": قراءة وسطى قبل أي قراءة خلفية"); zz = hi - r.int; }
     else if (k === 0) zz = z0;
     if (F(r.ar)) { if (k > 0 && !F(r.av)) throw new Error("السطر " + (k + 1) + ": قراءة خلفية جديدة تحتاج قراءة أمامية على نفس النقطة"); hi = z + r.ar; sar += r.ar; n++; }
-    out.push({ pt: r.pt, ar: r.ar, int: r.int, av: r.av, hi: F(r.ar) ? hi : null, z: zz, st: n });
+    out.push({ pt: r.pt, ar: r.ar, int: r.int, av: r.av, hi: F(r.ar) ? hi : null, z: zz, st: n, so: so });
   });
-  var res = { rows: out, sar: sar, sav: sav, zcalc: z, stations: n, check: Math.abs((sar - sav) - (z - z0)) < 1e-9 };
-  if (F(zfin)) { res.ferm = z - zfin; var last = 0; out.forEach(function (r) { if (r.z !== null) { r.zc = r.z - res.ferm * (F(r.av) ? (last = r.st) : r.st || last) / n; } }); }
+  var res = { rows: out, sar: sar, sav: sav, zcalc: z, stations: nf || n, check: Math.abs((sar - sav) - (z - z0)) < 1e-9 };
+  if (F(zfin) && nf) { res.ferm = z - zfin; out.forEach(function (r) { if (r.z !== null) r.zc = r.z - res.ferm * Math.min(r.so, nf) / nf; }); } // نصيب كل وضعية متساوٍ: البداية المعلومة لا تتحرك، والنهاية تأخذ الخطأ كله
   return res;
 }
 
@@ -246,7 +246,7 @@ function radier(o, m, vb) { // القاعدة: رد فعل التراب (وال�
   var k = un ? .5 : .85, r = { x: flex(k * Mu * cx, k * Ms * cx, AX, dX, 100, m), y: flex(k * Mu * cy, k * Ms * cy, AY, dY, 100, m), un: un, bet: sg, betMax: st / 1.5, betOk: !un || sg <= st / 1.5 };
   r.sol = (G + Q) / S; r.G = G; r.Q = Q; r.S = S; r.hw = hw; r.fl = flottaison({ vb: vb, S: S, hw: hw, fs: 1.1 }); return r;
 }
-function volReg(o) { var Lo = o.L + o.e / 50, lo = o.l + o.e / 50; return (Lo * lo - o.L * o.l) * o.H + Lo * lo * o.ef / 100 + (o.cov === "open" ? 0 : (Lo * lo - (o.cov === "tampon" ? Math.pow(o.op / 100, 2) : 0)) * o.ed / 100); }
+function volReg(o) { var Lo = o.L + o.e / 50, lo = o.l + o.e / 50; return (Lo * lo - o.L * o.l) * o.H + Lo * lo * o.ef / 100 + (o.cov === "open" ? 0 : (Lo * lo - (o.cov === "tampon" ? F(o.opA) ? o.opA : Math.pow(o.op / 100, 2) : 0)) * o.ed / 100); }
 function regardR(o) { // كل الفحوص. حالة كل بند: ok كافٍ، w يتحمل وقد يتشقق، e ناقص
   pos(o, ["L", "l", "H", "e", "ef", "dv", "tv", "dh", "th", "rxd", "rxs", "ryd", "rys"]); if (o.cov !== "open") pos(o, ["ed", "dd", "ds", "ddr", "dsr"]);
   var fe = o.fe || 400, fc = o.fc || 25, ft = .6 + .06 * fc, m = { fe: fe, fc: fc, sl: Math.min(.5 * fe, 90 * Math.sqrt(1.6 * ft)) }, md = { fe: fe, fc: fc, sl: Math.min(2 * fe / 3, 110 * Math.sqrt(1.6 * ft)) }, W = murs(o, m), D = o.cov === "open" ? [] : couvercle(o, md), B = radier(o, m, volReg(o));
@@ -272,7 +272,22 @@ function devis(o) { // تكلفة الهيكل: [{k، q الكمية للكل، 
   var mg = c(s * (o.marge || 0) / 100), ht = c(s + mg), tv = c(ht * (o.tva || 0) / 100); return { l: L, manque: mq, st: s, marge: mg, ht: ht, tva: tv, ttc: c(ht + tv), un: c(ht / (o.n || 1)) };
 }
 function terrasse(o) { // حفر وردم مشعب واحد: L l H م، e ef ed سم، s مكان العمل حوله م، fois انتفاش التراب
-  var A = o.L + o.e / 50, B = o.l + o.e / 50, h = o.H + (o.ef + (o.ed || 0)) / 100, V = (A + 2 * o.s) * (B + 2 * o.s) * h, x = A * B * h; return { fouille: V, remblai: V - x, evac: x * (o.fois || 1.25), h: h, coffrage: 2 * (o.L + o.l + A + B) * o.H + 2 * (A + B) * (o.ef + (o.ed || 0)) / 100 + (o.ed ? o.L * o.l - (o.op ? Math.pow(o.op / 100, 2) : 0) : 0) };
+  var A = o.L + o.e / 50, B = o.l + o.e / 50, h = o.H + (o.ef + (o.ed || 0)) / 100, V = (A + 2 * o.s) * (B + 2 * o.s) * h, x = A * B * h; return { fouille: V, remblai: V - x, evac: x * (o.fois || 1.25), h: h, coffrage: 2 * (o.L + o.l + A + B) * o.H + 2 * (A + B) * (o.ef + (o.ed || 0)) / 100 + (o.ed ? o.L * o.l - (F(o.opA) ? o.opA : o.op ? Math.pow(o.op / 100, 2) : 0) : 0) };
+}
+// حفر المشاعب فوق حفر الخندق. r نتيجة profil() ؛ o: Lo باتجاه الأنبوب، lo عرضه، ef قاعدته، sur عمق إضافي تحت قاع الأنبوب، s مكان العمل حوله (م)، ومعطيات الخندق lit enr fruit fois
+// الخندق محسوب من محور إلى محور، فجزؤه الواقع داخل حفرة المشعب يُطرح مرة واحدة
+function fouilleRegs(r, o) {
+  pos(o, ["Lo", "lo"]); var m = o.fruit || 0, s = o.s || 0, A = o.Lo + 2 * s, B = o.lo + 2 * s, R = r.regs, n = R.length, T = { fouille: 0, remb: 0, sable: 0 }, det = [];
+  r.tr.forEach(function (t, k) { if (t.L < A + 2 * m * (Math.max(R[k].prof, R[k + 1].prof) + (o.sur || 0) + (o.ef || 0)) - 1e-9) throw new Error("المسافة بين " + t.de + " و" + t.a + " أصغر من حفرة المشعب"); });
+  R.forEach(function (q, k) {
+    var h = q.prof + (o.sur || 0) + (o.ef || 0), S = function (y) { return (A + 2 * m * y) * (B + 2 * m * y); }, V = h / 6 * (S(0) + 4 * S(h / 2) + S(h)), vr = o.Lo * o.lo * h, od = 0, osab = 0, orem = 0, tu = 0;
+    [[k ? r.tr[k - 1] : null, "h2"], [k < n - 1 ? r.tr[k] : null, "h1"]].forEach(function (z) { // نصف الحفرة من كل جهة فيها أنبوب
+      var t = z[0]; if (!t) return; var ht = t[z[1]], bas = h - ht, f = function (y) { return Math.min(t.b + 2 * m * y, B + 2 * m * (y + bas)) * (A / 2 + m * (y + bas)); }, y0 = Math.max(0, -bas), hs = Math.min(ht, o.lit + t.od + o.enr), I = function (a, b) { if (b <= a) return 0; var N = 40, d = (b - a) / N, x = 0, i; for (i = 0; i < N; i++) x += (f(a + i * d) + 4 * f(a + (i + .5) * d) + f(a + (i + 1) * d)) * d / 6; return x; }, a1 = Math.PI / 4 * t.od * t.od;
+      od += I(y0, ht); orem += I(Math.max(y0, hs), ht); osab += Math.max(0, I(y0, hs) - a1 * A / 2); tu += a1 * s;
+    });
+    var e = { nom: q.nom, h: h, fouille: V - od, remb: V - vr - tu - orem, sable: -osab }; det.push(e); T.fouille += e.fouille; T.remb += e.remb; T.sable += e.sable;
+  });
+  var d = r.sum.deb + T.fouille, b = r.sum.remb + T.remb; return { det: det, plus: T, deb: d, remb: b, sable: r.sum.sable + T.sable, evac: (d - b) * (o.fois || 1.25) };
 }
 
 /* ───── 9. التحويلات ───── */
@@ -314,6 +329,6 @@ function lireProfil(d) { // أسطر الجدول ← مسافة متراكمة 
   return { rows: R.map(function (r) { return { n: r.n, x: r.x, tn: r.tn, fe: r.fe }; }), alertes: al, flou: (d || {}).flou, tube: (d || {}).tube ? String((d || {}).tube) : "" };
 }
 
-var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, profondeurs: profondeurs, limitesPente: limitesPente, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, regardR: regardR, profMax: profMax, conseil: conseil, conseilDalle: conseilDalle, devis: devis, terrasse: terrasse, pression: pression, volReg: volReg, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
+var TK = { nombre: nombre, enCm: enCm, lireBA: lireBA, lireProfil: lireProfil, g: g, BAR: BAR, pente: pente, cotes: cotes, mire: mire, nivellement: nivellement, largeurTranchee: largeurTranchee, profil: profil, profondeurs: profondeurs, limitesPente: limitesPente, circ: circ, pleine: pleine, ecoul: ecoul, choixDN: choixDN, DN_AS: DN_AS, penteMin: penteMin, canal: canal, nu: nu, lambda: lambda, pdc: pdc, hazen: hazen, statique: statique, aval: aval, debitMax: debitMax, PE: PE, peInt: peInt, CAT: CAT, tube: tube, choixPression: choixPression, pompe: pompe, npsh: npsh, KAL: KAL, belier: belier, reservoir: reservoir, decant: decant, flottaison: flottaison, usees: usees, pluie: pluie, kirpich: kirpich, elsSection: elsSection, aire: aire, mur: mur, regardR: regardR, profMax: profMax, conseil: conseil, conseilDalle: conseilDalle, devis: devis, terrasse: terrasse, fouilleRegs: fouilleRegs, pression: pression, volReg: volReg, cerce: cerce, U: U, conv: conv, homog: homog, proj: proj, photo: photo };
 root.TK = TK; if (typeof module !== "undefined" && module.exports) module.exports = TK;
 })(typeof window !== "undefined" ? window : globalThis);

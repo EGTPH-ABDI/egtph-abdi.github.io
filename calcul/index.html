@@ -7,8 +7,8 @@
 <title>الحاسبة التقنية — EGTPH</title>
 <script src="../egtph-lock.js"></script>
 <script src="../egtph-auth.js"></script>
-<script src="../egtph-mostashar.js?v=8fbedf6370"></script>
-<link rel="stylesheet" href="calc.css?v=8fbedf6370">
+<script src="../egtph-mostashar.js?v=23942b87a7"></script>
+<link rel="stylesheet" href="calc.css?v=23942b87a7">
 </head>
 <body class="calc reg at-home">
 <header><a href="../apps.html" target="_top" id="backTop" aria-label="رجوع إلى لوحة البرامج">→</a><h1 id="ttl">الحاسبة التقنية</h1>
@@ -36,10 +36,11 @@
 <div class="card">
   <div class="ct">جدول الأقطار — أسياخ / قنطار</div>
   <div class="fg"><label class="fl">طول السيخ القياسي (م)</label>
-    <div class="tg"><button class="tb on" onclick="setBarLen(6,this)">6 م</button><button class="tb" onclick="setBarLen(12,this)">12 م</button><button class="tb" onclick="setBarLen('c',this)">مخصص</button></div>
+    <div class="tg"><button class="tb" onclick="setBarLen(6,this)">6 م</button><button class="tb on" onclick="setBarLen(12,this)">12 م</button><button class="tb" onclick="setBarLen('c',this)">مخصص</button></div>
   </div>
   <div id="custLW" style="display:none" class="fg"><label class="fl">طول مخصص (م)</label><input type="number" class="fi" id="custL" value="9" min="1" max="20" step="0.5" oninput="setCustL()"></div>
-  <div style="overflow-x:auto"><table class="rt"><thead><tr><th>Ø</th><th>kg/m</th><th>أسياخ/قنطار تلقائي</th><th>أسياخ/قنطار يدوي </th></tr></thead><tbody id="dtb"></tbody></table></div>
+  <div style="overflow-x:auto"><table class="rt"><thead><tr><th>Ø</th><th>kg/m</th><th>أسياخ في 100 كغ</th><th>أسياخ في القنطار</th><th>وزنه الحقيقي (كغ)</th></tr></thead><tbody id="dtb"></tbody></table></div>
+  <p class="sub">القنطار هنا بعدد الأسياخ كما في الورشة، والوزن الحقيقي بجانبه. غيّر العدد إذا كان المورد يعدّ بطريقة أخرى.</p>
   <div class="bbar"><button class="btn bp" onclick="saveCfg()">حفظ</button><button class="btn bs" onclick="resetDT()">إعادة تعيين</button></div>
 </div>
 <div class="card">
@@ -750,6 +751,7 @@
       <div class="fg"><label class="fl" for="prix-n">العدد</label><input type="text" inputmode="decimal" class="fi" id="prix-n" value="1" oninput="calcPrix()"></div>
       <div class="fg"><label class="fl" for="prix-vol">حجم الخرسانة (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-vol" value="0" oninput="calcPrix()"></div>
       <div class="fg"><label class="fl" for="prix-steel">وزن الحديد مع البقايا (كغ)</label><input type="text" inputmode="decimal" class="fi" id="prix-steel" value="0" oninput="calcPrix()"></div>
+      <div class="fg"><label class="fl" for="prix-qkg">وزن القنطار الحقيقي (كغ)</label><input type="text" inputmode="decimal" class="fi" id="prix-qkg" value="100" oninput="calcPrix()"></div>
       <div class="fg"><label class="fl" for="prix-qcof">القالب (م²)</label><input type="text" inputmode="decimal" class="fi" id="prix-qcof" value="0" oninput="calcPrix()"></div>
       <div class="fg"><label class="fl" for="prix-qf">الحفر (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-qf" value="0" oninput="calcPrix()"></div>
       <div class="fg"><label class="fl" for="prix-qr">الردم (م³)</label><input type="text" inputmode="decimal" class="fi" id="prix-qr" value="0" oninput="calcPrix()"></div>
@@ -855,17 +857,17 @@
 </div></div>
 <div id="bb" role="navigation" aria-label="الشريط السفلي"></div>
 <script src="../vendor/three-0.128.min.js" defer></script>
-<script src="tarjama.js?v=8fbedf6370"></script>
-<script src="ba.js?v=8fbedf6370"></script>
-<script src="tech-core.js?v=8fbedf6370"></script>
-<script src="comprends.js?v=8fbedf6370"></script>
-<script src="figures.js?v=8fbedf6370"></script>
-<script src="tech-ui.js?v=8fbedf6370"></script>
-<script src="dxf.js?v=8fbedf6370"></script>
-<script src="acier.js?v=8fbedf6370"></script>
-<script src="chantier.js?v=8fbedf6370"></script>
-<script src="smart.js?v=8fbedf6370"></script>
-<script src="nav.js?v=8fbedf6370"></script>
+<script src="tarjama.js?v=23942b87a7"></script>
+<script src="ba.js?v=23942b87a7"></script>
+<script src="tech-core.js?v=23942b87a7"></script>
+<script src="comprends.js?v=23942b87a7"></script>
+<script src="figures.js?v=23942b87a7"></script>
+<script src="tech-ui.js?v=23942b87a7"></script>
+<script src="dxf.js?v=23942b87a7"></script>
+<script src="acier.js?v=23942b87a7"></script>
+<script src="chantier.js?v=23942b87a7"></script>
+<script src="smart.js?v=23942b87a7"></script>
+<script src="nav.js?v=23942b87a7"></script>
 <style id="egtph-readable" media="screen">/* وضوح القراءة على الهاتف: التباين 4.5 وأزرار 34px. للشاشة فقط، الطباعة لا تتغير */
 html:root:root{--u-tx3:#666662}
 @media(max-width:900px){html body .btn,html body header button{min-height:34px}}
