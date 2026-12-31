@@ -786,7 +786,7 @@ function rebuildDT(){
     const a=100/(RW[d]*S.barLen),v=getBar(d);
     const tr=document.createElement('tr');
     tr.innerHTML=`<td><span class="badge bb2">Ø${d}</span></td><td>${RW[d]||'—'}</td><td style="color:var(--t2)">${barTx(a)}</td>
-    <td><input type="text" inputmode="decimal" class="fi" style="width:78px" value="${barTx(v)}" aria-label="Ø${d}"
+    <td><input type="text" inputmode="decimal" class="fi" value="${barTx(v)}" aria-label="Ø${d}"
     onchange="setQBar(${d},this.value)"></td><td><bdi>${qkg(d).toFixed(1).replace('.',',')}</bdi></td>`;
     tb.appendChild(tr);
   });
