@@ -1,0 +1,33 @@
+name: tmp hasiba
+on:
+  push:
+    branches: [claude/project-thread-fbc9oy]
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [shots, near, logic, twin, exam]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 20 }
+      - run: npm ci --ignore-scripts --prefix .github/mufattish
+      - env: { K: "${{ matrix.k }}" }
+        run: |
+          export CHROME=$(which google-chrome)
+          set +e
+          M=.github/mufattish
+          case $K in
+            shots) node $M/tmp-shots.mjs; r=$?; for f in shots/*; do echo "@@F $f $(base64 -w0 "$f")"; done; exit $r;;
+            near) ONLY=calcul,commande node $M/logic.mjs; a=$?; ONLY=calcul N=3 node $M/twin.mjs && node .github/guard/guard.mjs && node $M/pages.mjs && exit $a;;
+            logic) node $M/logic.mjs;;
+            twin) node $M/twin.mjs;;
+            exam) node -e 'const f=".github/mufattish/exam.json",fs=require("fs"),q=JSON.parse(fs.readFileSync(f));fs.writeFileSync(f,JSON.stringify(q.filter(x=>x.app==="calcul"||x.app==="commande")))'; node $M/exam.mjs;;
+          esac
+        shell: bash

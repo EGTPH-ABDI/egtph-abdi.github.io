@@ -577,7 +577,7 @@ function cadreL(a,b,cov,d){const ai=a-2*cov,bi=b-2*cov;return withLap(2*(ai+bi)/
 function wt(d,len){return(RW[d]||0)*Math.max(0,len);}
 // القنطار في الورشة بعدد الأسياخ لا بالميزان (المسير، 31/12/2026: قطر 12 = 9 أسياخ، قطر 10 = 12، قطر 8 = 20، بطول 12 م). لطول آخر: نفس مجموع الأمتار
 var SITE_Q={8:20,10:12,12:9};
-function autoBar(d,bl){bl=bl||S.barLen||6;return SITE_Q[d]?SITE_Q[d]*12/bl:100/((RW[d]||0.5)*bl);}
+function autoBar(d,bl){bl=bl||S.barLen||12;return SITE_Q[d]?SITE_Q[d]*12/bl:100/((RW[d]||0.5)*bl);}
 function barTx(x){return String(+(+x).toFixed(1)).replace('.',',');}
 function lapTxt(){return {I:'40Ø',II:'50Ø',III:'60Ø'}[S.lappZone]||'50Ø';}
 
@@ -671,9 +671,9 @@ function aiAnswer(q){
 // STATE
 // ============================================================
 var S={
-  barLen:6,unit:'q',cover:30,dens:2500,lappZone:'II',hookType:'90',
+  barLen:12,unit:'q',cover:30,dens:2500,lappZone:'II',hookType:'90',
   layers:{resR:{m:2},bsn:{m:2}},holes:{},hands:2,iwCount:0,
-  dtPos:'c',dtLev:4,dtRen:true,regPos:'c',regHands:2,potShape:'rect',barMode:'6',corner:'15',
+  dtPos:'c',dtLev:4,dtRen:true,regPos:'c',regHands:2,potShape:'rect',barMode:'12',corner:'15',
   scenes:{},renderers:{},cameras:{},dirty:{},fit:{}
 };
 
@@ -742,7 +742,7 @@ function showToast(m){
 function setBarLen(v,el){
   tBtn(el);S.barMode=String(v);
   document.getElementById('custLW').style.display=v==='c'?'block':'none';
-  newBarLen(v==='c'?(parseFloat(document.getElementById('custL').value)||6):v);
+  newBarLen(v==='c'?(parseFloat(document.getElementById('custL').value)||12):v);
 }
 // une valeur manuelle « barres/quintal » ne vaut que pour la longueur où elle a été saisie
 function newBarLen(L){if(L!==S.barLen)DIAMS.forEach(d=>diamManual[d]=null);S.barLen=L;rebuildDT();}
@@ -2430,7 +2430,7 @@ function projData(){
   var st={};ST_KEYS.forEach(function(k){st[k]=S[k];});
   return{_version:'6.0',_date:new Date().toISOString(),_name:document.getElementById('proj-name').value.trim()||'EGTPH_Project',
     _bureau:document.getElementById('proj-bureau').value,_desc:document.getElementById('proj-desc').value,
-    state:st,inputs:collectAllInputs(),diamManual:diamManual,recap:RECAP_ITEMS,tech:window.CALC?CALC.state():undefined};
+    state:st,inputs:collectAllInputs(),diamManual:diamManual,b12:1,recap:RECAP_ITEMS,tech:window.CALC?CALC.state():undefined};
 }
 // remet la page exactement dans l'état enregistré : champs dynamiques, valeurs, puis boutons
 function applyProject(proj){
@@ -2474,6 +2474,11 @@ function syncToggles(){
 }
 var AUTO='egtph_ba_auto';
 function autoSave(){if(!READY)return false;try{localStorage.setItem(AUTO,JSON.stringify(projData()));return true;}catch(e){return false;}}
+// حتى 31/12/2026 كانت 6 م قيمة البداية وتُحفظ وحدها: تصير 12 م مرة واحدة. 12 أو طول مخصص أو أعداد مكتوبة باليد تبقى، والمشاريع المحفوظة لا تُمس
+function vers12(p){
+  if(!p||!p.inputs||p.b12||!p.state||p.state.barLen!==6||p.state.barMode==='c'||DIAMS.some(function(d){return p.diamManual&&+p.diamManual[d];}))return false;
+  p.state.barLen=12;p.state.barMode='12';return true;
+}
 function saveCfg(){showToast(autoSave()?t('toast_saved'):t('m_bad'));}
 function newProject(){if(!confirm(t('new_ok')))return;READY=false;try{localStorage.removeItem(AUTO);}catch(e){}location.reload();}
 function saveProject(){
@@ -2537,10 +2542,12 @@ document.addEventListener('DOMContentLoaded',function(){
     if(el)el.textContent=new Date().toLocaleTimeString(CUR_LANG==='fr'?'fr-FR':'ar-DZ');
   },1000);
   var last=lsProj(AUTO);
+  var passe12=vers12(last);
   if(last&&last.inputs)try{applyProject(last);}catch(e){}
   else syncToggles();
   applyLang(CUR_LANG);
   READY=true;
+  if(passe12){autoSave();showToast(CUR_LANG==='fr'?'Barres de 12 m par défaut (modifiable dans Réglages)':'طول السيخ صار 12 م، وتغيّره من الإعدادات');}
   // la dernière saisie est gardée toute seule sur l'appareil
   var tm=null;document.querySelector('.main').addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(autoSave,600);});
   document.querySelector('.main').addEventListener('click',function(){clearTimeout(tm);tm=setTimeout(autoSave,600);});
