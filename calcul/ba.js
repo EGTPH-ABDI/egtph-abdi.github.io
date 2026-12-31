@@ -2325,7 +2325,7 @@ function addRecapItem(){
 function addLastCalcToRecap(){
   if(!LAST_CALC){ showToast(t('m_need')); return; }
   var R=RES[LAST_CALC.sec];
-  RECAP_ITEMS.push({nom:LAST_CALC.label,vol:LAST_CALC.conc,kg:LAST_CALC.steel,n:1,p:R?pieces(R.data.rows):null});
+  RECAP_ITEMS.push({nom:CHANTIER.titre(LAST_CALC.sec),vol:LAST_CALC.conc,kg:LAST_CALC.steel,n:1,p:R?pieces(R.data.rows):null});
   showToast(t('m_added') + LAST_CALC.label);
   renderRecap();
 }
