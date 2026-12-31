@@ -53,7 +53,7 @@ jobs:
     # هل ما زال المفتش يكتشف الأخطاء المعروفة؟
     if: github.event_name != 'push' || contains(join(github.event.commits.*.message, ' '), 'المفتش')
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # 69 سؤالاً
+    timeout-minutes: 90 # 92 سؤالاً، والسؤال نحو 45 ثانية
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
