@@ -481,5 +481,34 @@
   "name": "الطلبيات: طلبية الحاسبة تبقى مرتبطة بالورقة المحفوظة وتستبدلها",
   "find": "setAutoMode();regenNum();currentBonId=null;document.getElementById('tbody')",
   "put": "setAutoMode();document.getElementById('tbody')"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: تعويض التسوية يحسب الوضعية بعد نقل الجهاز",
+  "find": "z: zz, st: n, so: so });",
+  "put": "z: zz, st: n, so: n });"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/ba.js",
+  "name": "الحاسبة: أنبوب أكبر من الجدار يُقبل",
+  "find": "if(D>gv(sec+cote)*u+1e-9||",
+  "put": "if(false&&D>gv(sec+cote)*u+1e-9&&"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: حفر المشعب يُجمع مع الخندق مرتين",
+  "find": "{ nom: q.nom, h: h, fouille: V - od,",
+  "put": "{ nom: q.nom, h: h, fouille: V,"
+ },
+ {
+  "app": "calcul",
+  "file": "calcul/tech-core.js",
+  "name": "الحاسبة: الأنبوب داخل حفرة المشعب لا يُطرح من الردم",
+  "find": "remb: V - vr - tu - orem",
+  "put": "remb: V - vr - orem",
+  "twin": "calcul"
  }
 ]

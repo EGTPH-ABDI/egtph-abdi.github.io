@@ -235,7 +235,7 @@ var LANG = {
     puis_sub: 'حفرة تجميع المياه أو الصرف الصحي',
     cfg_limit: 'هذا البرنامج يحسب الكميات فقط. القطر والتباعد يحددهما مكتب الدراسات.',
     cat_tools: 'أدوات المشروع', nav_prix: 'حاسبة التكلفة', nav_recap: 'ملخص المشروع', nav_proj: 'حفظ / تحميل',
-    err_val: 'القيمة ناقصة أو غير صحيحة', err_cov: 'السمك لا يكفي لتغطية الحديد من الجهتين', err_tamp: 'الغطاء لا يدخل في البلاطة مع تغطية الحديد',
+    err_val: 'القيمة ناقصة أو غير صحيحة', err_cov: 'السمك لا يكفي لتغطية الحديد من الجهتين', err_tamp: 'الغطاء لا يدخل في البلاطة مع تغطية الحديد', err_tuyau: 'الأنبوب أكبر من مكانه في الجدار',
     res_open: 'الفتحة الداخلية', res_incl: 'الحساب يشمل: الخطافات', res_incl2: 'التشابك',
     ded_t: 'خُصم من الخرسانة:', ded_o: 'فتحة الغطاء', ded_h: 'ثقوب الأنابيب',
     new_ok: 'مسح كل المدخلات والبدء من جديد؟', rec_open: 'فتح', rec_del: 'حذف', rec_old: 'نسخة قديمة بلا بيانات', rec_none: 'لا توجد مشاريع محفوظة في هذا الجهاز',
@@ -460,7 +460,7 @@ var LANG = {
     puis_sub: 'Fosse de collecte des eaux',
     cfg_limit: "Ce programme calcule les quantités seulement. Diamètres et espacements : bureau d'études.",
     cat_tools: 'Outils du projet', nav_prix: 'Coût estimatif', nav_recap: 'Récapitulatif', nav_proj: 'Enregistrer / Charger',
-    err_val: 'Valeur manquante ou incorrecte', err_cov: "Épaisseur insuffisante pour l'enrobage des deux faces", err_tamp: "Le tampon ne tient pas dans la dalle avec l'enrobage",
+    err_val: 'Valeur manquante ou incorrecte', err_cov: "Épaisseur insuffisante pour l'enrobage des deux faces", err_tamp: "Le tampon ne tient pas dans la dalle avec l'enrobage", err_tuyau: 'Le tuyau ne tient pas dans la paroi',
     res_open: 'Ouverture intérieure', res_incl: 'Calcul avec : crochets', res_incl2: 'recouvrements',
     ded_t: 'Déduit du béton :', ded_o: 'ouverture du tampon', ded_h: 'passages de tuyaux',
     new_ok: 'Effacer toute la saisie et recommencer ?', rec_open: 'Ouvrir', rec_del: 'Supprimer', rec_old: 'ancienne copie sans données', rec_none: 'Aucun projet enregistré sur cet appareil',
@@ -1865,6 +1865,12 @@ function okInputs(sec){
   for(var k=0;k<ids.length;k++){
     var q=document.getElementById(ids[k]);
     if(q&&!isHid(q,box)&&parseFloat(q.value)<=2*S.cover/10)return badField(sec,q,t('err_cov')+' ('+S.cover+' mm)');
+  }
+  // أنبوب أعرض من الجدار من الداخل أو أعلى منه: لا يمكن تنفيذه، وخصم ثقبه يعطي خرسانة أقل من الحقيقة
+  for(var h=1;h<=(S.holes[sec]||0);h++){
+    var hd=document.getElementById(sec+'-h'+h+'d'),hw=document.getElementById(sec+'-h'+h+'w'),hh=document.getElementById(sec+'-h'+h+'h');if(!hd||!hw||!hh)continue;
+    var u=/^(cham|bsn)$/.test(sec)?100:1,D=(parseInt(String(hd.value).replace('DN',''))||0)/10,cote=/droite|gauche/.test(hw.value)?'-l':'-L';
+    if(D>gv(sec+cote)*u+1e-9||(parseFloat(hh.value)||0)+D>gv(sec+'-H')*u+1e-9)return badField(sec,hd,t('err_tuyau'));
   }
   return true;
 }
