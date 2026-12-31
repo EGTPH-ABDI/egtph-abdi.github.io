@@ -481,5 +481,9 @@
   "name": "الطلبيات: طلبية الحاسبة تبقى مرتبطة بالورقة المحفوظة وتستبدلها",
   "find": "setAutoMode();regenNum();currentBonId=null;document.getElementById('tbody')",
   "put": "setAutoMode();document.getElementById('tbody')"
- }
+ },
+  {"app": "dossier", "name": "ملف المؤسسة: عقدان متشابهان لشاحنتين تُحذف منهما صفحة", "find": "if((n[k]=(n[k]||0)+1)>10)return false;", "put": "n[k]=(n[k]||0)+1;"},
+  {"app": "dossier", "file": "dossier/kind.js", "name": "ملف المؤسسة: تاريخ الميلاد يُكتب تاريخاً للوثيقة", "find": "z.d > \"2000\" && !NOT.test(before(x, z.i))", "put": "z.d > \"1900\""},
+  {"app": "dossier", "name": "ملف المؤسسة: صورة عليها ظل تُطبع رمادية", "find": "if(dark<W*H*0.06)r=", "put": "if(dark<W*H*2)r="},
+  {"app": "dossier", "name": "ملف المؤسسة: ورقة من الماسح تُقص من أطرافها", "find": "return !!AMPage.photo(c);", "put": "return true;"}
 ]

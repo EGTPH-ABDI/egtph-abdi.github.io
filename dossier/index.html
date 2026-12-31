@@ -637,7 +637,16 @@ const MARGIN=16;
 async function fastGray(src){const ck="fg2:"+hashStr(src);const c=await cget(ck);if(c)return c;const im=await loadImg(src);const k=Math.min(1,1750/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const x=cv.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
   const id=x.getImageData(0,0,cv.width,cv.height),d=id.data;for(let i=0;i<d.length;i+=4){let l=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;l=l>215?255:(l-20)*1.13;l=l<0?0:l>255?255:l;d[i]=d[i+1]=d[i+2]=l;}x.putImageData(id,0,0);
   const r=cv.toDataURL("image/jpeg",0.6);await cset(ck,r);return r;}
-async function printSrc(p){if(p.ref){try{const g=await dossierPage({k:p.ref.k+"_g",b:p.ref.b||0});if(g)return g;}catch(e){}}return fastGray(p.src);}
+async function printSrc(p){if(p.ref){try{const g=await dossierPage({k:p.ref.k+"_g",b:p.ref.b||0});if(g)return g;}catch(e){}}if(p.photo||p.ref)try{return await photoGray(p.src);}catch(e){}return fastGray(p.src);}
+/* صور العتاد والعمال: صورة هاتف عليها ظل أو ورق ملون تخرج رمادية في طابعة الأبيض والأسود، فتُبيَّض مثل وثائق الملف. الورق الأبيض أصلاً يبقى بالطريقة السريعة */
+async function photoGray(src){const ck="pg1:"+hashStr(src),c=await cget(ck);if(c)return c;const im=await loadImg(src),W=48,H=64,n=6,s=document.createElement("canvas");s.width=W*n;s.height=H*n;const x=s.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,s.width,s.height);x.drawImage(im,0,0,s.width,s.height);
+  const d=x.getImageData(0,0,s.width,s.height).data;let dark=0;for(let by=0;by<H;by++)for(let bx=0;bx<W;bx++){let m=0;for(let y=0;y<n;y++)for(let q=0;q<n;q++){const i=((by*n+y)*W*n+bx*n+q)*4,l=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;if(l>m)m=l;}if(m<222)dark++;}
+  let r;if(dark<W*H*0.06)r=await fastGray(src);else{const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);r=await whitenedPrint(cv);}await cset(ck,r);return r;}
+/* بطاقة صغيرة في وسط ورقة A4 بيضاء كانت تُطبع صغيرة: يُقص البياض حولها فتكبر. لا يُقص إلا بياض خالٍ */
+async function trimPage(p){const ck="tr1:"+hashStr(p.src);let b=await cget(ck);if(!b){const im=await loadImg(await printSrc(p)),W=300,H=Math.max(1,Math.round(im.naturalHeight*W/im.naturalWidth)),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(im,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data,row=new Uint16Array(H),col=new Uint16Array(W);for(let y=0;y<H;y++)for(let i=0;i<W;i++)if(d[(y*W+i)*4]<185){row[y]++;col[i]++;}
+    const e=(a,n)=>{const t=2;let i=0,j=n-1;while(i<n&&!(a[i]>=t&&(a[i+1]||0)+(a[i+2]||0)>=t))i++;while(j>i&&!(a[j]>=t&&(a[j-1]||0)+(a[j-2]||0)>=t))j--;return [Math.max(0,i-5)/n,Math.min(n,j+6)/n];},v=e(row,H),h=e(col,W);b=[h[0],v[0],h[1],v[1]];await cset(ck,b);}
+  const w=b[2]-b[0],h=b[3]-b[1];if(!(w>0.15&&h>0.12)||w>0.88&&h>0.88)return p;const im=await loadImg(p.src),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*w);c.height=Math.round(im.naturalHeight*h);c.getContext("2d").drawImage(im,-Math.round(im.naturalWidth*b[0]),-Math.round(im.naturalHeight*b[1]));return Object.assign({},p,{src:c.toDataURL("image/jpeg",0.9),w:c.width,h:c.height});}
 async function srcPages(it){/* → [{src,w,h,ref}] (images verticales prêtes) */
   if(it.src==="d")return Promise.all((it.refs||[]).map(async r=>({src:await dossierPage(r),w:r.w,h:r.h,ref:r})));
   if(it.src==="r")return rhPages(it.key);
@@ -667,6 +676,7 @@ async function itemFaces(it,mode){
     if(!src){const cv=it.t==="cover"?drawCover(new Date().getFullYear()):drawSep(it.t==="fin"?Object.assign({},it,{level:1}):it);src=cv.toDataURL("image/png");await cset(ck,src);}
     return [{w:AW,h:AH,imgs:[{src,box:[0,0,AW,AH]}]}];}
   let ps=await srcPages(it);if(!ps.length)return [];
+  if(it.src==="p"||it.src==="r")ps=ps.map(p=>Object.assign({photo:1},p));if(it.src==="p")ps=await Promise.all(ps.map(p=>trimPage(p).catch(()=>p)));
   if(it.layout==="single"&&it.t==="doc"&&ps.length>1&&S.settings.mergeSparse!==false)ps=await mergeSparse(ps);
   if(it.layout==="pair"){const W=AH,H=AW,gap=14,aw=W-2*MARGIN-gap*(ps.length-1),ah=H-2*MARGIN,rs=ps.map(p=>p.w/p.h),hh=Math.min(ah,aw/rs.reduce((a,b)=>a+b,0));
     let xr=(W+rs.reduce((a,r)=>a+r*hh,0)+gap*(ps.length-1))/2;const imgs=[];
@@ -1415,7 +1425,8 @@ async function deskNo(){await deskMark("-");closeModal();render();}
 /* ---------- الفرز (30/12/2026، المسير: «وما قلته لك عن القراءة والفرز في ملف المؤسسة») ----------
    كل وثيقة محفوظة تُقرأ مرة واحدة ويُعرف نوعها من عنوانها. ما هو في غير قسمه يُعرض عليه بزر، ولا يُنقل ولا يُحذف شيء وحده.
    في الهاتف: النوع وبصمة مخلوطة من الأرقام، بلا نص الوثيقة ولا أرقامها */
-const KDK="egtph_dos_kind",KD={m:null,no:{}};
+try{localStorage.removeItem("egtph_dos_kind");}catch(e){}/* نوع حُكم به بقواعد 30/12 يُقرأ من جديد */
+const KDK="egtph_dos_kind2",KD={m:null,no:{}};
 const kindMem=()=>KD.m||(KD.m=(()=>{try{return JSON.parse(localStorage.getItem(KDK))||{};}catch(e){return {};}})());
 const kindOf=p=>{const m=kindMem()[p.id];return m&&m.v===(p.v||1)?m:null;};
 const kindOk=k=>String((S.choices.kindOk||{})[k]||"");
@@ -1573,9 +1584,12 @@ function edModal(){const p=ED.p||{},cat=ED.cat;const abe=String(cat||"").startsW
   $("#eFile").onchange=e=>readFiles([...e.target.files]);$("#eSave").onclick=savePiece;}
 function msg(h,cls){$("#eMsg").innerHTML=h?`<div class="${cls||"warnbox"}">${h}</div>`:"";}
 function gOf(cv,max){const s=Math.min(1,(max||1200)/Math.max(cv.width,cv.height)),c=document.createElement("canvas");c.width=Math.round(cv.width*s);c.height=Math.round(cv.height*s);const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(cv,0,0,c.width,c.height);return EGTPHDoc.toGray(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);}
+let _pg=null;const pageJs=()=>window.AMPage?Promise.resolve():_pg||(_pg=new Promise((r,j)=>{const s=document.createElement("script");s.src="../amana/page.js";s.onload=()=>r();s.onerror=()=>{_pg=null;j(new Error("page.js"));};document.head.appendChild(s);}));
+async function isPhoto(f){try{await pageJs();const im=await loadImg(await fileToDataURL(f)),k=Math.min(1,700/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return !!AMPage.photo(c);}catch(e){return true;}}
 async function fileCanvases(f){
   if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){return pdfToJpegs(new Uint8Array(await f.arrayBuffer()),200,2300);}
-  let g=f;try{if(window.EGTPHScan&&EGTPHScan.autoFile)g=await EGTPHScan.autoFile(f)||f;}catch(e){}
+  /* القص والتقويم لصور الهاتف فقط: ورقة جاءت من ماسح أو CamScanner كانت تُقص من أطرافها فيضيع عنوانها وتواريخها */
+  let g=f;try{if(window.EGTPHScan&&EGTPHScan.autoFile&&await isPhoto(f))g=await EGTPHScan.autoFile(f)||f;}catch(e){}
   const im=await loadImg(await fileToDataURL(g));const s=Math.min(1,2300/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);
   const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
   try{cv._cut=EGTPHDoc.edgeCut(gOf(cv,1000)).cut;}catch(e){cv._cut=[];}return [cv];}
@@ -1588,11 +1602,12 @@ const isAbe=ty=>ty==="bonne_execution"||(ED&&String(ED.cat||"").startsWith("abe"
 const kindFacts=(t1,t2)=>window.EGTPHKind&&window.AMRules&&(t1||t2)?EGTPHKind.two(t1||t2,t1?t2:"",docBase(t1||t2),today()):null;
 const FINK=/^(cnas|casnos|cacobatph|qualification)$/;
 function needTwo(e){const k=e.kf;if(!k)return true;if(isAbe(k.k.type)||PARC_K[k.k.type])return false;return !k.k.sure||!k.date.sure&&k.k.type!=="bilan"||FINK.test(k.k.type)||!!(e.tgt&&mustFin(e.tgt));}
-async function secondLook(cv){try{const w=await EGTPHCert.straight(cv),k=Math.min(1,1700/Math.max(w.width,w.height)),c=document.createElement("canvas");c.width=Math.round(w.width*k);c.height=Math.round(w.height*k);c.getContext("2d").drawImage(w,0,0,c.width,c.height);const r=await EGTPHOcr.recognize(c,"ara+fra",{ai:false,fast:true,paddle:false});return (r&&r.data&&r.data.text)||"";}catch(e){return "";}}
+async function secondLook(cv,o){try{const w=await EGTPHCert.straight(cv);if(o)o.turn=w._turn||0;const k=Math.min(1,1700/Math.max(w.width,w.height)),c=document.createElement("canvas");c.width=Math.round(w.width*k);c.height=Math.round(w.height*k);c.getContext("2d").drawImage(w,0,0,c.width,c.height);const r=await EGTPHOcr.recognize(c,"ara+fra",{ai:false,fast:true,paddle:false});return (r&&r.data&&r.data.text)||"";}catch(e){return "";}}
 /* لمن هي، وما لم يتأكد منها */
 const OWNK=/^(registre_commerce|nif|nis|extrait_role|qualification|bilan|cnas|casnos|cacobatph|rib|das)$/;
 function kindSay(t){const F=ED.kf;if(!F)return "";let h="";const k=F.k;
   if(k.other)return `<b class="er">هذه تبدو «${esc(k.other)}»، وليست من وثائق ملف المؤسسة. مكانها مكتب الأمانة.</b><br>`;
+  if(!k.type)h+='<b class="wa">لم أعرف نوع هذه الورقة من عنوانها: اختر القسم بنفسك.</b><br>';
   if(k.alt&&k.alt.length&&!k.sure)h+=`<b class="wa">النوع غير مؤكد: قد تكون أيضاً «${esc(k.alt.map(x=>EGTPHKind.NAME[x]||x).join("» أو «"))}».</b><br>`;
   if(F.fin.q)h+=`<b class="er">تاريخ «صالحة إلى» غير مؤكد${F.fin.seen?": قرأت "+F.fin.seen.map(fd).join(" ثم "):""}. اكتبه من الورقة.</b><br>`;
   if(F.date.d&&!F.date.sure&&k.type&&!PARC_K[k.type]&&k.type!=="bilan"&&!isAbe(k.type))h+=`<b class="wa">تاريخ الوثيقة ${fd(F.date.d)} غير مؤكد، راجعه.</b><br>`;
@@ -1604,30 +1619,35 @@ async function readFiles(files){if(!files.length)return;ED.files=(ED.files||[]).
   prog(false);
   /* pages blanches et doublons (gardés à part, signalés) */
   const notes=[];const kept=[];const hashes=[];
-  ED.pages.forEach((p,i)=>{try{const g=gOf(p.cv);if(EGTPHDoc.blankInfo(g).blank){notes.push("صفحة بيضاء حُذفت ("+(i+1)+")");return;}const h=EGTPHDoc.dHash(g);
-    if(hashes.some(x=>EGTPHDoc.hamming(x,h)<=6)){notes.push("صفحة مكررة حُذفت ("+(i+1)+")");return;}hashes.push(h);p.q=EGTPHDoc.quality(g);}catch(e){}kept.push(p);});
+  ED.pages.forEach((p,i)=>{try{const g=gOf(p.cv);if(EGTPHDoc.blankInfo(g).blank){notes.push("صفحة بيضاء حُذفت ("+(i+1)+")");return;}const h=EGTPHDoc.dHash(g),tw=hashes.find(x=>EGTPHDoc.hamming(x.h,h)<=6);
+    /* عقدان لشاحنتين يتشابهان إلا في الأرقام: لا تُحذف إلا الصفحة المطابقة تماماً */
+    if(tw&&pageTwin(tw.g,g)){notes.push("صفحة مكررة حُذفت ("+(i+1)+")");return;}if(tw)notes.push("الصفحتان "+tw.i+" و"+(i+1)+" متشابهتان، ولم تُحذف أي منهما: إن كانتا نفس الورقة فاحذف واحدة بـ ✕");hashes.push({h,g,i:i+1});p.q=EGTPHDoc.quality(g);}catch(e){}kept.push(p);});
   ED.pages=kept;
   if($("#eBest").checked&&ED.pages.length>1){const b=ED.pages.reduce((a,p)=>((p.q&&p.q.score)||0)>((a.q&&a.q.score)||0)?p:a);ED.pages=[b];notes.push("اختيرت النسخة الأوضح");}
   ED.pages.forEach(p=>{if(p.cv._cut&&p.cv._cut.length)notes.push("⚠️ الوثيقة تبدو مقطوعة ("+p.cv._cut.join("، ")+") — أعد التصوير إن أمكن");});
   drawThumbs();newDates();
   /* PDF رقمي: نصه الأصلي أدق من قراءة الصورة */
   let tx="";for(const f of files)if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name))tx+=(tx?"\n":"")+await pdfText(f);
-  const good=tx.replace(/\s/g,"").length>=60,dg=good&&files.length===1&&await pdfDraft(files[0]);ED.dg=dg;ED.cert=null;ED.kf=null;if(good){const ty=docType(tx).type;ED.kf=kindFacts(tx,"");if(ty&&(dg||!isAbe(ty))){ED.text=tx;suggest(notes);return;}}
+  const good=tx.replace(/\s/g,"").length>=60,dg=good&&files.length===1&&await pdfDraft(files[0]);ED.dg=dg;ED.cert=null;ED.kf=null;if(good){const ty=docType(tx).type;ED.kf=kindFacts(tx,"");/* نص PDF ناقص أحياناً (رأس الورقة صورة): تُقرأ الصورة أيضاً */if(ty&&!isAbe(ty)&&!PARC_K[ty]&&(!ED.kf.k.sure||CO_K[ty]&&!ED.kf.fin.d)){const my=ED,t2=await secondLook(rotCv(my.pages[0].cv,my.pages[0].rot));if(ED!==my)return;if(t2){my.kf=kindFacts(tx,t2);tx+="\n"+t2;}}if(ty&&(dg||!isAbe(ty))){ED.text=tx;suggest(notes);return;}}
   /* lecture + classement (règles + modèle appris) */
   try{msg((notes.length?notes.join("<br>")+"<br>":"")+"🔍 قراءة النص…","mu");let r=await EGTPHOcr.recognize(ED.pages[0].cv,"ara+fra",{fast:true});ED.text=(r&&r.data&&r.data.text)||"";
     if(ED.text.replace(/\s/g,"").length<60){msg("🔍 قراءة معمّقة (الصورة صعبة)…","mu");const r2=await EGTPHOcr.recognize(ED.pages[0].cv,"ara+fra",{fast:false});const t2=(r2&&r2.data&&r2.data.text)||"";if(t2.replace(/\s/g,"").length>ED.text.replace(/\s/g,"").length){r=r2;ED.text=t2;}}const rr=r&&r.data&&r.data.rotation;if(rr){ED.pages[0].rot=rr%360;drawThumbs();notes.push("تم تصحيح اتجاه الصفحة تلقائياً");}
     /* التاريخ قد يكون في الصفحة الثانية */
     if(needFin()&&!finIn(ED.text))for(let i=1;i<Math.min(3,ED.pages.length);i++){const r3=await EGTPHOcr.recognize(rotCv(ED.pages[i].cv,ED.pages[i].rot),"ara+fra",{fast:true}),t3=(r3&&r3.data&&r3.data.text)||"";ED.text+="\n"+t3;if(finIn(t3))break;}}catch(e){ED.text=ED.text||"";}
   /* الورقة بعد تقويمها، كما يقرؤها مكتب الأمانة: عندما لا يكفي ما قُرئ، أو فيها تاريخ صلاحية يجب أن تتفق عليه قراءتان */
-  if(!good)try{const my=ED;my.kf=kindFacts(my.text,"");if(my.pages.length&&needTwo(my)){msg("🔍 أتأكد من النوع والتاريخ بقراءة ثانية…","mu");const t2=await secondLook(rotCv(my.pages[0].cv,my.pages[0].rot));if(ED!==my)return;if(t2)my.kf=kindFacts(my.text,t2);if(!my.text.trim())my.text=t2;}}catch(e){}
+  if(!good)try{const my=ED;my.kf=kindFacts(my.text,"");if(my.pages.length&&needTwo(my)){msg("🔍 أتأكد من النوع والتاريخ بقراءة ثانية…","mu");const tr={},t2=await secondLook(rotCv(my.pages[0].cv,my.pages[0].rot),tr);if(ED!==my)return;if(t2){my.kf=kindFacts(my.text,t2);/* الورقة مقلوبة ولم تُقرأ إلا بعد تقويمها: تُعرض وتُحفظ مستقيمة */if(tr.turn&&!EGTPHKind.of(my.text).title&&EGTPHKind.of(t2).title){my.pages[0].rot=(my.pages[0].rot+tr.turn)%360;drawThumbs();notes.push("تم تصحيح اتجاه الصفحة تلقائياً");let t3="";/* بقية صفحاتها مقلوبة أيضاً غالباً */for(let i=1;i<Math.min(3,my.pages.length);i++){const q={},t=await secondLook(rotCv(my.pages[i].cv,my.pages[i].rot),q);if(ED!==my)return;if(q.turn&&t.replace(/[^\u0621-\u064Aa-zA-Z]/g,"").length>80){my.pages[i].rot=(my.pages[i].rot+q.turn)%360;drawThumbs();}}if(!my.kf.date.d){const r=await EGTPHOcr.recognize(rotCv(my.pages[0].cv,my.pages[0].rot),"ara+fra",{fast:true}).catch(()=>null);if(ED!==my)return;t3=(r&&r.data&&r.data.text)||"";if(t3)my.kf=kindFacts(t2,t3);}my.text=t2+(t3?"\n"+t3:"");}}if(!my.text.trim())my.text=t2;}}catch(e){}
+  /* العنوان قد يكون في الصفحة الثانية (السجل التجاري يُصوَّر من الداخل أولاً) */
+  if(!good&&ED.kf&&!ED.kf.k.type&&!ED.kf.k.other&&ED.pages.length>1)try{const my=ED;for(let i=1;i<Math.min(3,my.pages.length);i++){msg("🔍 أبحث عن العنوان في الصفحة "+(i+1)+"…","mu");const tr={},t=await secondLook(rotCv(my.pages[i].cv,my.pages[i].rot),tr);if(ED!==my)return;const f=t&&kindFacts(t,"");if(f&&f.k.type){if(tr.turn)my.pages[i].rot=(my.pages[i].rot+tr.turn)%360;my.kf=Object.assign({},my.kf,{k:f.k,date:f.date.d?f.date:my.kf.date,fin:f.fin.d?f.fin:my.kf.fin});my.text=t+"\n"+my.text;drawThumbs();break;}}}catch(e){}
   /* شهادة حسن التنفيذ: قراءة ثانية وثالثة للورقة بعد تقويمها، ولا يُكتب المبلغ إلا إذا اتفقتا */
   try{if(ED.pages.length&&isAbe(docType(ED.text+"\n"+tx).type)){const my=ED;msg("🔍 أتأكد من المبلغ والصفقة بقراءة ثانية…","mu");const r=await certRead(rotCv(my.pages[0].cv,my.pages[0].rot),my.text);if(ED!==my)return;my.cert=r;for(const f of files)if(my.ink!=="ink")my.ink=await certInk(f,my.pages.map(p=>p.cv));if(ED!==my)return;}}catch(e){}
   if(good)ED.text=tx+"\n"+ED.text;
   suggest(notes);}
+/* هل الصفحتان نفس الصورة تماماً؟ */
+function pageTwin(a,b){try{const W=840,x=EGTPHDoc.resize(a,W),y=EGTPHDoc.resize(b,W);if(Math.abs(x.h-y.h)>2)return false;const n={},L=Math.min(x.d.length,y.d.length);for(let i=0;i<L;i++)if(Math.abs(x.d[i]-y.d[i])>70){const k=((i%W)/24|0)+":"+((i/W|0)/24|0);if((n[k]=(n[k]||0)+1)>10)return false;}return true;}catch(e){return false;}}
 /* نص PDF سطراً سطراً (من الأعلى، ومن اليسار إلى اليمين)، حتى 3 صفحات */
 async function pdfText(f){try{const L=await pdfjs(),doc=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[];
   for(let i=1;i<=Math.min(3,doc.numPages);i++){const tc=await (await doc.getPage(i)).getTextContent(),ls=[];
-    tc.items.filter(t=>t&&String(t.str||"").trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x).forEach(t=>{const l=ls.find(z=>Math.abs(z.y-t.y)<=5);if(l)l.it.push(t);else ls.push({y:t.y,it:[t]});});
+    tc.items.filter(t=>t&&String(t.str||"").trim()).map(t=>({s:t.str.normalize("NFKC").trim(),x:t.transform[4],y:t.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x).forEach(t=>{const l=ls.find(z=>Math.abs(z.y-t.y)<=5);if(l)l.it.push(t);else ls.push({y:t.y,it:[t]});});
     ls.forEach(l=>out.push(l.it.sort((a,b)=>a.x-b.x).map(t=>t.s).join(" ")));}
   return out.join("\n");}catch(e){return "";}}
 /* تاريخ الانتهاء المقروء في نص: المكتوب بعد «صالحة إلى» أولاً، وإلا آخر تاريخ قادم */
@@ -1711,7 +1731,10 @@ async function routeParc(k){if(viewer())return;const id=$("#rtVeh").value;if(!id
   if(k!=="cg"){const e=vehicles().find(x=>String(x.id)===id),cur=e?vehFin(e,k):"",f=$("#rtFin").value;if(cur&&vehHas(e,k)&&f<cur&&!confirm("هذه الوثيقة تنتهي "+fd(f)+"، والموجودة "+fd(cur)+". تُستبدل رغم ذلك؟"))return;}
   const cv=rotCv(ED.pages[0].cv,ED.pages[0].rot),s0=Math.min(1,1800/Math.max(cv.width,cv.height)),c2=document.createElement("canvas");c2.width=Math.round(cv.width*s0);c2.height=Math.round(cv.height*s0);c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);
   const img=c2.toDataURL("image/jpeg",0.76);prog("الحفظ في العتاد…",0.4);
-  try{await putVeh(id,k,img,$("#rtDeb").value,$("#rtFin").value);prog(false);closeModal();toast("حُفظت في برنامج العتاد ✓");render();}catch(e){prog(false);toast("تعذّر: "+e.message,4000);}}
+  try{const rest=ED.pages.slice(1);await putVeh(id,k,img,$("#rtDeb").value,$("#rtFin").value);prog(false);closeModal();toast("حُفظت في برنامج العتاد ✓");render();if(rest.length)restPages(rest);}catch(e){prog(false);toast("تعذّر: "+e.message,4000);}}
+/* ملف واحد فيه عقود عدة مركبات: تُحفظ الصفحة الأولى لمركبتها، ثم تُعرض الباقية واحدة واحدة ولا تضيع في صمت */
+function restPages(L){modal(`<h3>${L.length===1?"بقيت صفحة لم تُحفظ":L.length===2?"بقيت صفحتان لم تُحفظا":"بقيت "+L.length+" صفحات لم تُحفظ"}</h3><p>حُفظت الصفحة الأولى فقط. إذا كانت الباقية لمركبة أخرى فاقرأها الآن.</p><div class="chips">${L.map((p,i)=>`<img src="${thumb(p)}" alt="" style="width:88px;border:1px solid var(--u-ln);border-radius:8px">`).join("")}</div><div class="chips" style="margin-top:10px"><button class="b p" id="rpGo">قراءة الصفحة التالية</button>${L.length>1?'<button class="b" id="rpNo">ليست وثيقة مركبة</button>':""}<button class="b" onclick="closeModal()">إغلاق</button></div>`);
+  $("#rpGo").onclick=async()=>{const F=[];for(const p of L){const b=await new Promise(r=>rotCv(p.cv,p.rot).toBlob(r,"image/jpeg",0.95));F.push(new File([b],"p"+F.length+".jpg",{type:"image/jpeg"}));}addPiece("");readFiles(F);};const n=$("#rpNo");if(n)n.onclick=()=>restPages(L.slice(1));}
 /* وثيقة مركبة ← برنامج العتاد: الصورة (والقديمة إلى الأرشيف) ثم التاريخان في بطاقتها. بلا صورة: التاريخ وحده */
 async function putVeh(id,k,img,deb,fin,num){const key=id+"_"+k,now=Date.now();
   if(img){const old=await fget(PARC,PARC.base+"_img/"+key).catch(()=>null);if(old)await fput(PARC,PARC.base+"_img_hist/"+key+"/"+now,{img:old,t:now,by:"dossier"});
@@ -1753,7 +1776,7 @@ function suggest(notes){const t=ED.text||"";let h=notes.length?notes.join("<br>"
       if(cat==="bilan")readCA();}
     const rg=(d.type==="assurance"||!d.type&&!d.other&&/تأمين|assurance/i.test(t))&&window.EGTPHDoc?EGTPHDoc.docDates(t,"as",null):null;/* شهادة تأمين: من/إلى */
     const v=rg&&rg.fin?rg.fin:F?F.fin.d:validityIn(t);if(rg&&rg.deb){setV("eDate",rg.deb);}else if(F&&F.date.d&&d.type!=="bilan")setV("eDate",F.date.d);if(v){setV("eFin",v);h+=`تاريخ الصلاحية المقروء: <b>${fd(v)}</b><br>`;}
-    if(ds.length){if(!(rg&&rg.deb))setV("eDate",ds.filter(s=>s<=today()).pop()||"");if(!v&&!(F&&F.fin.q)){const fut=ds.filter(s=>s>today());if(fut.length)setV("eFin",fut[fut.length-1]);}h+=`التواريخ المقروءة: ${ds.map(fd).join("، ")}<br>`;}
+    if(ds.length){if(!(rg&&rg.deb)&&!(F&&F.k.type))setV("eDate",ds.filter(s=>s<=today()&&s>"2000").pop()||"");if(!v&&!(F&&F.fin.q)){const fut=ds.filter(s=>s>today());if(fut.length)setV("eFin",fut[fut.length-1]);}h+=`التواريخ المقروءة: ${ds.map(fd).join("، ")}<br>`;}
     const c=$("#eCat")?$("#eCat").value:ED.cat;
     if(String(c).startsWith("abe")){const a=ED.cert?ED.cert.a:extractABE(t),q=ED.cert?ED.cert.q.slice():[];if(!ED.cert&&!ED.dg&&a.amount){delete a.amount;delete a.pipes;q.push("المبلغ","الأطوال");}setV("eTitle",a.proj_ar);setV("eOwA",a.owner_ar);setV("eAmt",a.amount);setV("eCtr",a.contract);setV("eDel",a.delay_n?a.delay_n+(a.delay_u==="mois"?" أشهر":" يوما"):"");
       if(a.contract_date)setV("eRY",a.contract_date.slice(0,4));if(a.reception)setV("eDate",a.reception);if(a.pipes)setV("ePip",a.pipes.map(x=>(x.dn?"Ø"+x.dn:"")+(x.mat?" "+x.mat:"")+": "+x.len).join(" ; "));
