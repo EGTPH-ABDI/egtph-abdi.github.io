@@ -575,14 +575,14 @@
   "app": "amana",
   "file": "amana/work.js",
   "name": "الأمانة: وضعية محفوظة تأخذ نسبة الضمان الجديدة",
-  "find": "if (!c.old) c.pay.rg = p.rg;",
+  "find": "if (!c.old || c.pay.rq) c.pay.rg = g ? g.v : 0;",
   "put": "c.pay.rg = p.rg;"
  },
  {
   "app": "amana",
   "file": "amana/app.js",
   "name": "الأمانة: نسبة الضمان لا تُسأل فتُكتب 0%",
-  "find": "if (p.rg == null || p.rg === \"\") m.push(\"نسبة اقتطاع الضمان\");",
+  "find": "if (!G.AMAuto.rgOf(p)) m.push(\"نسبة اقتطاع الضمان\");",
   "put": ""
  },
  {
@@ -591,5 +591,12 @@
   "name": "الأمانة: PDF جدول طويل يخرج عن الورقة",
   "find": "lim = a + room - hh;",
   "put": "lim = a + room * 3;"
+ },
+ {
+  "app": "amana",
+  "file": "amana/auto.js",
+  "name": "الأمانة: نسبة الضمان تُطلب من جديد بعد الوضعية الأولى",
+  "find": "if (y && !y.rq) return",
+  "put": "if (0) return"
  }
 ]
