@@ -1615,7 +1615,7 @@ async function readPg(cv,up){const loc=async()=>{let k=0;if(up&&await up.run){aw
   let own=null,end=0;const p=EGTPHOcr.recognize(cv,"ara+fra",{fast:true}).then(r=>{end=1;const z=AIS.get(cv);return z&&z.dead&&own?own:r;});
   const q=new Promise(r=>setTimeout(r,SLOW)).then(()=>{const z=AIS.get(cv);if(end||!z||z.done)return p;z.own=1;return own=loc();});p.catch(()=>{});q.catch(()=>{});return Promise.race([p,q]);}
 /* عند فتح نافذة الإضافة: أدوات القراءة تُحمَّل وهو يصوّر أو يختار، فلا ينتظرها بعد ذلك */
-function warmRead(){if(viewer()||!window.EGTPHOcr||S.off)return;EGTPHOcr.worker("ara+fra").then(()=>EGTPHCert.warm()).then(aiKeep).then(A=>{if(!A||!A.ready())return EGTPHOcr.paddleLoad();}).catch(()=>{});}
+function warmRead(){if(viewer()||!window.EGTPHOcr||S.off||navigator.onLine===false)return;EGTPHOcr.worker("ara+fra").then(()=>EGTPHCert.warm()).then(aiKeep).then(A=>{if(!A||!A.ready())return EGTPHOcr.paddleLoad();}).catch(()=>{});}
 /* لمن هي، وما لم يتأكد منها */
 const OWNK=/^(registre_commerce|nif|nis|extrait_role|qualification|bilan|cnas|casnos|cacobatph|rib|das)$/;
 function kindSay(t){const F=ED.kf;if(!F)return "";let h="";const k=F.k;
