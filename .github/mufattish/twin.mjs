@@ -23,8 +23,8 @@ function frNum(t) { let tot = 0, cur = 0; for (const w of t.toLowerCase().split(
 const frCents = (t) => { const m = /^(.*?) (?:de |d')?dinars? alg[ée]riens?(?: et (.*?) centimes?)?$/i.exec(t.trim()); return m ? frNum(m[1]) * 100 + (m[2] ? frNum(m[2]) : 0) : NaN; };
 const frGram = (t) => !/milli(on|ard)s? dinar/i.test(t); // «un million DE dinars»
 const AR = { صفر: 0, واحد: 1, اثنان: 2, اثنا: 2, ثلاثة: 3, أربعة: 4, خمسة: 5, ستة: 6, سبعة: 7, ثمانية: 8, تسعة: 9, أحد: 1, عشر: 10, عشرة: 10, عشرون: 20, ثلاثون: 30, أربعون: 40, خمسون: 50, ستون: 60, سبعون: 70, ثمانون: 80, تسعون: 90, مائة: 100, مائتان: 200, مائتا: 200, ثلاثمائة: 300, أربعمائة: 400, خمسمائة: 500, ستمائة: 600, سبعمائة: 700, ثمانمائة: 800, تسعمائة: 900 };
-function arNum(t) { let tot = 0, cur = 0; for (let w of t.trim().split(/\s+/)) { if (w !== "واحد" && w.length > 2 && w[0] === "و") w = w.slice(1); const u = { ألف: 1e3, آلاف: 1e3, ألفان: 2e3, مليون: 1e6, ملايين: 1e6, مليونان: 2e6, مليار: 1e9, مليارات: 1e9, ملياران: 2e9 }[w]; if (u) { if (/ان$/.test(w)) tot += u; else tot += (cur || 1) * u; cur = 0; } else if (w in AR) cur += AR[w]; else return NaN; } return tot + cur; }
-const arCents = (t) => { const m = /^(.*?) دينار جزائري(?: و(.*?) سنتيم)?$/.exec(t.trim()); return m ? arNum(m[1]) * 100 + (m[2] ? arNum(m[2]) : 0) : NaN; };
+function arNum(t) { let tot = 0, cur = 0; for (let w of t.trim().split(/\s+/)) { if (w !== "واحد" && w.length > 2 && w[0] === "و") w = w.slice(1); const u = { ألف: 1e3, آلاف: 1e3, ألفان: 2e3, ألفا: 2e3, مليون: 1e6, ملايين: 1e6, مليونان: 2e6, مليونا: 2e6, مليار: 1e9, مليارات: 1e9, ملياران: 2e9, مليارا: 2e9 }[w]; if (u) { if (/(ان|ألفا|مليونا|مليارا)$/.test(w)) tot += u; else tot += (cur || 1) * u; cur = 0; } else if (w in AR) cur += AR[w]; else return NaN; } return tot + cur; }
+const arCents = (t) => { const m = /^(.*?) (?:دينار جزائري|دنانير جزائرية)(?: و(.*?) سنتيم)?$/.exec(t.trim()); return m ? arNum(m[1]) * 100 + (m[2] ? arNum(m[2]) : 0) : NaN; };
 // ── التشغيل والمقارنة
 let bad = 0, total = 0; const out = [];
 async function twin(id, dir, name, cases, fn, want, now = "2026-12-22T10:00:00+01:00") {

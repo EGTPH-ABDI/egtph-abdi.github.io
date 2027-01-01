@@ -556,5 +556,40 @@
  "name": "ملف المؤسسة: تاريخ رأته قراءة واحدة يُكتب مؤكداً",
  "find": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: false };",
  "put": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: true };"
-}
+},
+ {
+  "app": "amana",
+  "file": "amana/docx.js",
+  "name": "الأمانة: «مائة و عشرة ألف» بدل «آلاف»",
+  "find": "(r >= 3 && r <= 10 ? w[2] : w[3])",
+  "put": "(n >= 3 && n <= 10 ? w[2] : w[3])"
+ },
+ {
+  "app": "amana",
+  "file": "amana/rules.js",
+  "name": "الأمانة: اقتطاع الضمان من الصافي بعد التسبيقات لا من مبلغ الأشغال",
+  "find": "o.l6 = r2(t.ttc * o.rg / 100)",
+  "put": "o.l6 = r2(o.l5 * o.rg / 100)"
+ },
+ {
+  "app": "amana",
+  "file": "amana/work.js",
+  "name": "الأمانة: وضعية محفوظة تأخذ نسبة الضمان الجديدة",
+  "find": "if (!c.old) c.pay.rg = p.rg;",
+  "put": "c.pay.rg = p.rg;"
+ },
+ {
+  "app": "amana",
+  "file": "amana/app.js",
+  "name": "الأمانة: نسبة الضمان لا تُسأل فتُكتب 0%",
+  "find": "if (p.rg == null || p.rg === \"\") m.push(\"نسبة اقتطاع الضمان\");",
+  "put": ""
+ },
+ {
+  "app": "amana",
+  "file": "amana/pdf.js",
+  "name": "الأمانة: PDF جدول طويل يخرج عن الورقة",
+  "find": "lim = a + room - hh;",
+  "put": "lim = a + room * 3;"
+ }
 ]
