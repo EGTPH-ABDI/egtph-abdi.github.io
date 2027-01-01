@@ -167,6 +167,8 @@
     try{await w.setParameters({tessedit_pageseg_mode:String(opts.psm||3)});}catch(e){}
     const variants=[["clean",()=>cleanCv(norm)],["orig",()=>norm],["bin",()=>sauvola(cleanCv(norm))]];
     const res=[];let want=opts.fast?1:3;
+    // Tesseract tourne dans son propre fil : ses rendus toujours demandés (clean, puis orig si non « fast ») partent pendant PaddleOCR, au lieu d'attendre après lui. Même résultat.
+    const early=[];if(opts.paddle!==false&&!opts.rotation){let q=Promise.resolve();for(let i=0;i<(opts.fast?1:2);i++){const p=q.then(()=>w.recognize(variants[i][1](),{},{blocks:true,text:true}));p.catch(()=>{});early.push(p);q=p.catch(()=>{});}}
     if(opts.paddle!==false&&!opts.rotation){
       try{
         curLogger=null;if(opts.logger)opts.logger({status:"loading PaddleOCR",progress:0});
@@ -182,7 +184,7 @@
     for(let i=0;i<variants.length&&res.length-n0<want;i++){
       if(i===2&&res.length-n0>=2&&Math.min(...res.slice(n0).map(r=>r.data.confidence||0))>=85)break; // déjà très sûr
       curLogger=opts.logger?m=>{if(m&&m.status==="recognizing text")opts.logger(Object.assign({},m,{progress:(n0?0.5:0)+(n0?0.5:1)*(i+(m.progress||0))/Math.max(1,Math.min(want,variants.length))}));else opts.logger(m);}:null;
-      const r=await w.recognize(variants[i][1](),{},{blocks:true,text:true});
+      const r=await(early[i]||w.recognize(variants[i][1](),{},{blocks:true,text:true}));
       linesOf(r.data).forEach(unglue);r.variant=variants[i][0];res.push(r);
     }
     curLogger=null;
@@ -202,7 +204,7 @@
   }
   /* ---------- PaddleOCR PP-OCRv5 (réseaux de neurones, ONNX) : bien plus fort que Tesseract sur les photos,
      pour le texte latin (français, accents) et tous les chiffres. L'arabe reste lu par Tesseract. ---------- */
-  const ORT_URL="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js";
+  const ORT_URL="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js";
   const PP_BASE="https://cdn.jsdelivr.net/npm/pdfmarkdown-ppocrv5-models@1.0.0/";
   let ppP=null;
   function paddleLoad(){

@@ -1,4 +1,4 @@
-/* EGTPH — قارئ جدول الكميات في خلفية الصفحة، حتى لا تتجمد الشاشة. الصورة لا تخرج من الهاتف. */
+/* EGTPH — قارئ جدول الكميات في خلفية الصفحة، حتى لا تتجمد الشاشة. هذه الخطوة كلها في الهاتف. */
 importScripts("reader.js");
 var B = null, R = AMReader, ready = fetch("net.bin").then(function (r) { if (!r.ok) throw new Error("تعذر تحميل القارئ"); return r.arrayBuffer(); }).then(R.setNet);
 function pack(b) { B = b; return { id: b.id, n: b.n, len: b.len, stacks: R.stacks(b) }; }

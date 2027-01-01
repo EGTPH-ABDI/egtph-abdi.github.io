@@ -531,29 +531,30 @@
   "find": "q: o.total / getBar(d), net:",
   "put": "q: o.total * S.barLen * RW[d] / 100, net:"
  },
- {
-  "app": "dossier",
-  "name": "ملف المؤسسة: القراءة الثانية تنتظر الأولى",
-  "find": "?secondLook(ED.pages[0].cv,e2):null;",
-  "put": "?(async()=>{await new Promise(r=>setTimeout(r,2400));return secondLook(ED.pages[0].cv,e2);})():null;"
- },
- {
-  "app": "dossier",
-  "name": "ملف المؤسسة: الخادم البطيء يُنتظر حتى يسقط",
-  "find": "z.own=1;return own=loc();",
-  "put": "return p;"
- },
- {
-  "app": "dossier",
-  "name": "ملف المؤسسة: الورقة المقلوبة التي قرأها الخادم تُحفظ مقلوبة",
-  "find": "if(tr.turn&&(aiR||!EGTPHKind.of(my.text).title)",
-  "put": "if(tr.turn&&(!EGTPHKind.of(my.text).title)"
- },
- {
-  "app": "dossier",
-  "file": "dossier/kind.js",
-  "name": "ملف المؤسسة: تاريخ رأته قراءة واحدة يُكتب مؤكداً",
-  "find": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: false };",
-  "put": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: true };"
- }
+  {"app": "amana", "file": "amana/intake.js", "name": "الأمانة: ورقة مقلوبة تُحفظ بنص قُرئ وهي مقلوبة", "find": "(sp && sp.t === F.turn ?", "put": "(sp ?"},
+{
+ "app": "dossier",
+ "name": "ملف المؤسسة: القراءة الثانية تنتظر الأولى",
+ "find": "?secondLook(ED.pages[0].cv,e2):null;",
+ "put": "?(async()=>{await new Promise(r=>setTimeout(r,2400));return secondLook(ED.pages[0].cv,e2);})():null;"
+},
+{
+ "app": "dossier",
+ "name": "ملف المؤسسة: الخادم البطيء يُنتظر حتى يسقط",
+ "find": "z.own=1;return own=loc();",
+ "put": "return p;"
+},
+{
+ "app": "dossier",
+ "name": "ملف المؤسسة: الورقة المقلوبة التي قرأها الخادم تُحفظ مقلوبة",
+ "find": "if(tr.turn&&(aiR||!EGTPHKind.of(my.text).title)",
+ "put": "if(tr.turn&&(!EGTPHKind.of(my.text).title)"
+},
+{
+ "app": "dossier",
+ "file": "dossier/kind.js",
+ "name": "ملف المؤسسة: تاريخ رأته قراءة واحدة يُكتب مؤكداً",
+ "find": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: false };",
+ "put": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: true };"
+}
 ]
