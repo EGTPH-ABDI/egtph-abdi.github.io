@@ -485,7 +485,7 @@
   {"app": "dossier", "name": "ملف المؤسسة: عقدان متشابهان لشاحنتين تُحذف منهما صفحة", "find": "if((n[k]=(n[k]||0)+1)>10)return false;", "put": "n[k]=(n[k]||0)+1;"},
   {"app": "dossier", "file": "dossier/kind.js", "name": "ملف المؤسسة: تاريخ الميلاد يُكتب تاريخاً للوثيقة", "find": "z.d > \"2000\" && !NOT.test(before(x, z.i))", "put": "z.d > \"1900\""},
   {"app": "dossier", "name": "ملف المؤسسة: صورة عليها ظل تُطبع رمادية", "find": "if(dark<W*H*0.06)r=", "put": "if(dark<W*H*2)r="},
-  {"app": "dossier", "name": "ملف المؤسسة: ورقة من الماسح تُقص من أطرافها", "find": "return !!AMPage.photo(c);", "put": "return true;"},
+  {"app": "dossier", "name": "ملف المؤسسة: ورقة من الماسح تُقص من أطرافها", "find": "if(b[b.length>>1]>190)return false;const q=EGTPHScan.detectQuad(c);if(!q)return false;", "put": "return true;"},
   {"app": "amana", "file": "amana/app.js", "name": "الأمانة: ورقتان من رسالة واحدة في ملف واحد تصيران سطراً واحداً في السجل", "find": "if (e && (e.pids || [e.pid]).indexOf(d.pid) < 0) {", "put": "if (e) {"},
   {"app": "amana", "file": "amana/app.js", "name": "الأمانة: وثيقة بلا اتجاه لا تظهر في الصادر ولا في الوارد", "find": "return (d.dir === \"out\") === (dir === \"out\"); }), hd", "put": "return d.dir === dir; }), hd"},
  {
@@ -530,5 +530,30 @@
   "name": "الحاسبة: قنطار الشراء بالوزن لا بعدد الأسياخ",
   "find": "q: o.total / getBar(d), net:",
   "put": "q: o.total * S.barLen * RW[d] / 100, net:"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: القراءة الثانية تنتظر الأولى",
+  "find": "?secondLook(ED.pages[0].cv,e2):null;",
+  "put": "?(async()=>{await new Promise(r=>setTimeout(r,2400));return secondLook(ED.pages[0].cv,e2);})():null;"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: الخادم البطيء يُنتظر حتى يسقط",
+  "find": "z.own=1;return own=loc();",
+  "put": "return p;"
+ },
+ {
+  "app": "dossier",
+  "name": "ملف المؤسسة: الورقة المقلوبة التي قرأها الخادم تُحفظ مقلوبة",
+  "find": "if(tr.turn&&(aiR||!EGTPHKind.of(my.text).title)",
+  "put": "if(tr.turn&&(!EGTPHKind.of(my.text).title)"
+ },
+ {
+  "app": "dossier",
+  "file": "dossier/kind.js",
+  "name": "ملف المؤسسة: تاريخ رأته قراءة واحدة يُكتب مؤكداً",
+  "find": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: false };",
+  "put": "!(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: true };"
  }
 ]

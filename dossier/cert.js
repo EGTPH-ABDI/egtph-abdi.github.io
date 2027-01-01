@@ -28,7 +28,12 @@
   var js = {}; function load(u, ok) { return ok() ? Promise.resolve() : js[u] || (js[u] = new Promise(function (y, n) { var s = document.createElement("script"); s.src = u; s.onload = y; s.onerror = function () { delete js[u]; n(new Error("تعذر تحميل أداة القراءة")); }; document.head.appendChild(s); })); }
   async function ocr(c, lang) { try { var r = await G.EGTPHOcr.recognize(c, lang, { ai: false, fast: true, paddle: false, noRotate: true }); return r && r.data && r.data.text || ""; } catch (e) { return ""; } }
   /* تعديل الورقة كما يفعل مكتب الأمانة: تدويرها وقص ما حولها وتقويم ميلها */
-  async function straight(c) { try { await load("../amana/page.js", function () { return G.AMPage; }); var r = await G.AMPage.fix(c, async function (q) { return ((await ocr(size(q, Math.min(1, 1800 / Math.max(q.width, q.height))), "ara")).match(/شهاد|التنفيذ|بلدي|ولاي|الجمهوري|الصفق|المشروع|الرقم|انجاز|إنجاز/g) || []).length; }, 2300); if (r && r.c) r.c._turn = r.turn || 0; return r && r.c || c; } catch (e) { return c; } }
+  /* اتجاه الورقة: كم كلمة معروفة تُقرأ في وسطها. صورة أصغر وبمحرك واحد: كانت هذه الخطوة تأخذ وقت قراءة كاملة، مرتين */
+  var KW = /(?:^|[^a-z0-9\u0621-\u064a])(?:de|du|des|la|le|les|et|en|au|pour|avec|dans|date|nom|numero|travaux|commune|marche|montant|total|projet|attestation|certificat|من|في|الي|علي|رقم|تاريخ|بلديه|ولايه|المشروع|مشروع|الصفقه|اشغال|الاشغال|شهاده|الجمهوريه|الوطني|مع|مبلغ)(?=[^a-z0-9\u0621-\u064a]|$)/g;
+  async function words(q) { try { var h = q.height * .45, t = cv(q.width, h); t.getContext("2d").drawImage(q, 0, q.height * .2, q.width, h, 0, 0, q.width, t.height); t = size(t, Math.min(1, 1500 / Math.max(t.width, t.height))); var w = await G.EGTPHOcr.worker("ara+fra"); await w.setParameters({ tessedit_pageseg_mode: "3" }); var r = await w.recognize(t, {}, { text: true }); return (ar(String(r && r.data && r.data.text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase()).match(KW) || []).length; } catch (e) { return 0; } }
+  function page() { return load("../amana/page.js", function () { return G.AMPage; }); }
+  var mem = new WeakMap(); // الورقة نفسها لا تُقوَّم مرتين
+  function straight(c, go) { var p = mem.get(c); if (!p) { p = page().then(function () { return G.AMPage.fix(c, words, 2300, null, function (q, t) { if (go) go(t); }); }).then(function (r) { if (r && r.c) r.c._turn = r.turn || 0; return r && r.c || c; }).catch(function () { return c; }); mem.set(c, p); } return p; }
   var money = function (t) { return (lat(t).match(/(?:^|[^\d.,\/])\d{1,3}(?:[.\s]\d{3})+,\d{2}(?!\d)/g) || []).map(function (s) { return Number(s.replace(/[^\d,]/g, "").replace(/^,+/, "").replace(",", ".")); }).filter(function (v) { return v >= 10000; }); };
   var uniq = function (L) { return L.filter(function (v, i) { return L.indexOf(v) === i; }); };
   /* الأكثر اتفاقاً. n عدد القراءات المتفقة، other: قراءة أخرى مخالفة */
@@ -44,7 +49,7 @@
   }
   /* first: نص القراءة الأولى (وقد تكون من الذكاء). extract: قارئ حقول الشهادة. ← {a: الحقول المؤكدة, q: أسماء ما لم يتأكد, amounts} */
   async function read(c, first, extract) {
-    var w = await straight(c), s = size(w, 1700 / Math.max(w.width, w.height)), T = [first || "", await ocr(w, "ara"), await ocr(s, "ara")], F = [await ocr(w, "fra"), await ocr(s, "fra")]; return merge(T, F, extract);
+    var w = await straight(c), s = size(w, 1700 / Math.max(w.width, w.height)), two = async function (l) { return [await ocr(w, l), await ocr(s, l)]; }, R = await Promise.all([two("ara"), two("fra")]); /* لكل لغة محركها: يعملان معاً */ return merge([first || ""].concat(R[0]), R[1], extract);
   }
   function merge(T, F, extract) {
     var X = T.filter(Boolean).map(function (t) { return extract(t); }), a = {}, q = [], all = T.concat(F).filter(Boolean), junk = function (s) { return (String(s).match(/[^\u0600-\u06ff\s\d.,:()\/\-]/g) || []).length; };
@@ -83,5 +88,5 @@
     var b = { key: key(p.contract, p.contract_date), title: p.title }, k = deal(a, b), m = a.amount && p.amount ? Math.abs(a.amount - p.amount) < 1 : a.pamt && p.amount && Math.abs(a.pamt - p.amount) < 1 ? true : null, t = like(a.title, p.title), x = part(a.title), y = part(p.title);
     if (k === 0) return 0; if (k === 1) return m === false && a.sure ? -1 : 1; if (m) return 1; if (x && y && x !== y) return 0; return t >= .7 ? -1 : 0;
   }
-  G.EGTPHCert = { ink: ink, read: read, merge: merge, straight: straight, key: key, deal: deal, same: same, has: has, like: like, part: part, money: money };
+  G.EGTPHCert = { ink: ink, read: read, merge: merge, straight: straight, warm: page, key: key, deal: deal, same: same, has: has, like: like, part: part, money: money };
 })(window);
