@@ -13,7 +13,7 @@ if (process.env.EGTPH_PUSH) try {
   if (!lg.idToken) throw new Error("فشل الدخول");
   const u = (p) => `${R}${p}.json?auth=${lg.idToken}`, get = async (p) => { const r = await fetch(u(p)); if (!r.ok) throw new Error("قراءة " + p.split("/").pop() + " HTTP " + r.status); return r.json(); };
   // لا كتابة إلا في مكانين: تنبيهات المفتش (insp_* / hist_*) وصفحته
-  const put = async (p, v) => { if (p !== "_inspector" && !new RegExp("^" + AL + "/(insp|hist)_").test(p)) throw new Error("كتابة ممنوعة"); const r = await fetch(u(p), { method: "PUT", body: JSON.stringify(v) }); if (!r.ok) throw new Error("كتابة HTTP " + r.status); };
+  const put = async (p, v) => { if (p !== "_inspector" && !new RegExp("^" + AL + "/(insp|hist)_").test(p)) throw new Error("كتابة ممنوعة"); const r = await fetch(u(p), { method: "PUT", body: JSON.stringify(v) }); if (!r.ok) throw new Error("كتابة " + p.split("/").pop().replace(/hist_abs_.*/, "hist_abs") + " HTTP " + r.status + " " + (await r.text()).slice(0, 160)); };
   const cur = (await get(AL)) || {}, t = Date.now(), day = new Date(t + 36e5).toISOString().slice(0, 10);
   const alert = (id, a, severity, title, message) => { const c = cur[id]; if (c && c.status !== "resolved" && c.title === title && c.message === message) return; return put(`${AL}/${id}`, { id, source: "المفتش", app: a === "dashboard" ? "" : a, severity, title, message: message.slice(0, 420), dueAt: "", createdAt: (c && c.status !== "resolved" && c.createdAt) || t, updatedAt: t, read: false, status: "open" }); };
   for (const [a, f] of Object.entries(by)) await alert("insp_" + a, a, "critical", `المفتش: ${f.length === 1 ? "خطأ" : f.length + " أخطاء"} في ${NAME[a] || a}`, f[0].slice(0, 300) + (f.length > 1 ? ` (+${f.length - 1})` : ""));

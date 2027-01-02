@@ -826,6 +826,14 @@ await test("gestion", "2026-12-25T10:00:00+01:00", null, async () => {
   for (const v of ["collections", "settings", "dash", "collections"]) { nav(v); await w(700); out.push(bar()); }
   _fbDirty = true; fbStatus("err", "x"); const a = btn(); _fbDirty = false; fbStatus("err", "x"); const c = btn(); fbStatus("ok", "x"); return { out, st: [a, c, /لم يُرسل|غير متصل/.test(btn())] };
 }, (r) => { eq("التسيير: شريط الجدول يظهر مع الجدول فقط", r.out, [true, false, false, true]); eq("التسيير: فشل الإرسال مكتوب بوضوح", r.st, ["لم يُرسل", "غير متصل", false]); });
+// 02/01/2027: «فحص سلامة البرنامج» كتب رمزاً (IP_…) لا يُفهم، وعدّ الدفع النقدي وقسط إغلاق الدورة خللاً
+await test("lapayeparmois", "2027-01-02T10:00:00+01:00", null, () => {
+  _ensureCollections(); ["advances", "debts", "hours", "absences", "bonuses", "meals"].forEach((k) => (DB[k] = {})); DB.auditLog = []; DB.workers = [{ id: "T1", number: 1, name: "تجربة", startDate: "2026-01-01", day: 1, payday: 1, salary: 45000, active: true }];
+  const R = (id, pid, amount) => ({ id, type: "return", debtId: "d1", date: "25/05/2026", amount, _instPaymentId: pid });
+  DB.debts = { T1: [{ id: "d1", type: "debt", date: "01/05/2026", amount: 20000 }, R("r1", "d1_1|MANUAL_a", 2000), R("r2", "F1", 2000), R("r3", "IP_9_x", 1500), R("r4", "L1", 1000)] };
+  DB.advances = { T1: { 4: [{ id: "a1", date: "25/05/2026", amount: 2000, cashAmount: 0, _isInstDeduction: true, _instPaymentId: "F1" }, { id: "a2", date: "25/05/2026", amount: 5000, deductions: [{ type: "debt", debtId: "d1", amount: 1000, _instPaymentId: "L1" }, { type: "debt", debtId: "d1", amount: 700, _instPaymentId: "L2" }] }] } };
+  const E = verifyProgramIntegrity(true).errors, box = document.getElementById("mEgChoice"); return [E.length, E.every((t) => /^تجربة: قسط/.test(t) && !/IP_|\|/.test(t)), /1 ?500,00 يوم 25\/05\/2026 .*ولا يوجد تسبيق/.test(E[0].replace(/[\u00a0\u202f]/g, " ")), /خُصم من التسبيق ولم يُسجّل/.test(E[1]), !!box && E.every((t) => box.textContent.includes(t))];
+}, (r) => eq("الأجور: فحص السلامة يكتب الاسم والمبلغ والتاريخ، ولا يعدّ الدفع النقدي خللاً", r, [2, true, true, true, true]));
 // 02/01/2027: غياب خُصم على دفعتين (800 يوم 24 و700 يوم 31): ورقة كل يوم تخصم جزء يومها فقط
 await test("lapayeparmois", "2027-01-02T10:00:00+01:00", null, () => {
   _ensureCollections(); ["advances", "debts", "hours", "absences", "bonuses", "meals"].forEach((k) => (DB[k] = {})); DB.workers = [{ id: "T1", number: 1, name: "تجربة", type: "سائق", startDate: "2026-10-01", day: 1, payday: 1, salary: 45000, active: true }];
