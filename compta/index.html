@@ -160,7 +160,7 @@ var db=E.DB("/egtph/compta"), INV={}, editing=null, pending=null;
 
 // الحسابات حسب المخطط المحاسبي الوطني (SCF)
 var ACC={
- "411":"الزبائن","401":"الموردون","512":"البنك","53":"الصندوق",
+ "411":"الزبائن","401":"الموردون","409":"الموردون المدينون (دفعات تنتظر الفاتورة)","512":"البنك","53":"الصندوق",
  "4457":"الرسم على القيمة المضافة المحصّل","4456":"الرسم على القيمة المضافة القابل للخصم","447":"ضرائب ورسوم أخرى (الطابع)",
  "704":"مبيعات الأشغال","706":"تقديم الخدمات",
  "601":"مشتريات المواد الأولية","602":"مشتريات التموينات الأخرى","604":"مشتريات الدراسات والخدمات","605":"مشتريات العتاد والأشغال",
@@ -168,7 +168,7 @@ var ACC={
  "622":"أتعاب الوسطاء والمستشارين","624":"نقل البضائع","626":"البريد والاتصالات","627":"الخدمات البنكية","645":"ضرائب ورسوم أخرى (طابع المشتريات)",
  "215":"التجهيزات التقنية والعتاد (تثبيتات)","218":"تثبيتات مادية أخرى"
 };
-var SALE=["704","706"], BUY=["601","602","604","605","607","611","613","615","616","622","624","626","627","215","218"];
+var SALE=["704","706"], BUY=["601","602","604","605","607","611","613","615","616","622","624","626","627","215","218","409"];
 function accName(a){return a+" — "+(ACC[a]||"")}
 function d2(s){if(!s)return"";var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function m(n){return E.money(n)}
@@ -180,9 +180,16 @@ function status(t){$("st").textContent=t}
 function boot(){
   status("دخول…");
   E.init().then(function(){status("تحميل…");return db.load()}).then(function(){return db.get("/invoices")}).then(function(d){
-    INV=d||{};return window.BANK?BANK.load():null}).then(function(){status(Object.keys(INV).length+" فاتورة");renderAll();
+    INV=d||{};return window.BANK?BANK.load():null}).then(function(){renderAll();return fresh()
   }).catch(function(e){status("خطأ");alert("تعذر التحميل: "+e.message)});
 }
+// مستودع المحاسبة يحدّث القاعدة وحده كل 20 دقيقة: يُعاد التحميل فقط إذا تغيّر طابعه، ولا نافذة مفتوحة
+var REPO=0;
+function fresh(){return db.get("/settings/repo").catch(function(){return null}).then(function(r){var at=r&&+r.at||0,old=REPO,go=old&&at>old&&$("dlg").style.display!=="block"&&!document.querySelector('.bdlg[style*="block"]');if(!old||go)REPO=at;
+  var show=function(){status(Object.keys(INV).length+" سطر"+(at?" · المستودع "+new Date(at).toLocaleString("fr-FR",{timeZone:"Africa/Algiers",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""))};
+  if(!go)return show();return db.get("/invoices").then(function(d){INV=d||{};return window.BANK?BANK.load():null}).then(function(){renderAll();show()})})}
+setInterval(function(){if(!document.hidden)fresh().catch(function(){})},60000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&REPO)fresh().catch(function(){})});
 function list(){return Object.keys(INV).map(function(k){var x=INV[k];x.id=k;return x}).sort(function(a,b){return (b.date||"").localeCompare(a.date||"")})}
 
 // ───── الفواتير ─────
@@ -205,7 +212,7 @@ function openInv(x,pages){
   fillAcc(x.type,x.acc);
   F.forEach(function(f){if(f==="acc")return;var el=$("i_"+f);var v=x[f];if(["ht","tva","timbre","ttc"].indexOf(f)>=0)v=v!=null&&v!==""?m(v):"";el.value=v==null?"":v});
   $("dTitle").textContent=editing?"تعديل الفاتورة":"فاتورة جديدة";$("dDel").style.display=editing?"":"none";
-  $("pv").innerHTML="";$("dMsg").textContent="";
+  $("pv").innerHTML="";$("dMsg").textContent=x.src==="github"?"هذا السطر من مستودع المحاسبة. رقمه أو مبلغه أو دفعه يُصحَّح بطلب من Claude في محادثة المحاسبة، لأن التحديث التالي يعيد ما في المستودع.":"";
   if(pages)$("pv").innerHTML=pages.map(function(p){return '<img src="'+p.data+'">'}).join("");
   else if(editing&&x.file){E.loadFile(db,editing,x.file).then(function(ps){$("pv").innerHTML=ps.map(function(p){return '<img src="'+p+'">'}).join("")})}
   check();$("dlg").style.display="block";
@@ -227,7 +234,7 @@ function check(){
 }
 $("dClose").onclick=function(){$("dlg").style.display="none"};
 $("dSave").onclick=function(){
-  var x={};F.forEach(function(f){x[f]=$("i_"+f).value});
+  var x=Object.assign({},editing?INV[editing]:null);delete x.id;F.forEach(function(f){x[f]=$("i_"+f).value});
   ["ht","tva","timbre","ttc"].forEach(function(f){x[f]=E.num(x[f])});x.rate=+x.rate;x.paid=+x.paid;
   if(!x.date||!x.ttc){alert("التاريخ والمجموع ضروريان");return}
   if(x.paid&&!x.pdate)x.pdate=x.date;
@@ -301,18 +308,27 @@ function renderBal(){
 // ───── الرسم على القيمة المضافة (ملخص G50) ─────
 function renderTva(){
   var mo=$("tMonth").value,mode=$("tMode").value;if(!mo){$("tva").innerHTML="اختر الشهر.";return}
-  var col=0,ded=0,tb=0,nv=0,na=0,np=0;
-  list().forEach(function(x){
-    if(x.type==="vente"){
-      var d=mode==="enc"?(x.paid==1?(x.pdate||x.date):""):x.date;
-      if(d&&d.slice(0,7)===mo){col+=+x.tva||0;tb+=+x.timbre||0;nv++}
-      if(mode==="enc"&&x.paid!=1&&(x.date||"").slice(0,7)<=mo)np++;
-    }else if((x.date||"").slice(0,7)===mo){ded+=+x.tva||0;na++}
-  });
-  var net=col-ded;
+  // شهر الخصم (dmonth) يسبق تاريخ الفاتورة: فاتورة قديمة تُخصم في G50 لاحق
+  function sums(mo){
+    var r={col:0,ded:0,tb:0,nv:0,na:0,np:0};
+    list().forEach(function(x){
+      if(x.type==="vente"){
+        var d=mode==="enc"?(x.paid==1?(x.pdate||x.date):""):x.date;
+        if(d&&d.slice(0,7)===mo){r.col+=+x.tva||0;r.tb+=+x.timbre||0;r.nv++}
+        if(mode==="enc"&&x.paid!=1&&(x.date||"").slice(0,7)<=mo)r.np++;
+      }else if((x.dmonth||x.date||"").slice(0,7)===mo&&x.recu!==0){r.ded+=+x.tva||0;r.na++}
+    });
+    return r;
+  }
+  // القرض الباقي من الأشهر السابقة: من أول شهر مسجل إلى الشهر الذي قبله
+  var S=sums(mo),col=S.col,tb=S.tb,nv=S.nv,na=S.na,np=S.np,rep=0,first=list().reduce(function(a,x){var k=(x.type==="vente"?(x.pdate||x.date):(x.dmonth||x.date)||"").slice(0,7);return k&&k<a?k:a},mo);
+  for(var q=first,g=0;q<mo&&g<240;g++){var z=sums(q);rep=Math.max(0,Math.round((rep+z.ded-z.col)*100)/100);var y=+q.slice(0,4),n=+q.slice(5)+1;if(n>12){n=1;y++}q=y+"-"+String(n).padStart(2,"0")}
+  var ded=S.ded;
+  var net=col-ded-rep;
   $("tva").innerHTML='<h3 style="margin-top:0">ملخص الرسم لشهر '+mo.split("-").reverse().join("/")+'</h3><table>'+
    '<tr><td>الرسم على القيمة المضافة المحصّل (المبيعات: '+nv+' فاتورة)</td><td class="n">'+m(col)+'</td></tr>'+
    '<tr><td>الرسم القابل للخصم (المشتريات: '+na+' فاتورة)</td><td class="n">'+m(ded)+'</td></tr>'+
+   (rep?'<tr><td>قرض الرسم المنقول من الأشهر السابقة (حساب البرنامج، يُطابق مع G50 المودع)</td><td class="n">'+m(rep)+'</td></tr>':"")+
    '<tr class="tot"><td>'+(net>=0?"الرسم الواجب الدفع":"قرض الرسم (يُنقل للشهر الموالي)")+'</td><td class="n">'+m(Math.abs(net))+'</td></tr>'+
    '<tr><td>حقوق الطابع المحصّلة (فواتير نقدية)</td><td class="n">'+m(tb)+'</td></tr></table>'+
    '<p class="muted">• التصريح والدفع بـ G50 قبل يوم 20 من الشهر الموالي.<br>• '+(mode==="enc"?"الأشغال والخدمات تخضع لنظام التحصيلات: يُحسب الرسم عند قبض المبلغ. "+(np?np+" فاتورة مبيعات غير مدفوعة لم تُحسب بعد.":""):"الحساب حسب تاريخ الفاتورة.")+'<br>• الاقتطاعات من الأجور (IRG) وباقي البنود تُضاف من برنامج الأجور. راجع الأرقام مع محاسبك قبل التصريح.</p>';
