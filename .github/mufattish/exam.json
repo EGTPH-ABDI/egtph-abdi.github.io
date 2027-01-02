@@ -612,5 +612,47 @@
   "name": "الأمانة: بند بلا سعر يخرج بمبلغ 0,00",
   "find": "&& (c.old || !t.nop.length)) {",
   "put": ") {"
+ },
+ {
+  "app": "amana",
+  "file": "amana/rules.js",
+  "name": "الأمانة: تاريخ إمضاء الشهادة يسقط بسبب ذكر القانون قبله",
+  "find": "var sg = SGN.test(t) && sign(x, a, t)",
+  "put": "var sg = false"
+ },
+ {
+  "app": "amana",
+  "file": "amana/rules.js",
+  "name": "الأمانة: شهادة مكان تاريخها فارغ تأخذ تاريخ الاستلام",
+  "find": "(?=\\n|$)/.test(x)) bs = -1;",
+  "put": "(?=\\n|$)/.test(x)) bs = bs;"
+ },
+ {
+  "app": "amana",
+  "file": "amana/rules.js",
+  "name": "الأمانة: وثيقة صفقة أخرى تُفرز في مشروع بنفس الاسم",
+  "find": "{ s = Math.min(s, 4) - 2; }",
+  "put": "{ }"
+ },
+ {
+  "app": "amana",
+  "file": "amana/rules.js",
+  "name": "الأمانة: رقم الكفالة المحفوظ لا يدل على مشروعه",
+  "find": "{ s += 6; k = Math.max(k, .8);",
+  "put": "{ s += 0;"
+ },
+ {
+  "app": "amana",
+  "file": "amana/page.js",
+  "name": "الأمانة: فاتورة نائمة تُقرأ على جنبها",
+  "find": "a.maybe || a.amb)) return",
+  "put": "a.maybe)) return"
+ },
+ {
+  "app": "amana",
+  "file": "amana/intake.js",
+  "name": "الأمانة: تاريخ رأس الورقة الساقط لا يُقرأ وحده",
+  "find": "if (e.date && e.date !== b.date) {",
+  "put": "if (0) {"
  }
 ]

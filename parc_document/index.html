@@ -814,7 +814,7 @@ async function fbPush(){
   }catch(e){ _cloudBusy=false; return false; }
 }
 async function fbPull(){
-  if(_cloudBusy)return false;
+  if(_cloudBusy||!DATA)return false;
   if(!navigator.onLine)return false;
   _cloudBusy=true;
   let remote=null,readErr=null;
@@ -831,6 +831,8 @@ async function fbPull(){
   return true;
 }
 async function cloudSync(){
+  // الشبكة أسرع من ذاكرة الهاتف: المزامنة تنتظر فتح المعطيات المحفوظة، وإلا توقفت إلى أن يُعاد فتح البرنامج
+  for(let i=0;i<200&&!DATA;i++)await new Promise(r=>setTimeout(r,100));
   const ok=await fbPull();
   if(ok&&(window._cloudDirty))await fbPush();
   if(ok)setTimeout(()=>imgOffline().then(deskPull),1500);
