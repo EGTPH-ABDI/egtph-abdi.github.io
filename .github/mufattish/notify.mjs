@@ -24,6 +24,10 @@ if (process.env.EGTPH_PUSH) try {
     for (const [a, L] of Object.entries(G(H.edit))) await alert(`hist_edit_${a}_${day}`, a, "warning", `المفتش: ${L.length} مبلغ قديم تغيّر منذ أمس في ${NAME[a]}`, few(L) + " — إن كنت أنت من عدّله فلا تفعل شيئاً.");
     for (const [a, L] of Object.entries(G(H.cross))) await alert(`hist_cross_${a}`, a, "critical", `المفتش: ${L.length} سجل لا يتساوى بين التسيير والفواتير`, few(L));
     for (const [a, L] of Object.entries(G(H.self || []))) await alert(`hist_self_${a}`, a, "warning", `المفتش: ${L.length} وثيقة محفوظة لا تساوي أسطرها في ${NAME[a]}`, few(L));
+    // المسير 02/01/2027: «لا يجب أن نفتح البرنامج»: نقص كل عامل قُسّم غيابه يصل تنبيهاً إلى الهاتف، مرة واحدة ولو أُغلق
+    if (H.cuts && H.checked.lapayeparmois) { const W = {}, F2 = (x) => x.toFixed(2).replace(".", ","), once = (id, sv, ti, m) => (cur[id] && cur[id].message === m.slice(0, 420) ? null : alert(id, "lapayeparmois", sv, ti, m)); for (const x of H.cuts) (W[x.wid] = W[x.wid] || []).push(x);
+      for (const [i, L] of Object.entries(W)) { const q = L.reduce((s, x) => s + x.lack, 0); await once("hist_abs_" + i.replace(/[^\w-]/g, "_"), "warning", q ? `الأجور: ${L[0].name} قد ينقصه ${F2(q)}` : `الأجور: غياب ${L[0].name} خُصم على دفعتين، بلا نقص`, L.map((x) => x.text).join(" ")); }
+      const N = Object.values(W).filter((L) => L.some((x) => x.lack)); await once("hist_abs_sum", "critical", `الأجور: فحص الغياب المقسّم، ${N.length} عامل`, N.length ? "قد ينقصهم مبلغ: " + N.map((L) => L[0].name + " " + F2(L.reduce((s, x) => s + x.lack, 0))).join("، ") : "لا يوجد أي عامل قُسّم خصم غيابه بنقص."); }
     for (const a in H.checked) { const c = cur["hist_self_" + a]; if (c && c.status !== "resolved" && !(H.self || []).some((x) => x.app === a)) await put(`${AL}/hist_self_${a}`, Object.assign({}, c, { status: "resolved", updatedAt: t })); }
     if (H.checked.cross && !H.cross.length && cur.hist_cross_facture && cur.hist_cross_facture.status !== "resolved") await put(`${AL}/hist_cross_facture`, Object.assign({}, cur.hist_cross_facture, { status: "resolved", updatedAt: t })); }
   // صفحة المفتش
