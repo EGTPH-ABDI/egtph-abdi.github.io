@@ -612,5 +612,17 @@
   "name": "الأمانة: بند بلا سعر يخرج بمبلغ 0,00",
   "find": "&& (c.old || !t.nop.length)) {",
   "put": ") {"
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "الأجور: ورقة اليوم تعيد خصم غياب خُصم جزء منه في يوم سابق",
+  "find": "q=a.payCutDate?Math.min(room,dq):",
+  "put": "q=a.payCutDate?Math.min(room,+a.paidFromPay||0):"
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "الأجور: الغياب يُقسَّم على دفعتين",
+  "find": "if(q<=left){left-=q;t+=q}",
+  "put": "{const z=Math.min(left,q);left-=z;t+=z}"
  }
 ]
