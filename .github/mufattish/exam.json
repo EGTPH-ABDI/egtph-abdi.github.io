@@ -983,5 +983,17 @@
   "name": "الأمانة: اسم وثيقة في وسط الورقة يُؤكَّد نوعاً لها",
   "find": "w.pos > Math.max(700, .4 * x.length)) unsure = true;",
   "put": "w.pos < 0) unsure = true;"
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "الأجور: ورقة اليوم تعيد خصم غياب خُصم جزء منه في يوم سابق",
+  "find": "q=a.payCutDate?Math.min(room,dq):",
+  "put": "q=a.payCutDate?Math.min(room,+a.paidFromPay||0):"
+ },
+ {
+  "app": "lapayeparmois",
+  "name": "الأجور: الغياب يُقسَّم على دفعتين",
+  "find": "if(q<=left){left-=q;t+=q}",
+  "put": "{const z=Math.min(left,q);left-=z;t+=z}"
  }
 ]
