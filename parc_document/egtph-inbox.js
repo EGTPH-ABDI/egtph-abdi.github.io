@@ -54,10 +54,15 @@
   }
 
   /* ---------- تحليل: النوع، المركبة، التواريخ ---------- */
+  /* قواعد مكتب الأمانة وملف المؤسسة: النوع من عنوان الورقة، وتواريخ التأمين والمراقبة من خاناتها. تُحمّل عند فتح الصندوق؛ بلا شبكة أول مرة يبقى المحرك القديم */
+  let RL=null;
+  const loadRules=()=>window.EGTPHKind&&window.AMRules?Promise.resolve():RL=RL||["../amana/rules.js","../dossier/kind.js"].reduce((p,u)=>p.then(()=>new Promise((y,n)=>{const c=document.createElement("script");c.src=u;c.onload=y;c.onerror=n;document.head.appendChild(c);})),Promise.resolve()).catch(()=>{RL=null;});
+  function facts(text,tt){const A=window.AMRules,k={as:"vas",ct:"ct"}[tt];if(!A||!A.vehFacts||!k)return null;const v=A.vehFacts(k,text);return v.date&&v.fin&&v.sure?{deb:v.date,fin:v.fin}:tt==="ct"&&v.date&&!v.fin&&v.date<=new Date().toLocaleDateString("sv")/* بعد اليوم: موعد القادمة، والتاريخ في رقم المحضر */?{deb:v.date,fin:""}:null;}
   function guessType(text){
     const n=String(text).toLowerCase();
+    if(window.EGTPHKind){const k=EGTPHKind.of(text,null),tt=TYPE2TT[k.type];if(k.sure&&tt)return {tt,sure:true,by:"règles"};if(k.sure||k.title&&!tt){if(!/permis de circul|رخصة السير|رخصة المرور/.test(n)||k.other&&k.other!=="رسالة أو طلب")return {tt:null,sure:false,by:"",other:k.other||EGTPHKind.NAME[k.type]||""};}}
     if(/permis de circul|رخصة السير|رخصة المرور/.test(n))return {tt:"pm",sure:true,by:"règles"};
-    const d=D().decide(text,MODEL),tt=TYPE2TT[d.type]||(d.type&&TT[d.type]?d.type:null);
+    const d=D().decide(String(text).replace(/assurances?\s+sociales/gi," "),MODEL),tt=TYPE2TT[d.type]||(d.type&&TT[d.type]?d.type:null);
     return {tt,sure:!!(tt&&d.sure),by:d.by,raw:d};
   }
   function findVehicle(text,tt){
@@ -95,7 +100,7 @@
     $("#modal").innerHTML=`<h3>📥 ${L("Boîte de réception","صندوق الوارد")}</h3><p class="muted" id="ibx_prog">${L("Préparation…","جارٍ التحضير…")}</p>`;
     $("#overlay").classList.add("show");
     const prog=s=>{const p=$("#ibx_prog");if(p)p.textContent=s;};
-    await loadModel();
+    await Promise.all([loadModel(),loadRules()]);
     let items=[],worker=null;
     try{
       items=await filesToImages(files,prog);
@@ -116,9 +121,9 @@
       const all=g.pages.map(p=>items[p].text||"").join("\n");
       const ty=guessType(all);let vh=findVehicle(all,ty.tt),txt=all;
       if((ty.tt==="as"||ty.tt==="ct"||!vh.e&&ty.tt&&ty.tt!=="pm")&&window.EGTPHOcr){try{/* قراءة ثانية للأرقام فقط لتحديد المركبة */const r2=await EGTPHOcr.recognize(it.store,"fra",{psm:11,paddle:false,fast:true,noRotate:true});const t2=(r2&&r2.data&&r2.data.text)||"";if(t2.trim()){txt=all+"\n"+t2;if(!vh.e){const v2=findVehicle(txt,ty.tt);if(v2.e||v2.guess)vh=v2;}}}catch(e){}}
-      const ve=vh.e||vh.guess||null,dt=(ty.tt==="as"||ty.tt==="ct")&&D().docDates?D().docDates(txt,ty.tt,ve):guessDates(all,ty.tt);
+      const ve=vh.e||vh.guess||null,dt=facts(txt,ty.tt)||facts(all,ty.tt)||((ty.tt==="as"||ty.tt==="ct")&&D().docDates?D().docDates(txt,ty.tt,ve):guessDates(all,ty.tt));
       let has=false;if(vh.e&&ty.tt){try{has=!!(await idbGetImg(vh.e.id+"_"+ty.tt));}catch(e){}}
-      rows.push({img:it.store,text:all,src:it.src+(g.pages.length>1?" ("+g.pages.length+" p.)":""),tt:ty.tt,sure:ty.sure,by:ty.by,eid:vh.e?vh.e.id:(vh.guess?vh.guess.id:""),vsure:!!vh.e,vwhy:vh.why||[],mat:vh.mat,has,deb:dt.deb,fin:dt.fin});
+      rows.push({img:it.store,text:all,src:it.src+(g.pages.length>1?" ("+g.pages.length+" p.)":""),tt:ty.tt,sure:ty.sure,by:ty.by,other:ty.other||"",eid:vh.e?vh.e.id:(vh.guess?vh.guess.id:""),vsure:!!vh.e,vwhy:vh.why||[],mat:vh.mat,has,deb:dt.deb,fin:dt.fin});
     }
     review(rows);
   }
@@ -129,7 +134,7 @@
       <div style="flex:1;min-width:0">
         <label class="chk" style="font-weight:700"><input type="checkbox" data-ok="${i}" ${r.tt&&r.eid&&(r.vsure||!r.vwhy.length)?"checked":""}> ${esc2(r.src)}</label>
         <div class="row2" style="margin-top:4px"><select data-tt="${i}">${ttOptions(r.tt)}</select><select data-veh="${i}">${vehOptions(r.eid)}</select></div>
-        <small class="muted">${r.tt?(r.sure?"✓ ":"? ")+L("type ","النوع ")+(r.by==="appris"?L("(appris)","(متعلَّم)"):""):L("type inconnu — choisissez","نوع غير معروف — اختر")}
+        <small class="muted">${r.tt?(r.sure?"✓ ":"? ")+L("type ","النوع ")+(r.by==="appris"?L("(appris)","(متعلَّم)"):""):r.other?L("pas une pièce de véhicule : ","ليست وثيقة مركبة: ")+esc2(r.other):L("type inconnu — choisissez","نوع غير معروف — اختر")}
           ${r.mat?" · "+esc2(r.mat):""}${r.eid&&r.vwhy.length?" · "+(r.vsure?"✓ ":"⚠ "+L("véhicule probable","مركبة مرجّحة")+": ")+esc2(r.vwhy.join(", ")):""}${r.has?" · "+L("remplace l'ancienne (gardée dans l'historique)","تستبدل القديمة (تبقى في السجل)"):""}</small>
         <div class="row2" data-dates="${i}" style="margin-top:4px;${r.tt==="cg"?"display:none":""}"><input type="date" data-deb="${i}" value="${esc2(r.deb)}" title="${L("Début","البداية")}"><input type="date" data-fin="${i}" value="${esc2(r.fin)}" title="${L("Fin","النهاية")}"></div>
       </div></div>`).join("");
@@ -167,5 +172,5 @@
 
   window.inboxBtnHtml=()=>`<button class="btn ghost" id="inboxBtn" type="button">📥 ${L("Boîte de réception","صندوق الوارد")}</button>`;
   document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("#inboxBtn");if(b){ev.preventDefault();open();}});
-  window.EGTPHInbox={open,run,review,guessType,findVehicle,guessDates,loadModel,_model:()=>MODEL};
+  window.EGTPHInbox={open,run,review,guessType,findVehicle,guessDates,facts,loadRules,loadModel,_model:()=>MODEL};
 })();

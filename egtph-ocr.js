@@ -190,7 +190,7 @@
     curLogger=null;
     const best=fuse(res,lang);
     // photo couchée ou à l'envers : presque rien de sûr → essai des autres sens
-    if(!opts.rotation&&!opts.noRotate&&(best.data.confidence||0)<45){
+    if(!opts.rotation&&!opts.noRotate&&!opts.strip&&(best.data.confidence||0)<45){
       let br=null;
       for(const r of [90,270,180]){
         const t=scaled(base,Math.min(1,1600/Math.max(base.width,base.height)),r),q=await w.recognize(cleanCv(t),{},{text:true});

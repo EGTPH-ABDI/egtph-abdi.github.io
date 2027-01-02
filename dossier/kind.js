@@ -7,7 +7,7 @@
   /* عنوان كل نوع، على نص مطبّع بـ AMRules.norm (ة←ه، أ←ا، ئ←ي، بلا حركات ولا accents) */
   /* أخطاء قراءة تتكرر في الخط العربي: شبادة، شمادة، الحوية، غابة، الانتاء */
   /* PDF الصناديق يكتب العربية بأشكال الحروف (ﺷﻬـﺎﺩﺓ)، وأحياناً بكلمات معكوسة الترتيب */
-  function flat(t) { return String(t || "").normalize("NFKC").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ""); }
+  function flat(t) { t = String(t || ""); if (/∞/.test(t) && R() && R().pdfTxt) t = R().pdfTxt(t); return t.normalize("NFKC").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ""); }
   function clean(t) { return R().norm(flat(t)).replace(/(^|[\s:(])ش[بمتنيهث]{1,2}ا?د?[اه]?ده?(?=\s)/gm, "$1شهاده").replace(/كشف\s+(حول\s+)?ال\S{0,2}و[يب]ه/g, "كشف الهويه").replace(/غا[بنت]ه/g, "غايه").replace(/انت\S{0,3}اء(?=\s|:|$)/g, "انتهاء").replace(/mise\s+\S{0,4}\s*jour/g, "mise a jour"); }
   var T = {
     registre_commerce: /مستخرج\s+(?:من\s+)?(?:ال)?سجل\s+(?:ال)?تجاري|extrait\s+d[eu]\s+registre\s+d[eu]\s+commerce/,
@@ -26,9 +26,9 @@
     cni: /بطاقه\s+(?:ال)?تعريف\s+(?:ال)?وطني|carte\s+nationale\s+d'?\s*identite/,
     carte_grise: /certificat\s+d'?\s*immatriculation(?!\s*fiscale)|بطاقه\s+(?:ال)?ترقيم|carte\s+grise|carte\s+d'?\s*immatriculation\s+auto|بطاقه\s+تسجيل\s+(?:ال)?سيار/,
     assurance: /(?:attestation|police)\s+d'?\s*assurance|شهاده\s+(?:ال)?تامين/,
-    controle_technique: /محضر\s+(?:ال)?مراقبه\s+(?:ال)?تقنيه|(?:proces[\s-]*verbal\s+de\s+)?controle\s+technique/,
+    controle_technique: /محضر\s+(?:ال)?مراقبه\s+(?:ال)?تقنيه|(?:(?:proces[\s-]*verbal|rapport)\s+de\s+)?controle\s+(?:technique|volontaire)/,
     pv: /محضر\s+(?:ال)?(?:معاينه|خبره|اثبات)|proces[\s-]*verbal\s+(?:d'?\s*expertise|de\s+constat)|constat\s+d'?\s*huissier/,
-    facture: /(?:^|\s)فاتوره(?!\S)|(?:^|\s)facture\s*(?:n|:|\d|pro|$)/,
+    facture: /(?:^|\s)فاتوره(?!\S)|(?:^|\s)facture\s*(?:n|:|\d|pro|$|[a-z]{1,4}[\s-]?\d{2})/,
     bonne_execution: /ش\S{2,4}\s+(?:\S{1,3}\s+)?(?:ال)?حسن\s+(?:ال)?(?:تنفيذ|انجاز)|attestation\s+de\s+bonne\s+execution/
   };
   Object.keys(T).forEach(function (k) { T[k] = glue(T[k]); });
@@ -39,7 +39,7 @@
   function titles(x) {
     var o = []; Object.keys(T).forEach(function (k) { var m, best = null; T[k].lastIndex = 0;
       while ((m = T[k].exec(x))) { if (!m[0]) { T[k].lastIndex++; continue; } var p = m.index + /^\s*/.exec(m[0])[0].length, a = x.lastIndexOf("\n", p - 1) + 1, b = x.indexOf("\n", m.index + m[0].trimEnd().length); if (b < 0) b = x.length;
-        var line = x.slice(a, b).trim(), pre = x.slice(a, p).replace(/[^\p{L}]/gu, ""), short = line.length <= m[0].trim().length + 34 && pre.length <= 22 && !/(?:مرفق|نسخ[هة]|طلب|بناء|وفقا|ملف|اضاف)/.test(x.slice(a, p)), s = 10 * (1 + 1.5 * Math.exp(-p / 420)) * (short ? 1.7 : .45);
+        var line = x.slice(a, b).trim(), pre = x.slice(a, p).replace(/[^\p{L}]/gu, ""), short = line.length <= m[0].trim().length + 34 && pre.length <= 22 && !/(?:مرفق|نسخ[هة]|طلب|بناء|وفقا|ملف|اضاف|مقتضي|موجب|titulaire|figurant|reprises?|حامل)/.test(x.slice(a, p)), s = 10 * (1 + 1.5 * Math.exp(-p / 420)) * (short ? 1.7 : .45);
         if (!best || s > best.s) best = { s: s, pos: p, title: short && p < Math.max(520, x.length * .6) }; }
       if (best) o.push(Object.assign({ t: k }, best)); });
     o.forEach(function (z) { if (z.t === "affiliation" && fund(x) === "casnos") z.t = "casnos"; /* «attestation d'affiliation et de mise à jour» لغير الأجراء: للمسير لا لعامل */ if (z.t === "maj") { z.t = fund(x) || "cnas"; if (!fund(x)) z.title = false; } }); return o.sort(function (p, q) { return q.s - p.s; }); }
@@ -47,11 +47,15 @@
   function of(text, base) {
     var A = R(), t = String(text || ""), b = base || { type: null, sure: false }; if (!A || !t.trim()) return b; var x = clean(t), L = titles(x), f = L[0], g = L[1], lt = A.letter(t);
     if (lt && !(f && f.title && f.pos < lt.a)) return { type: null, sure: true, title: true, other: "رسالة أو طلب" };
+    var c = A.classify(t); if (c.sure && /^(?:mqr|civ|loc|bc|bl|rec)$/.test(c.t) && !(f && f.title && /^(?:cni|facture|cnas|casnos|cacobatph|diplome|affiliation)$/.test(f.t))) return { type: null, sure: true, title: true, other: A.T[c.t][0] }; /* مقرر أو وصل أو سند طلب: يذكر السجل التجاري أو الصندوق ولا يكونه */
     if (f && f.title) { var near = L.filter(function (z) { return z !== f && z.title && z.s > f.s * .8; }); return { type: f.t, sure: !near.length, title: true, by: "العنوان", alt: near.map(function (z) { return z.t; }) }; }
     if (/خاضع\s*لل?قيد/.test(x) && /(?:ال)?(?:نشاط|انشطه|قيد\s*:|تجاري)/.test(x)) return { type: "registre_commerce", sure: true, title: true, by: "خاناته" }; /* داخل السجل التجاري: لا عنوان فيه */
     var v = A.vehType(x); if (v) return { type: { cg: "carte_grise", vas: "assurance", ct: "controle_technique" }[v.t], sure: v.n >= 5, by: "الخانات" };
-    var c = A.classify(t); if (c.sure && /^(?:rprov|rdef|dprov|ddef|main|stop|repr|ods|avn|irs|att|dec|sit|caut|dmain|anc|aao|ouv|res|idh|mar|decl|rel|tec|plan|bpu|dqe)$/.test(c.t)) return { type: null, sure: true, title: true, other: A.T[c.t][0] };
+    var K = { fac: "facture", role: "extrait_role", cnas: "cnas", casnos: "casnos", cacob: "cacobatph", qual: "qualification", nif: "nif", nis: "nis", rib: "rib", bex: "bonne_execution" }[c.t]; if (c.sure && K) return { type: K, sure: true, title: true, by: "نصه" };
+    if (c.t === "decl" && /bilan|benefices|revenu\s*global|liasse|comptes?\s*de\s*resultat/.test(x)) return { type: "bilan", sure: c.sure, title: true, by: "نصه" };
+    if (c.sure && /^(?:rprov|rdef|dprov|ddef|main|stop|repr|ods|avn|irs|att|dec|sit|caut|ass|dmain|anc|aao|ouv|res|idh|mar|decl|rel|tec|plan|bpu|dqe)$/.test(c.t)) return { type: null, sure: true, title: true, other: A.T[c.t][0] };
     var fu = fund(x); if ((fu === "casnos" || fu === "cacobatph") && /valable|صالحه|a\s*jour/.test(x)) return { type: fu, sure: false, by: "اسم الصندوق" };
+    if (K) return { type: K, sure: false, by: "نصه" };
     if (f && (!g || f.s > g.s * 1.5)) return { type: f.t, sure: false, by: "ذُكر فيها" };
     return Object.assign({}, b, { sure: false }); }
 
@@ -59,10 +63,12 @@
   var D = "(\\d{1,2}\\s?[\\/.\\-]\\s?\\d{1,2}\\s?[\\/.\\-]\\s?20\\d\\d|20\\d\\d\\s?[\\/.\\-]\\s?\\d{1,2}\\s?[\\/.\\-]\\s?\\d{1,2})", LAST = new RegExp("(?:valable[^.]{0,40}?jusqu\\S*\\s*(?:a|au|le)?|expire\\s*(?:le)?|date\\s*d'?\\s*expiration|صالحه?\\s*(?:لغايه|ال[يى]\\s*[^\\s\\d:]{0,6}|حتي)|(?:تاريخ\\s*)?(?:ال)?انتهاء(?:\\s*(?:ال)?صلاحيه)?|(?:ال)?صلاحيه\\s*ال[يى]|date\\s*d[eu]\\s*validite|تاريخ\\s*(?:ال)?صلاحيه)[\\s:|]*" + D, "g"), BACK = new RegExp(D + "[\\s:|]*(?:(?:ال)?صلاحيه|الص\\S{0,3}حيه)\\s*تاريخ", "g"), COT = new RegExp("a\\s*jour\\s*de\\s*ses\\s*cotisations\\s*(?:de\\s*securite\\s*sociale\\s*)?(?:au|le)?\\s*[:|]*\\s*" + D);
   /* نهاية الصلاحية المكتوبة صراحة. تاريخان مختلفان ← q (غير مؤكد) */
   function last(text, type) { var A = R(); if (!A) return { d: "" }; var x = clean(text).replace(/\s+/g, " "), m, o = []; LAST.lastIndex = 0; [LAST, BACK].forEach(function (re) { re.lastIndex = 0; while ((m = re.exec(x))) { var d = (A.dates(m[1])[0] || {}).d; if (d && o.indexOf(d) < 0) o.push(d); } }); if (o.length > 1) return { d: "", q: true };
-    if (o[0]) return { d: o[0] }; if (type === "casnos" && (m = COT.exec(x))) return { d: (A.dates(m[1])[0] || {}).d || "" }; /* CASNOS تكتب نهايتها «à jour de ses cotisations au» */ var i = x.search(/صلاحيه\s*من|(?:valable|validite)\s*du/); if (i >= 0) { var P = A.dates(x.slice(Math.max(0, i - 24), i + 70)).map(function (z) { return z.d; }).sort(); if (P.length === 2 && P[0] < P[1]) return { d: P[1], from: P[0] }; } return { d: "" }; }
+    if (o[0]) return { d: o[0] }; if (type === "casnos" && (m = COT.exec(x))) return { d: (A.dates(m[1])[0] || {}).d || "" }; /* CASNOS تكتب نهايتها «à jour de ses cotisations au» */ var i = x.search(/صلاحيه\s*من|(?:valable|validite)\s*du/); if (i >= 0) { var P = A.dates(x.slice(Math.max(0, i - 24), i + 70)).map(function (z) { return z.d; }).sort(); if (P.length === 2 && P[0] < P[1]) return { d: P[1], from: P[0] }; }
+    if (/^(?:cnas|cacobatph)$/.test(type) && /validite|valable|صلاحيه|صالحه/.test(x)) { var U = {}; A.dates(x).forEach(function (z) { U[z.d] = 1; }); U = Object.keys(U).sort(); if (U.length === 2 && Date.parse(U[1]) - Date.parse(U[0]) < 2e2 * 864e5) return { d: U[1], from: U[0] }; } /* الخانات مفصولة عن تواريخها: شهادة بتاريخين، الأبعد نهاية الصلاحية */
+    return { d: "" }; }
   /* تاريخ إصدار الوثيقة: آخر تاريخ مضى، ويؤكده أن يُكتب قبله «حرر في» أو «Fait le»، أو أن يتفق معه مكتب الأمانة */
   var AM = { extrait_role: "role", cnas: "cnas", casnos: "casnos", cacobatph: "cacob", qualification: "qual", registre_commerce: "rc", nif: "nif", nis: "nis", facture: "fac", pv: "pv", bonne_execution: "bex" };
-  var NOT = /(?:(?<!mise\s{0,3})a\s*jour|naissance|(?:^|\s)nee?\s*le|ميلاد|مولود|recrut\S*|clos|depuis|منذ|cotisations|اشتراكات\S*|بدايه|exercice)[^\d]{0,46}$/; // تاريخ حدث داخل الورقة، لا تاريخها
+  var NOT = /(?:(?<!mise\s{0,3})a\s*jour|naissance|(?:^|\s)nee?\s*le|ميلاد|مولود|recrut\S*|clos|depuis|منذ|cotisations|اشتراكات\S*|بدايه|exercice)[^\d]{0,46}$|quittance\s*n?\S{0,3}\s*\d*\s*deliv\S*\s*le\s*:?\s*$/; // تاريخ حدث داخل الورقة، لا تاريخها
   var LAB = /(?:fait|delivre\S*|etabli\S*|date|(?:^|[^\p{L}])le|(?:^|[^\p{L}])du|حرر|سلم\S*|اصدار|(?:^|[^\p{L}])في|بتاريخ)[^\d\n]{0,34}$/u;
   function before(x, i) { return x.slice(Math.max(0, i - 70), i).replace(/\n/g, " "); }
   function raw(x) { var o = [], m, re = /(?<!\d)(?:(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(20\d\d)|(20\d\d)\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{1,2}))(?!\d)/g; while ((m = re.exec(x))) { var y = m[3] || m[4], n = +(m[2] || m[5]), d = +(m[1] || m[6]); if (n && n < 13 && d && d < 32) o.push({ d: y + "-" + ("0" + n).slice(-2) + "-" + ("0" + d).slice(-2), i: m.index }); } return o; }
@@ -86,6 +92,8 @@
     var a = of(t1, base), b = t2 ? of(t2, base) : null, k = !b ? a : a.title && b.title ? (a.type === b.type ? Object.assign({}, a, { sure: a.sure || b.sure }) : Object.assign({}, a, { sure: false, alt: [b.type] })) : b.title && !a.title ? (a.sure && a.type !== b.type ? Object.assign({}, b, { sure: false }) : b) : a;
     var f1 = last(t1, k.type), f2 = t2 ? last(t2, k.type) : { d: "" }, f = f1.d && f2.d && f1.d !== f2.d ? { d: "", q: true, seen: [f1.d, f2.d] } : f1.d ? f1 : f2.d ? f2 : { d: "", q: f1.q || f2.q }, d1 = date(k.type, t1, today, f.d), d2 = t2 ? date(k.type, t2, today, f.d) : { d: "" };
     f = Object.assign({}, f, { twice: !!(f1.d && f1.d === f2.d) }); var d = d1.d && d2.d ? (d1.d === d2.d ? { d: d1.d, sure: d1.sure || d2.sure || !d1.fb } : d1.sure !== d2.sure ? { d: (d1.sure ? d1 : d2).d, sure: false } : { d: d1.d, sure: false }) : d1.d ? d1 : d2; if (t1 && t2 && d.d && !(d1.d && d2.d) && !d.lab) d = { d: d.d, sure: false }; /* رأته قراءة واحدة من اثنتين، ولا كلمة قبله تقول ما هو */
+    var vt = { assurance: "vas", controle_technique: "ct" }[k.type]; if (vt && R()) { var v1 = R().vehFacts(vt, t1), v2 = t2 ? R().vehFacts(vt, t2) : v1, v = v1.fin ? v1 : v2; if (v.date && today && v.date > today) v = { date: "", fin: v.fin || v.date, sure: false }; /* موعد الزيارة القادمة */ if (v.fin && !f.d && !(v2.fin && v1.fin && v2.fin !== v1.fin)) f = { d: v.fin, twice: !!t2 && v1.fin === v2.fin }; if (v.date && v.fin && v.date < v.fin) d = { d: v.date, lab: true, sure: !!v.sure }; else if (v.date && vt === "ct") d = { d: v.date, lab: true, sure: !!v.sure }; else if (!v.date && d.sure) d = { d: d.d, sure: false }; } /* التأمين والمراقبة التقنية: التاريخ والنهاية من خاناتها، لا آخر تاريخ في الورقة */
+    if (k.type === "facture" && R() && R().pickDate) { var p1 = R().pickDate("fac", t1, [], today), p2 = t2 ? R().pickDate("fac", t2, [], today) : p1, p0 = p1.d ? p1 : p2; if (p0.d) d = { d: p0.d, lab: true, sure: !!p0.sure && (!p1.d || !p2.d || p1.d === p2.d) }; } /* تاريخ الفاتورة من خانته، لا تاريخ الشيك ولا سند الطلب ولا الاستحقاق */
     return { k: k, fin: f, date: d }; }
 
   /* قسم كل نوع في ملف المؤسسة. ما ليس هنا لا يُحكم عليه */

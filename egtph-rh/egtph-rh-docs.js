@@ -205,7 +205,17 @@
       return ((await EGTPHOcr.recognize(await cleanFile(f),"ara+fra",{fast:true})).data||{}).text||"";
     }catch(e){console.warn("[RH inbox] lecture",e);return "";}
   }
+  /* النوع من عنوان الورقة، لا من كلمة داخلها: رسالة أو عقد يذكران «بطاقة التعريف الوطنية رقم» ليسا بطاقة تعريف. القواعد من مكتب الأمانة وملف المؤسسة، تُحمّل عند فتح الصندوق */
+  let RL=null;
+  const loadRules=()=>window.EGTPHKind&&window.AMRules?Promise.resolve():RL=RL||["../amana/rules.js","../dossier/kind.js"].reduce((p,u)=>p.then(()=>new Promise((y,n)=>{const c=document.createElement("script");c.src=u;c.onload=y;c.onerror=n;document.head.appendChild(c);})),Promise.resolve()).catch(()=>{RL=null;});
+  const TITLE={permis:/permis\s*de\s*conduire|driving\s*licen[cs]e|رخصه\s*(?:ال)?سياقه/g,capac:/شهاده\s*(?:ال)?كفاءه?\s*(?:ال)?مهنيه|certificat\s*de\s*capacite/g,contrat:/contrat\s*de\s*travail|عقد\s*(?:ال)?عمل(?!\S)/g,nais:/(?:acte|extrait|bulletin)\s*(?:d\S{0,2}\s*acte\s*)?de\s*naissance|(?:شهاده|عقد|مستخرج\s*(?:من\s*)?(?:عقد|شهاده))\s*(?:ال)?ميلاد/g,cv:/curriculum\s*vitae|سيره\s*(?:ال)?ذاتيه/g,cni:/passeport|جواز\s*(?:ال)?سفر/g};
+  function titled(x){let best=null;for(const k in TITLE){let m;TITLE[k].lastIndex=0;while((m=TITLE[k].exec(x))){const a=x.lastIndexOf("\n",m.index)+1,b=x.indexOf("\n",m.index+m[0].length),line=x.slice(a,b<0?x.length:b).trim(),pre=x.slice(a,m.index).replace(/[^\p{L}]/gu,"");if(m.index<900&&line.length<=m[0].length+36&&pre.length<=12&&!/طلب|نسخ|مرفق|حامل|demande|copie/.test(x.slice(a,m.index))&&(!best||m.index<best.i))best={k,i:m.index};}}return best;}
   function guessKind(text){
+    if(window.EGTPHKind&&window.AMRules){const x=AMRules.norm(EGTPHKind.flat(text)),k=EGTPHKind.of(text,null),h=titled(x);
+      if(/^(?:cnas|casnos|cacobatph|affiliation)$/.test(k.type||"")&&k.title)return {k:null,cnas:true,sure:k.sure};
+      const z=k.title&&TYPE2K[k.type];if(z&&!(h&&h.i<120))return {k:z,sure:k.sure};if(h)return {k:h.k,sure:true};
+      if(k.sure&&(k.other||k.type)&&k.other!=="وثيقة شخصية")return {k:null,sure:false,other:k.other||EGTPHKind.NAME[k.type]||""};
+      const q=D().decide(text,MODEL),y=TYPE2K[q.type]||(PK.includes(q.type)?q.type:null);if(y)return y!=="cni"||q.by==="appris"?{k:y,sure:!!q.sure}:{k:null,sure:false};return /حاله[^\n]{0,60}مدنيه/.test(x)&&/ميلاد|مولود|يلد|ازداد/.test(x)?{k:"nais",sure:false}:{k:null,sure:false};}
     const n=String(text).toLowerCase();
     if(/attestation d.exp[ée]rience|شهادة (ال)?خبرة|certificat de travail/.test(n))return {k:"exp",sure:true};
     if(/permis de conduire|driving licen[cs]e|رخصة السياقة/.test(n))return {k:"permis",sure:true};
@@ -240,9 +250,9 @@
   }
   async function runInbox(files){
     modal(`<h3>📥 ${L("Boîte de réception","صندوق الوارد")}<span class="x" onclick="closeM('mInbox')">✕</span></h3><p id="ibxP">${L("Préparation…","جارٍ التحضير…")}</p>`);
-    await loadModel();const rows=[];
+    await Promise.all([loadModel(),loadRules()]);const rows=[];
     for(let i=0;i<files.length;i++){const f=files[i];const p=document.getElementById("ibxP");if(p)p.textContent=L("Lecture ","قراءة ")+(i+1)+" / "+files.length+" …";
-      const text=await readText(f),g=guessKind(text),w=guessWorker(text);rows.push({file:f,text,k:g.k,sure:g.sure,cnas:g.cnas,wid:w?w.id:""});}
+      const text=await readText(f),g=guessKind(text),w=guessWorker(text);rows.push({file:f,text,k:g.k,sure:g.sure,cnas:g.cnas,other:g.other||"",wid:w?w.id:""});}
     review(rows);
   }
   function review(rows){
@@ -255,7 +265,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><select data-k="${i}">${kopt(r.k)}</select><select data-w="${i}">${wopt(r.wid)}</select>
         <select data-m="${i}"><option value="add" ${r.k==="cni"||r.k==="att"?"":"selected"}>${L("Ajouter (garder les autres)","إضافة (مع الإبقاء على الأخرى)")}</option><option value="rep" ${r.k==="cni"||r.k==="att"?"selected":""}>${L("Remplacer la première","استبدال الأولى")}</option></select>
         <input data-l="${i}" placeholder="${L("Intitulé (facultatif)","العنوان (اختياري)")}" style="flex:1;min-width:140px"></div>
-      <div class="doc-store-info">${r.k?(r.sure?"✓ ":"? ")+L("type reconnu","نوع متعرَّف عليه"):L("type inconnu — choisissez","نوع غير معروف — اختر")}${r.wid?" · "+L("travailleur reconnu","عامل متعرَّف عليه"):""}</div></div>`).join("");
+      <div class="doc-store-info">${r.k?(r.sure?"✓ ":"? ")+L("type reconnu","نوع متعرَّف عليه"):r.other?L("pas une pièce de travailleur : ","ليست وثيقة عامل: ")+esc2(r.other):L("type inconnu — choisissez","نوع غير معروف — اختر")}${r.wid?" · "+L("travailleur reconnu","عامل متعرَّف عليه"):""}</div></div>`).join("");
     modal(`<h3>📥 ${L("Boîte de réception","صندوق الوارد")}<span class="x" onclick="closeM('mInbox')">✕</span></h3>
       <p class="hint">${rows.length} ${L("pièce(s) lue(s). Vérifiez le type et le travailleur, puis validez. Rien n'est enregistré avant « Valider ».","وثيقة مقروءة. تحقق من النوع والعامل ثم اعتمد. لا يُحفظ شيء قبل «اعتماد».")}</p>
       <div style="max-height:60vh;overflow:auto">${H}</div><p class="hint" id="ibxP"></p>
@@ -287,5 +297,5 @@
   // التزامن: عند جاهزية Firebase ثم كل دقيقتين
   let tries=0;const boot=setInterval(()=>{if(ready()){clearInterval(boot);sync();}else if(++tries>120)clearInterval(boot);},2000);
   setInterval(()=>{if(ready())sync();},120000);
-  window.EGTPHRhDocs={view,cardRead,readCard,ninOk,pages:pagesOf,finTxt,KINDS,docsOf,freeSlot,storeDoc,removeDoc,sync,renderPers,openInbox,runInbox,review,guessKind,guessWorker,loadModel,_model:()=>MODEL};
+  window.EGTPHRhDocs={view,cardRead,readCard,ninOk,pages:pagesOf,finTxt,KINDS,docsOf,freeSlot,storeDoc,removeDoc,sync,renderPers,openInbox,runInbox,review,guessKind,guessWorker,loadRules,loadModel,_model:()=>MODEL};
 })();
